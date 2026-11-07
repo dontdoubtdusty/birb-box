@@ -231,14 +231,14 @@ public class StoreRenderer
         }
     }
 
-    // A feather hangs on the wall above each section of the shelf, in its species' color, so you can tell whose shelf it is.
+    // A feather hangs on the wall above each section of the shelf, in its tier's color, so you can tell which feathers pay for it.
     private void DrawPlaques()
     {
-        for (int slot = 0; slot < store.PageSpecies.Count; slot++)
+        for (int slot = 0; slot < store.PageSeeds.Count; slot++)
         {
             float angle = SeedStore.SlotAngle(slot);
             AlongWall(angle, SeedStore.WallRadius - 0.07f, PlaqueHeight, new Vector3(0.2f, 0.34f, 0.02f), WoodTrim);
-            TurnedBall(SeedStore.OnCircle(angle, SeedStore.WallRadius - 0.088f, PlaqueHeight + 0.04f), new Vector3(0.05f, 0.11f, 0.012f), store.PageSpecies[slot].Color, angle);
+            TurnedBall(SeedStore.OnCircle(angle, SeedStore.WallRadius - 0.088f, PlaqueHeight + 0.04f), new Vector3(0.05f, 0.11f, 0.012f), SeedStore.TierOf(store.PageSeeds[slot])!.Color, angle);
             AlongWall(angle, SeedStore.WallRadius - 0.092f, PlaqueHeight - 0.1f, new Vector3(0.012f, 0.1f, 0.012f), Quill);
         }
     }

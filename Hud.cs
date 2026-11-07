@@ -490,27 +490,27 @@ public class Hud
         return new Vector2(MathF.Cos(radians), MathF.Sin(radians));
     }
 
-    // The feathers you hold: a dot in each collected species' color with its count, four to a row. A species shows once its
+    // The feathers you hold: a dot in each collected tier's color with its count, four to a row. A tier shows once its
     // first feather has been collected (so rare ones stay hidden until met). Hover a cell for the feather's name.
     private void DrawFeatherGrid(GameEngine engine, int x, int y)
     {
-        List<Species> collected = engine.Feathers.Collected();
+        List<FeatherTier> collected = engine.Feathers.Collected();
         if (collected.Count == 0) return;
 
         Vector2 mouse = Raylib.GetMousePosition();
-        Species? hovered = null;
+        FeatherTier? hovered = null;
         int shown = Math.Min(collected.Count, SidePanels.FeatherMaxShown);
         for (int i = 0; i < shown; i++)
         {
-            Species species = collected[i];
+            FeatherTier tier = collected[i];
             int cellX = x + (i % SidePanels.FeatherColumns) * SidePanels.FeatherCellWidth;
             int cellY = y + (i / SidePanels.FeatherColumns) * SidePanels.FeatherRowHeight;
 
-            Raylib.DrawCircle(cellX + 4, cellY + 9, 4f, species.Color);
-            UiText.Draw(engine.Feathers.CountOf(species).ToString(), cellX + 14, cellY, 16, Palette.Text);
+            Raylib.DrawCircle(cellX + 4, cellY + 9, 4f, tier.Color);
+            UiText.Draw(engine.Feathers.CountOf(tier).ToString(), cellX + 14, cellY, 16, Palette.Text);
 
             Rectangle cell = new Rectangle(cellX, cellY, SidePanels.FeatherCellWidth, SidePanels.FeatherRowHeight);
-            if (Raylib.CheckCollisionPointRec(mouse, cell)) hovered = species;
+            if (Raylib.CheckCollisionPointRec(mouse, cell)) hovered = tier;
         }
 
         if (collected.Count > shown)

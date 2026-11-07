@@ -1,0 +1,22 @@
+// A little dabbling duck. The drake has a green head and white collar; the hen is brown all over.
+{
+  "Name": "Mallow Teal",
+  "Draft": true,
+  "Size": 0.4,
+  "Looks": {
+    "Body": "Plump", "Head": "Flat", "Beak": "Flat", "Wings": "Short", "Tail": "Short", "Legs": "Short",
+    "Markings": [ { "Kind": "Collar" }, { "Kind": "WingBars", "Color": "#3A60C0" } ],
+    "Colors": { "Body": "#A08870", "Head": "#2E6A50", "Wing": "#6E5A48", "Beak": "#E8C040", "Legs": "#E89040" },
+    "Motion": "Steady"
+  },
+  "Variants": [
+    { "Name": "Mallow Teal Hen",
+      "Colors": { "Head": "#8C7458", "Body": "#9A8268", "Beak": "#B08040" },
+      "Markings": [ { "Kind": "WingBars", "Color": "#3A60C0" }, { "Kind": "EyeStripe", "Color": "#5A4838" } ] }
+  ],
+  "Tier": 0,
+  "Tastes": { "Corn": 0.8, "Wild": 0.6 },
+  "Feeders": { "Tray": 0.8 },
+  "Leans": { "Dabbler": 4, "RainProud": 3, "BigEater": 2 },
+  "Voice": "DuskDove", "VoicePitch": 0.6
+}

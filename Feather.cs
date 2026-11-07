@@ -2,7 +2,8 @@ using System.Numerics;
 
 // A feather a bird lets fall after a good meal. It pops up a little, drifts down swaying, lies flat on the dirt
 // and waits to be clicked. An uncollected feather fades away after a while, twice as fast outside the view window.
-// Each one belongs to the species of the bird that dropped it (Species.FeatherName).
+// Each one belongs to the species of the bird that dropped it (Species.FeatherName, drawn in its color), but in the purse
+// it counts as a feather of that species' tier (Species.FeatherTier, FeatherTiers.cs).
 public class Feather : Entity
 {
     public const float Radius = 0.24f;             // how big it is for clicks and for being pushed off rocks and water
@@ -95,13 +96,13 @@ public class Feather : Entity
         return feather;
     }
 
-    // Picks it up: it goes into the count for its species, and the log says whose it was.
+    // Picks it up: it goes into the count for its species' tier, and the log says whose it was.
     public void Collect()
     {
         if (removed) return;
-        GameEngine.Instance.Feathers.Add(Species);
+        GameEngine.Instance.Feathers.Add(Species.FeatherTier);
         Sounds.PlayFeatherPickup();
-        EventLog.Add($"Collected {WithArticle(Species.FeatherName)}.");
+        EventLog.Add($"Collected {WithArticle(Species.FeatherName)} ({Species.FeatherTier.Name}).");
         Remove();
     }
 

@@ -1,0 +1,18 @@
+// A ground thrush: tall, speckled cream breast, a pale ring round the eye.
+{
+  "Name": "Mossthrush",
+  "Draft": true,
+  "Size": 0.34,
+  "Looks": {
+    "Body": "Tall", "Head": "Round", "Beak": "Long", "Wings": "Long", "Tail": "Short", "Legs": "Medium",
+    "Markings": [ { "Kind": "Breast" }, { "Kind": "Speckles" }, { "Kind": "EyeRing" } ],
+    "Colors": { "Body": "#7A6E4A", "Wing": "#5A5034", "Beak": "#4A4036", "Legs": "#B89A80",
+                "Accent": "#E8DCC0", "Dark": "#3A2E22", "Pale": "#EEE6D4" },
+    "Motion": "Perky"
+  },
+  "Tier": 0,
+  "Tastes": { "Wild": 0.8, "Millet": 0.5, "Corn": 0.3 },
+  "Feeders": { "Tray": 0.7 },
+  "Leans": { "Wary": 1.5, "Hushed": 1.5, "EarlyRiser": 2 },
+  "Voice": "DuskDove", "VoicePitch": 1.3
+}

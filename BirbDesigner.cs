@@ -9,6 +9,7 @@ using Raylib_cs;
 // Designs are saved as .json files in resources/birbs/ (see BirbFile.cs). Each save is one more look for its
 // species in the world, and birds already wearing it switch to the saved version (see Birds.AddDesign).
 // Release saves the design and sends one bird wearing it into the middle of the view.
+// The Recipes section lists the recipe birbs (resources/recipes) and can show them all as a gallery (RecipeGallery.cs).
 // Opened with B or from the Esc menu.
 public class BirbDesigner
 {
@@ -34,7 +35,8 @@ public class BirbDesigner
     private BirdLook? releaseLook;        // saved and ready to release (handled in DrawWindow, which has the engine)
 
     // PREVIEW
-    private float previewZoom = 4f;       // extra magnification so small birbs are easy to see; 1 = true size
+    private float previewZoom = 1f;       // times the fitted size: 1 = the birb fills PreviewFit of the cube's height, whatever the world zoom is
+    private const float PreviewFit = 0.4f;    // how much of the cube's height the birb's longest side takes at Zoom 1
     private bool highlightSelected = true;
     private BirdPose testPose = BirdPose.Idle;
     private float clock;                  // preview animation time
@@ -51,6 +53,9 @@ public class BirbDesigner
     private int nameBufferFor = -1;       // which part nameBuffer was filled from
 
     private bool wasPaused;               // the pause state from before the Designer opened
+
+    // RECIPES: the Recipes section and the gallery that can stand in for the preview (RecipeGallery.cs)
+    private readonly RecipeGallery gallery = new();
 
     private BirbPart? SelectedPart => selected >= 0 && selected < Shape.Parts.Count ? Shape.Parts[selected] : null;
 
@@ -99,12 +104,22 @@ public class BirbDesigner
     // Draws the birb standing in the middle of the hologram. Called by HologramRenderer inside its 3D pass.
     public void DrawPreview(ViewWindow view)
     {
+        if (gallery.Showing)
+        {
+            gallery.Draw(view, testPose, clock, phase);
+            return;
+        }
+        gallery.Hidden();
+
         BirbMotion motion = BirbAnimator.PoseMotion(testPose, clock, phase, Shape.Style);
-        float magnify = view.Zoom * previewZoom;
+        // Sized to fit the cube (not by the world zoom), so a tiny wren and a long-legged wader are both easy to see
+        BoundingBox bounds = Shape.GetBounds();
+        Vector3 extent = bounds.Max - bounds.Min;
+        float longest = MathF.Max(0.01f, MathF.Max(extent.X, MathF.Max(extent.Y, extent.Z)));
+        float magnify = PreviewFit * view.Height / (longest * design.Size) * previewZoom;
         float scale = design.Size * magnify;
 
         // Feet on the floor, like Bird.GroundY, plus the hop
-        BoundingBox bounds = Shape.GetBounds();
         Vector3 position = new Vector3(0f, -bounds.Min.Y * scale + motion.Bounce * magnify, 0f);
 
         BirbPart? highlight = highlightSelected ? SelectedPart : null;
@@ -125,6 +140,7 @@ public class BirbDesigner
         DrawTopSection();
         if (releaseLook != null) Release(engine, releaseLook);
         if (ImGui.CollapsingHeader("Preview", ImGuiTreeNodeFlags.DefaultOpen)) DrawPreviewSection();
+        if (ImGui.CollapsingHeader("Recipes")) gallery.DrawSection(file => UseDesign(file, null));
         if (ImGui.CollapsingHeader("Species")) DrawSpeciesSection();
         if (ImGui.CollapsingHeader("Movement")) DrawMovementSection();
         if (ImGui.CollapsingHeader("Parts", ImGuiTreeNodeFlags.DefaultOpen)) DrawPartsSection();
@@ -275,7 +291,7 @@ public class BirbDesigner
     private void DrawPreviewSection()
     {
         EnumCombo("Test pose", ref testPose);
-        ImGui.SliderFloat("Zoom", ref previewZoom, 1f, 8f, "%.1fx");
+        ImGui.SliderFloat("Zoom", ref previewZoom, 0.5f, 3f, "%.1fx");    // 1 = fitted to the cube
         ImGui.Checkbox("Highlight selected part", ref highlightSelected);
 
         BoundingBox b = Shape.GetBounds();
@@ -393,8 +409,8 @@ public class BirbDesigner
         if (ImGui.ColorEdit3("Map color", ref color)) edit.MapColor = ToColor(color);
         Finished();
 
-        Finished(ImGui.Checkbox("Common (no special seed needed)", ref edit.Common), instant: true);
-        if (!edit.Common) DrawLureCombo(edit);
+        DrawTierCombo(edit);
+        if (edit.Tier >= FeatherTiers.LureTier) DrawLureCombo(edit);
 
         if (ImGui.TreeNode("Seed tastes"))
         {
@@ -444,6 +460,18 @@ public class BirbDesigner
     }
 
     // A rare species' lure: the one seed that brings it until it's been seen. Only seeds it eats can be picked.
+    // How rare the species is: it decides the feather it drops, what its seed costs, and (for the rarest tier) that only its lure seed draws it.
+    private void DrawTierCombo(SpeciesFile edit)
+    {
+        FeatherTier current = FeatherTiers.Get(edit.Tier);
+        if (!ImGui.BeginCombo("Rarity", current.Name)) return;
+        foreach (FeatherTier tier in FeatherTiers.All)
+        {
+            if (Finished(ImGui.Selectable(tier.Name, tier == current), instant: true)) edit.Tier = tier.Index;
+        }
+        ImGui.EndCombo();
+    }
+
     private void DrawLureCombo(SpeciesFile edit)
     {
         string shown = edit.Lure is SeedType lure && edit.Tastes.GetValueOrDefault(lure) > 0f ? Seeds.Get(lure).Name : "(its best seed)";
@@ -682,7 +710,8 @@ public class BirbDesigner
         return tryName;
     }
 
-    private static void EnumCombo<T>(string label, ref T value) where T : struct, Enum
+    // A dropdown of every value of an enum. Also used by RecipeGallery.
+    internal static void EnumCombo<T>(string label, ref T value) where T : struct, Enum
     {
         if (!ImGui.BeginCombo(label, value.ToString())) return;
         foreach (T option in Enum.GetValues<T>())

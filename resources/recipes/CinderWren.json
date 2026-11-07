@@ -1,0 +1,17 @@
+// A tiny loud wren: tail cocked up, a pale stripe over the eye.
+{
+  "Name": "Cinder Wren",
+  "Draft": true,
+  "Size": 0.2,
+  "Looks": {
+    "Body": "Plump", "Head": "Round", "Beak": "Long", "Wings": "Short", "Tail": "Cocked", "Legs": "Short",
+    "Markings": [ { "Kind": "EyeStripe", "Color": "#EADCC4" }, { "Kind": "TailBand", "Color": "#3A2418" } ],
+    "Colors": { "Body": "#8A5A3A", "Wing": "#6A4028", "Beak": "#3A2A20" },
+    "Motion": "Flighty"
+  },
+  "Tier": 0,
+  "Tastes": { "Wild": 1.0, "Millet": 0.6 },
+  "Feeders": { "Tray": 0.5, "Tube": 0.4 },
+  "Leans": { "TownCrier": 2.5, "StoutHearted": 1.5, "Hearthbound": 1.5 },
+  "Voice": "Gildfinch", "VoicePitch": 1.35
+}

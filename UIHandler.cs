@@ -137,6 +137,10 @@ public class UIHandler
             Slider("Seed spoils", ref t.SpoilSpeed, d.SpoilSpeed, 0.1f, 10f, "%.2fx");
             Slider("Grass wears", ref t.WearSpeed, d.WearSpeed, 0f, 5f, "%.2fx");
             Slider("Grass regrows", ref t.RegrowSpeed, d.RegrowSpeed, 0f, 10f, "%.2fx");
+            Slider("  in spring", ref t.RegrowSpring, d.RegrowSpring, 0f, 5f, "%.2fx");
+            Slider("  in summer", ref t.RegrowSummer, d.RegrowSummer, 0f, 5f, "%.2fx");
+            Slider("  in autumn", ref t.RegrowAutumn, d.RegrowAutumn, 0f, 5f, "%.2fx");
+            Slider("  in winter", ref t.RegrowWinter, d.RegrowWinter, 0f, 5f, "%.2fx");
         }
 
         if (ImGui.CollapsingHeader("Water"))
@@ -257,10 +261,12 @@ public class UIHandler
     // soak the ground at once (so puddles can form), or hold the weather as it is.
     private static void DrawWeatherTools(Weather weather, WorldClock clock, SimTuning t, SimTuning d)
     {
-        string spell = weather.Raining ? (weather.Level == 1 ? "light rain" : weather.Level == 2 ? "showers" : "downpour") : "dry";
+        string spell = weather.Stormy ? "thunderstorm" : weather.Raining ? (weather.Level == 1 ? "light rain" : weather.Level == 2 ? "showers" : "downpour") : "dry";
         ImGui.Text($"{weather.Word}: {spell} spell, {weather.HoursLeft:0.0} h left");
         ImGui.Text($"Cloud {weather.Cloud:0.00}  rain {weather.Rain:0.00}  ground wet {weather.GroundWet:0.00}  puddles {weather.Puddles.All.Count}");
         ImGui.Text($"Drifting clouds: cover {weather.Cover:0.00}");
+        ImGui.Text($"Storm {weather.Storm:0.00}  glow {weather.Flash:0.00}  strikes {weather.Strikes}");
+        ImGui.Text($"Rain moving off {weather.RainAway:0.00}  rainbow {weather.Rainbow:0.00}  sun {clock.SunElevation:0} deg");
 
         // This dry spell's cloudiness (the next dry spell rolls its own); the cover eases toward it
         float fair = weather.FairCover;
@@ -275,9 +281,17 @@ public class UIHandler
         if (ImGui.Button("Clear up")) weather.ClearUp(clock.Season);
         ImGui.SameLine();
         if (ImGui.Button("Soak the ground")) weather.Soak();
+        if (ImGui.Button("Thunderstorm")) weather.StartStorm();
+        ImGui.SameLine();
+        if (ImGui.Button("Close strike")) weather.StrikeNow(close: true);
+        ImGui.SameLine();
+        if (ImGui.Button("Far strike")) weather.StrikeNow(close: false);
+        ImGui.SameLine();
+        if (ImGui.Button("Rain moves off")) weather.RainMovesOff(clock);
         ImGui.Checkbox("Hold the weather", ref weather.Held);
 
         Slider("Rain comes", ref t.RainOften, d.RainOften, 0.1f, 10f, "%.2fx as often");
+        Slider("Storms come", ref t.StormOften, d.StormOften, 0f, 8f, "%.2fx as often");
         Slider("Rain spoils seed", ref t.RainSpoil, d.RainSpoil, 1f, 10f, "%.2fx");
     }
 

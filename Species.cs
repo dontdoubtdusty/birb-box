@@ -28,7 +28,11 @@ public partial class Species
     public List<BirdLook> Looks;     // each bird picks one at random; built-in looks first, then Designer saves
     public float Size;               // the species' own draw scale: birb units to world units (a new design starts at it)
     public Color Color;              // name text, map dots and pedestal LEDs
-    public bool Common;              // drawn by wild seed and the "Call a bird" button; uncommon birds need special seed
+    public int Tier;                 // its rarity: an index into FeatherTiers.All. Decides which feather it drops and what its seed costs
+    public FeatherTier FeatherTier => FeatherTiers.Get(Tier);
+
+    // Drawn by wild seed and the "Call a bird" button. Only the rare tier needs its special (lure) seed.
+    public bool Common => Tier < FeatherTiers.LureTier;
 
     // A rare species' lure: until the first one has been seen in the view, only this seed draws it (Birds.IsDiscovered).
     // Null for common species. The Frostcrest's is Blue Barley.
@@ -47,7 +51,7 @@ public partial class Species
     public string FeatherName;
 
     // A built-in species, from the table in Birds.cs.
-    public Species(string key, string name, BirbShape[] shapes, float size, Color color, bool common,
+    public Species(string key, string name, BirbShape[] shapes, float size, Color color, int tier,
                    Dictionary<SeedType, float> tastes, Dictionary<FeederStyle, float> feeders, Dictionary<Trait, float> leans,
                    SeedType? lure = null, string? featherName = null)
     {
@@ -57,7 +61,7 @@ public partial class Species
         Looks = shapes.Select(shape => new BirdLook(shape, size)).ToList();
         Size = size;
         Color = color;
-        Common = common;
+        Tier = FeatherTiers.Clamp(tier);
         Lure = lure;
         Tastes = tastes;
         Feeders = feeders;
@@ -74,7 +78,7 @@ public partial class Species
         Looks = new List<BirdLook>();
         Size = file.Size;
         Color = file.MapColor;
-        Common = file.Common;
+        Tier = FeatherTiers.Clamp(file.Tier);
         Lure = file.Lure;
         Tastes = new(file.Tastes);
         Feeders = new(file.Feeders);
@@ -91,7 +95,7 @@ public partial class Species
         FeatherName = $"{file.Name} Feather";
         Size = file.Size;
         Color = file.MapColor;
-        Common = file.Common;
+        Tier = FeatherTiers.Clamp(file.Tier);
         Lure = file.Lure;
         Tastes = new(file.Tastes);
         Feeders = new(file.Feeders);

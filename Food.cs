@@ -17,6 +17,7 @@ using System.Numerics;
 // Seed falling onto a feeder is caught by it (LandOn) instead of reaching the dirt.
 // The seed a feeder holds is a Food too (Feeder is set): it never spoils, and birds perch to eat it.
 // Seed falling onto a rock rolls down its side and comes to rest just past its edge.
+// Seed falling into the pool sinks; falling into the creek, it floats downstream for a few seconds (Drift) and sinks at the pool.
 // The seed on a sprout's heads is a Food too (Plant is set): it never spoils, falls or joins a pile, and the sprout
 // fills it, sheds from it and removes it.
 public class Food : Entity
@@ -49,6 +50,9 @@ public class Food : Entity
     private const float SlideMinSlope = 0.07f, SlideFullSlope = 0.25f, SlideMaxDistance = 1.6f, SlideStartSpeed = 0.4f, SlideSpeedUp = 3f;
     private bool sliding = false;               // rolling downhill after landing on a slope
     private float slideSpeed = 0f, slideLeft = 0f;
+    private bool drifting = false;                // floating downstream on the creek (see Drift)
+    private float driftLeft = 0f;
+    private const float DriftSpeed = 0.8f, DriftSeconds = 7f;    // world units a second, and the longest it floats before it sinks
     private bool removed = false;
     private bool needsLanding = false;          // placed straight on the dirt: lands (and maybe joins a pile) on its first update
 
@@ -89,7 +93,12 @@ public class Food : Entity
             if (removed) return;
         }
 
-        if (sliding)
+        if (drifting)
+        {
+            Drift(dt);
+            if (removed) return;
+        }
+        else if (sliding)
         {
             Slide(dt);
         }
@@ -171,16 +180,22 @@ public class Food : Entity
     // and this pile is gone; otherwise it starts a heap of its own here.
     private void Land(float speed)
     {
-        // Seed landing in the pool sinks, with a small ripple and a plip
+        // Seed landing in the pool sinks, with a small ripple and a plip; in the creek it drifts downstream first
         Pool? pool = Pool.Current;
         if (Feeder == null && Plant == null && pool != null && pool.DistanceAt(Position) < 0f)
         {
-            pool.AddRipple(Position, 0.25f + 0.1f * MathF.Min(speed, 5f));
-            if (GameEngine.Instance.View.Contains(Position)) Sounds.PlaySip(Position);
-            Layers.Clear();
-            RecountContents();
-            removed = true;
-            World.Instance.RemoveEntity(this);
+            Vector2 flat = new Vector2(Position.X, Position.Z);
+            if (pool.InCreek(flat))
+            {
+                pool.AddRipple(Position, 0.2f + 0.05f * MathF.Min(speed, 5f));
+                if (GameEngine.Instance.View.Contains(Position)) Sounds.PlaySip(Position);
+                drifting = true;
+                driftLeft = DriftSeconds;
+                IsLanded = false;    // drawn as loose grains riding the water, like seed rolling downhill
+                fallSpeed = 0f;
+                return;
+            }
+            SinkInWater(pool, speed);
             return;
         }
 
@@ -203,6 +218,35 @@ public class Food : Entity
         RecountContents();
         removed = true;
         World.Instance.RemoveEntity(this);
+    }
+
+    // The seed goes under: a ripple and a plip, and the pile is gone.
+    private void SinkInWater(Pool? pool, float speed)
+    {
+        pool?.AddRipple(Position, 0.25f + 0.1f * MathF.Min(speed, 5f));
+        if (GameEngine.Instance.View.Contains(Position)) Sounds.PlaySip(Position);
+        Layers.Clear();
+        RecountContents();
+        removed = true;
+        World.Instance.RemoveEntity(this);
+    }
+
+    // Carried along by the creek until it reaches the pool, runs out its time or the water drops away from it, then sinks.
+    private void Drift(float dt)
+    {
+        Pool? pool = Pool.Current;
+        if (pool == null) { SinkInWater(null, 0f); return; }
+
+        Vector2 flat = new Vector2(Position.X, Position.Z);
+        driftLeft -= dt;
+        if (driftLeft <= 0f || !pool.InCreek(flat))
+        {
+            SinkInWater(pool, 0f);
+            return;
+        }
+
+        flat += pool.FlowAt(flat) * DriftSpeed * dt;
+        Position = new Vector3(flat.X, Terrain.SurfaceAt(flat.X, flat.Y), flat.Y);
     }
 
     // The nearest pile on the dirt close enough to join, or null.
@@ -332,6 +376,8 @@ public class Food : Entity
             foreach ((SeedType seed, float amount) in save.Contents) food.AddLayer(new SeedLayer(seed, amount, save.Age));
         }
         food.RecountContents();
+        // Seed saved while floating on the creek loads on the water: let it land again (it drifts on or sinks)
+        if (food.Feeder == null && food.IsLanded && Pool.IsWater(food.Position)) food.needsLanding = true;
         return food;
     }
 

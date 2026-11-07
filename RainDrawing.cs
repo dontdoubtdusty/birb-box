@@ -15,6 +15,7 @@ public partial class WorldDrawer
 {
     // THE DROPS (box units and seconds)
     private const int RainDrops = 420;                 // drops in the cube in steady rain (drizzle: a share)
+    private const float StormDrops = 0.6f;             // a full thunderstorm has this many more again
     private const float RainFallSpeed = 9f;            // box units a second, give or take 15%
     private const float StreakLength = 0.28f, StreakWidth = 0.014f;
     private const float SplatTime = 0.08f;             // how long a drop's splash lingers on the ground
@@ -61,7 +62,7 @@ public partial class WorldDrawer
         Weather weather = Weather.Instance;
         // In the Hologram View rain also falls on the misty margin past the walls, with more drops so it's just as dense
         float spread = view.ShownReach;
-        int count = (int)(RainDrops * weather.Rain * spread * spread);
+        int count = (int)(RainDrops * weather.Rain * (1f + StormDrops * weather.Storm) * spread * spread);
         if (count == 0) return;
 
         float top = view.Height;

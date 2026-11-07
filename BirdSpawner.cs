@@ -22,6 +22,7 @@ public class BirdSpawner
     // RAIN (see Weather.cs): fewer birds come in steady rain, and a new bird that does come is often Rain-proud.
     private const float RainArrivalCut = 0.6f;       // share of arrivals the rain keeps away, at full rain
     private const float RainProudArrival = 0.6f;     // chance a new arrival in full rain is Rain-proud (drizzle: a share)
+    private const float StormArrivalCut = 0.85f;     // share of the rest a full thunderstorm keeps away; a new bird that comes is Rain-proud
     private float arrivalTimer = 0f;
     private float sinceLastArrival = 0f;
 
@@ -75,6 +76,7 @@ public class BirdSpawner
         float chance = MathF.Sqrt(totalPull) * SimTuning.Now.ArrivalsPerFoodPerMinute / 60f * elapsed;
         chance *= night ? NightOwlShare : WorldClock.Instance.ArrivalShare;
         chance *= 1f - RainArrivalCut * Weather.Instance.Rain;
+        chance *= 1f - StormArrivalCut * Weather.Instance.Storm;
 
         if (Rng.Chance(chance))
         {
@@ -123,7 +125,7 @@ public class BirdSpawner
         Bird bird = regular ?? CreateBird(birdType);
         if (night && regular == null) bird.BecomeNightOwl();
         if (!night && regular == null) bird.BecomeDayBird();
-        if (regular == null && !bird.Nature.RainProud && Rng.Chance(RainProudArrival * Weather.Instance.Rain)) bird.BecomeRainProud();
+        if (regular == null && !bird.Nature.RainProud && Rng.Chance(MathF.Max(RainProudArrival * Weather.Instance.Rain, Weather.Instance.Storm))) bird.BecomeRainProud();
         bird.State = BirdState.Arriving;
         bird.ArriveHungry();
         string who = regular != null ? $"{bird.Name} is back, and" : bird.Name;

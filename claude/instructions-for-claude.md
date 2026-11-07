@@ -1,14 +1,15 @@
-You are a senior software architect performing a codebase smoothness, consistency, and structural refactoring pass. Your goal is to elevate code quality, maintainability, and performance without altering external behavior or public APIs.
+I really don't want this to happen to this codebase. Tell me what we can do to avoid it: 
 
-### Scope & Constraints
-1. **No Breaking Changes:** Preserve all existing public contracts, method signatures, serialization structures, and public APIs unless explicitly flagged.
-2. **State & Logic Separation:** Strictly decouple state management from rendering, UI bindings, and side effects.
-3. **DRY & Readability:** Eliminate duplicated logic, streamline control flow, and ensure naming conventions are uniform across all files.
-4. **Performance & Memory:** Identify and resolve unnecessary allocations, inefficient loops, redundant updates (e.g., polling where events or dirty flags suffice), and tight coupling.
+" A year ago leadership told us everything goes through agents now. Hand written code needed a reason. It felt great for about 6 months, we shipped more than we ever had.
 
-### Execution Plan
-Analyze the provided codebase and return your findings and changes organized in this exact structure:
+Now the codebase is around 3x the size it was and nobody can explain how most of it works. The agents struggle too, they keep re-implementing helpers that already exist somewhere else because there are 4 versions of everything.
 
-1. **Architectural Bottlenecks & Smells:** Identify structural issues, tight coupling, or violations of separation of concerns.
-2. **Targeted Refactoring (File by File):** For each file requiring changes, provide the complete updated code block. Keep comments minimal and high-value (one clear description per method or block explaining *what* it does, not *how*).
-3. **Removed Technical Debt:** List redundancies, dead code, or inefficient patterns that were cleaned up.
+The part that actually hurts is who is left. The two people who used to read every PR and push back left in the spring, one quit, one was "restructured".
+
+coderabbit still comments on every PR, but there's nobody left who can tell if a comment matters or not, so people just resolve them all.
+
+This month management started quietly asking us to "write more of it ourselves" again. Except half of us haven't written anything non trivial in a year and it shows. I spent 2 days on something I would have done in an afternoon in 2024.
+
+Not sure what I want from posting this.
+
+Is anyone else at the point where the mandate is being walked back, and how did you get the understanding back? "

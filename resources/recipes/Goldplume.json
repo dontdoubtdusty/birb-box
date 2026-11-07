@@ -1,0 +1,17 @@
+// A round little quail with a topknot, a white throat and a speckled breast. Walks everywhere.
+{
+  "Name": "Goldplume",
+  "Draft": true,
+  "Size": 0.3,
+  "Looks": {
+    "Body": "Plump", "Head": "Small", "Beak": "Short", "Crest": "Topknot", "Wings": "Short", "Tail": "Short", "Legs": "Short",
+    "Markings": [ { "Kind": "Bib", "Color": "#F2EEE4" }, { "Kind": "Belly", "Color": "#E4C47C" }, { "Kind": "Speckles", "Color": "#F2EEE4" } ],
+    "Colors": { "Body": "#A8884E", "Head": "#5A4A3E", "Wing": "#7A6642", "Crest": "#E8B830", "Beak": "#2A2420", "Legs": "#7A6A5A" },
+    "Motion": "Steady"
+  },
+  "Tier": 1,
+  "Tastes": { "Millet": 1.0, "Wild": 0.6 },
+  "Feeders": { "Tray": 1.0 },
+  "Leans": { "FaintHearted": 2, "Hushed": 1.5, "BigEater": 1.5 },
+  "Voice": "DuskDove", "VoicePitch": 1.1
+}

@@ -3,6 +3,7 @@ using System.Numerics;
 // How worn the ground is, all over the world: 0 is full grass, 1 is bare dirt.
 // Birds on the ground and seed lying on it slowly wear the grass away; it grows back on its own.
 // Around each rock and along the pool's shore the grass is lusher (Lush): it wears more slowly there, and the floor shader draws it greener.
+// Regrowth follows the season (SimTuning.RegrowFor): quick in spring, slow in autumn, almost still in winter.
 // Simulation only: WorldDrawer turns this into a texture for the floor shader whenever Version changes.
 public class GroundWear
 {
@@ -126,7 +127,8 @@ public class GroundWear
         regrowTimer += dt;
         if (regrowTimer >= RegrowInterval)
         {
-            float amount = Regrow * SimTuning.Now.RegrowSpeed * regrowTimer;
+            float seasonShare = WorldClock.Instance != null ? SimTuning.Now.RegrowFor(WorldClock.Instance.Season) : 1f;
+            float amount = Regrow * SimTuning.Now.RegrowSpeed * seasonShare * regrowTimer;
             for (int i = 0; i < Cells.Length; i++)
             {
                 if (Cells[i] > 0f) Cells[i] = MathF.Max(0f, Cells[i] - amount);

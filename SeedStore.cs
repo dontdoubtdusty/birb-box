@@ -15,9 +15,9 @@ using Raylib_cs;
 // and the counter in the middle facing the opening. Angles around the room are measured from the front (+Z)
 // toward +X, in radians (see OnCircle).
 //
-// SHELVES: each species whose feather you hold gets a section of the shelf (four to a page, the first on the left)
-// stocked with the seeds it eats, priced in its own feathers. A rare species' lure seed has no section until you
-// hold that species' feather, so it sits on the crate by the door and takes feathers of any kind until then.
+// SHELVES: each seed whose feather tier you hold gets a section of the shelf (four to a page, the first on the left)
+// stocked with that seed, priced in the feathers of the tier it is for (FeatherTiers.ForSeed). A rare species' lure seed has no section until you
+// hold a feather of its tier, so it sits on the crate by the door and takes feathers of any tier until then.
 public class SeedStore
 {
     public const string Name = "The Gilded Granary";
@@ -35,12 +35,12 @@ public class SeedStore
     public const float ShelfStart = 95f * MathF.PI / 180f;
     public const float ShelfEnd = 245f * MathF.PI / 180f;
 
-    // SECTIONS: the shelf arc is cut into equal sections, one per species; slot 0 is on the left (the ShelfEnd side).
+    // SECTIONS: the shelf arc is cut into equal sections, one per seed; slot 0 is on the left (the ShelfEnd side).
     public const int SectionsPerPage = 4;
     private const float SectionGap = 2f * MathF.PI / 180f;    // empty board either side of a section
     private const int JarsPerRow = 3;                          // jars on each of the top two boards of a section
     private const int SacksPerSection = 2;                     // sacks on the bottom board of a section
-    private const float MinShelfTaste = 0.2f;                  // a species' shelf sells seed it likes at least this much (the same cut as a favorite seed)
+    private const float MinShelfTaste = 0.2f;                  // a seed is for sale if some species likes it at least this much (the same cut as a favorite seed)
 
     public static float SectionWidth => (ShelfEnd - ShelfStart) / SectionsPerPage;
 
@@ -54,11 +54,11 @@ public class SeedStore
     public List<ShelfItem> Controls { get; } = new();
     public ShelfItem LedgerBook { get; }
 
-    // The species with a section on this page, left to right.
-    public List<Species> PageSpecies { get; } = new();
+    // The seeds with a section on this page, left to right.
+    public List<SeedType> PageSeeds { get; } = new();
     public int Page { get; private set; }
     public int PageCount { get; private set; } = 1;
-    private List<Species> shelfSpecies = new();            // every species with a section, over all pages
+    private List<SeedType> shelfSeeds = new();             // every seed with a section, over all pages
 
     // The crate by the door holds lure seed for rare species not yet collected.
     private const float CrateAngle = 305f * MathF.PI / 180f;
@@ -81,7 +81,7 @@ public class SeedStore
     public ShelfItem? SelectedItem;                        // the one whose price tag is showing
     public const float RestockTime = 60f;                  // seconds before a bought item is replaced
 
-    // Restock timers of bought items that aren't on a visible shelf (another page, or the species not shown yet), by item key.
+    // Restock timers of bought items that aren't on a visible shelf (another page, or the seed not shown yet), by item key.
     // They are not saved: a reloaded game finds everything back on the shelf.
     private readonly Dictionary<string, float> waiting = new();
     private int seenPurseVersion = -1, seenBirdsVersion = -1;
@@ -115,7 +115,7 @@ public class SeedStore
         FanAngle += FanSpeed * dt;
         UpdateLamp(dt, WorldClock.Instance.Light.Darkness);
 
-        // New shelves open when a species is collected for the first time (or a species changes)
+        // New shelves open when a feather tier is collected for the first time (or a species changes)
         FeatherPurse purse = GameEngine.Instance.Feathers;
         if (purse.Version != seenPurseVersion || Birds.Version != seenBirdsVersion) RebuildShelves();
 
@@ -169,7 +169,7 @@ public class SeedStore
         SelectedItem = null;
         if (!VisitedBefore)
         {
-            EventLog.Add($"Welcome to {Name}, purveyors of fine seed since the year 1312. Each bird's shelf opens once you hold one of its feathers. Click a jar or sack to see its price.");
+            EventLog.Add($"Welcome to {Name}, purveyors of fine seed since the year 1312. A seed's shelf opens once you hold a feather of the tier that buys it. Click a jar or sack to see its price.");
             VisitedBefore = true;
         }
         EventLog.Add($"{Keeper.Name} is minding the counter today.");
@@ -209,7 +209,7 @@ public class SeedStore
         _ => true,
     };
 
-    // Turns the shelf one page (-1 back toward the first species, +1 on to later ones).
+    // Turns the shelf one page (-1 back toward the first seed, +1 on to later ones).
     public void TurnPage(int direction)
     {
         int page = Math.Clamp(Page + direction, 0, PageCount - 1);
@@ -221,7 +221,7 @@ public class SeedStore
 
     // Pays for the item. Seed goes into that seed's bag on the bucket panel;
     // a feeder waits until the box shows the birds, then follows the mouse to be set down (FeederPlacer).
-    // Returns false (and says why) if there aren't enough feathers. The shelf's species pays; the lure seed on the crate takes any kind.
+    // Returns false (and says why) if there aren't enough feathers. The item's tier pays; the lure seed on the crate takes any tier.
     public bool TryBuy(ShelfItem item)
     {
         GameEngine engine = GameEngine.Instance;
@@ -268,17 +268,12 @@ public class SeedStore
 
     // ---------------- STOCKING THE SHELVES ----------------
 
-    // The seeds a species' section sells, best liked first. Wild seed is never sold.
-    public static List<SeedType> SellableSeeds(Species species)
-    {
-        return Seeds.Bags
-            .Where(seed => species.TasteFor(seed) >= MinShelfTaste)
-            .OrderByDescending(seed => species.TasteFor(seed))
-            .ToList();
-    }
+    // The feather tier that buys a seed, or null if no species likes it enough for it to be sold. Wild seed is never sold.
+    public static FeatherTier? TierOf(SeedType seed) =>
+        seed == SeedType.Wild ? null : FeatherTiers.ForSeed(seed, MinShelfTaste);
 
-    // Works out who has a section and puts the right things on the shelves for the current page. Bought items keep their
-    // restock timers across the change. Called when a species is first collected, a species changes, or the page turns.
+    // Works out which seeds have a section and puts the right things on the shelves for the current page. Bought items
+    // keep their restock timers across the change. Called when a tier is first collected, a species changes, or the page turns.
     private void RebuildShelves()
     {
         FeatherPurse purse = GameEngine.Instance.Feathers;
@@ -293,13 +288,19 @@ public class SeedStore
         }
         Stock.Clear();
 
-        shelfSpecies = purse.Collected().Where(species => SellableSeeds(species).Count > 0).ToList();
-        PageCount = Math.Max(1, (shelfSpecies.Count + SectionsPerPage - 1) / SectionsPerPage);
+        // Lowest tier first, then in the seed table's order
+        shelfSeeds = Seeds.Bags
+            .Select(seed => (Seed: seed, Tier: TierOf(seed)))
+            .Where(pair => pair.Tier != null && purse.Has(pair.Tier))
+            .OrderBy(pair => pair.Tier!.Index)
+            .Select(pair => pair.Seed)
+            .ToList();
+        PageCount = Math.Max(1, (shelfSeeds.Count + SectionsPerPage - 1) / SectionsPerPage);
         Page = Math.Clamp(Page, 0, PageCount - 1);
 
-        PageSpecies.Clear();
-        PageSpecies.AddRange(shelfSpecies.Skip(Page * SectionsPerPage).Take(SectionsPerPage));
-        for (int slot = 0; slot < PageSpecies.Count; slot++) StockSection(slot, PageSpecies[slot]);
+        PageSeeds.Clear();
+        PageSeeds.AddRange(shelfSeeds.Skip(Page * SectionsPerPage).Take(SectionsPerPage));
+        for (int slot = 0; slot < PageSeeds.Count; slot++) StockSection(slot, PageSeeds[slot]);
 
         StockLureCrate(purse);
         StockFeeders();
@@ -322,36 +323,35 @@ public class SeedStore
 
     public const float PageArrowRadius = 1.64f;    // the arrows sit on the wall just past the ends of the shelf
 
-    // One species' section: jars on the top two boards and sacks on the bottom, cycling through the seeds it eats.
-    private void StockSection(int slot, Species species)
+    // One seed's section: jars on the top two boards and sacks on the bottom, all of that seed.
+    private void StockSection(int slot, SeedType seed)
     {
-        List<SeedType> seeds = SellableSeeds(species);
-        int n = 0;
+        FeatherTier tier = TierOf(seed)!;
         for (int row = 1; row < ShelfHeights.Length; row++)
         {
-            AddRow(slot, species, seeds, row, JarsPerRow, ItemKind.Jar, ref n);
+            AddRow(slot, seed, tier, row, JarsPerRow, ItemKind.Jar);
         }
-        AddRow(slot, species, seeds, 0, SacksPerSection, ItemKind.Sack, ref n);
+        AddRow(slot, seed, tier, 0, SacksPerSection, ItemKind.Sack);
     }
 
-    private void AddRow(int slot, Species species, List<SeedType> seeds, int row, int count, ItemKind kind, ref int n)
+    private void AddRow(int slot, SeedType seed, FeatherTier tier, int row, int count, ItemKind kind)
     {
         float usable = SectionWidth - 2f * SectionGap;
         for (int i = 0; i < count; i++)
         {
             float angle = SlotAngle(slot) + usable * (0.5f - (i + 0.5f) / count);
             Vector3 position = OnCircle(angle, ShelfRadius, ShelfHeights[row]);
-            Stock.Add(new ShelfItem(seeds[n++ % seeds.Count], position, kind) { PaidWith = species, Key = $"{species.Key}|{row}|{i}" });
+            Stock.Add(new ShelfItem(seed, position, kind) { PaidWith = tier, Key = $"{seed}|{row}|{i}" });
         }
     }
 
     // A jar of each lure seed no shelf sells yet, standing on the crate. Any feather pays for it, so a rare bird
-    // can be called in before it has left a feather of its own.
+    // can be called in before it has left a feather of its own tier.
     private void StockLureCrate(FeatherPurse purse)
     {
-        HashSet<SeedType> onShelves = shelfSpecies.SelectMany(SellableSeeds).ToHashSet();
+        HashSet<SeedType> onShelves = shelfSeeds.ToHashSet();
         List<SeedType> lures = Birds.All
-            .Where(species => !species.Common && species.Lure != null && !purse.Has(species))
+            .Where(species => !species.Common && species.Lure != null && !purse.Has(species.FeatherTier))
             .Select(species => species.Lure!.Value)
             .Where(seed => seed != SeedType.Wild && !onShelves.Contains(seed))
             .Distinct()
@@ -367,7 +367,7 @@ public class SeedStore
         }
     }
 
-    // The two feeders stand on the floor at the ends of the shelf, paid in the feathers of the species that likes each best.
+    // The two feeders stand on the floor at the ends of the shelf, each paid in its own feather tier (Feeders.cs).
     private void StockFeeders()
     {
         Stock.Add(MakeFeeder(FeederStyle.Tray, OnCircle(94f * MathF.PI / 180f, 1.08f, 0f)));
@@ -377,7 +377,7 @@ public class SeedStore
     private static ShelfItem MakeFeeder(FeederStyle style, Vector3 position)
     {
         FeederInfo info = Feeders.Get(style);
-        return new ShelfItem(SeedType.Wild, position, ItemKind.Feeder, style) { PaidWith = Birds.Find(info.PaidIn), Key = $"feeder|{style}" };
+        return new ShelfItem(SeedType.Wild, position, ItemKind.Feeder, style) { PaidWith = FeatherTiers.Get(info.PaidIn), Key = $"feeder|{style}" };
     }
 }
 
@@ -396,7 +396,7 @@ public class ShelfItem
     public Vector3 Position;    // bottom middle of the item, in store space
     public ItemKind Kind;
     public float RestockTimer;  // counts down after it's bought; back on the shelf at 0
-    public Species? PaidWith;   // the species whose feathers pay for it; null means feathers of any kind
+    public FeatherTier? PaidWith;   // the feather tier that pays for it; null means feathers of any tier
     public string Key = "";     // the same item gets the same key whenever the shelves are rebuilt
     public float Angle;         // for page arrows: where they sit around the wall
 
@@ -422,10 +422,10 @@ public class ShelfItem
         _ => 0,
     };
 
-    // "2 Dusk Down", or "5 feathers (any kind)" for the lure seed.
+    // "2 Common Feathers", or "5 feathers (any tier)" for the lure seed.
     public string PriceText => PaidWith != null
-        ? $"{Price} {PaidWith.FeatherName}"
-        : $"{Price} feather{(Price == 1 ? "" : "s")} (any kind)";
+        ? $"{Price} {PaidWith.FeatherName}{(Price == 1 ? "" : "s")}"
+        : $"{Price} feather{(Price == 1 ? "" : "s")} (any tier)";
 
     // For the event log, e.g. "a jar of Millet" or "the Turret Feeder"
     public string Title => Kind switch

@@ -32,6 +32,10 @@ public class Pool : Entity
     public const int MaxRipples = 8;               // the shader has room for this many
     public const float RippleLife = 2.2f;          // seconds a ripple ring spreads before it's gone
     private const int MaxDroplets = 80;
+    private const float SpringGapMin = 0.7f, SpringGapMax = 1.6f;    // seconds between the spring's bubbles
+    private const float SpringStrength = 0.3f;                       // how strong each bubble's ring is (0 to 1)
+
+    private float springWait = 0f;
 
     public readonly struct Lobe
     {
@@ -98,6 +102,14 @@ public class Pool : Entity
     // Ages the ripples and moves the droplets along. Nothing here changes what the birds do.
     public override void Update(float dt)
     {
+        // The spring bubbles up: now and then a small ring spreads from its middle
+        springWait -= dt;
+        if (springWait <= 0f && Spring is Vector2 spring)
+        {
+            springWait = Rng.Range(SpringGapMin, SpringGapMax);
+            AddRipple(new Vector3(spring.X, 0f, spring.Y), SpringStrength);
+        }
+
         for (int i = ripples.Count - 1; i >= 0; i--)
         {
             Ripple r = ripples[i];
@@ -159,6 +171,37 @@ public class Pool : Entity
         }
         return best;
     }
+
+    // True if this spot is in the creek and not in the pool itself.
+    public bool InCreek(Vector2 spot) => stream.Count >= 2 && LobeDistance(spot) > 0f && StreamDistance(spot, Swell) < 0f;
+
+    // Which way the creek's water carries something at this spot, at most one unit long: downstream along the nearest stretch,
+    // with a pull toward the middle of the bed so what it carries stays on the water. Zero when there is no creek.
+    public Vector2 FlowAt(Vector2 spot)
+    {
+        float best = float.MaxValue;
+        Vector2 along = Vector2.Zero, toMiddle = Vector2.Zero;
+        for (int i = 0; i + 1 < stream.Count; i++)
+        {
+            Vector2 a = stream[i].Spot, ab = stream[i + 1].Spot - a;
+            float t = Math.Clamp(Vector2.Dot(spot - a, ab) / MathF.Max(Vector2.Dot(ab, ab), 1e-6f), 0f, 1f);
+            Vector2 closest = a + ab * t;
+            float d = Vector2.Distance(spot, closest);
+            if (d >= best || ab.LengthSquared() < 1e-6f) continue;
+            best = d;
+            along = Vector2.Normalize(ab);
+            toMiddle = closest - spot;
+        }
+        Vector2 flow = along + toMiddle * 2f;
+        float length = flow.Length();
+        return length > 1f ? flow / length : flow;
+    }
+
+    // The spring: where the creek starts (the first point), or null with no creek.
+    public Vector2? Spring => stream.Count >= 2 ? stream[0].Spot : null;
+
+    // How close this spot is to the creek's water, in world units (a big number with no creek). Used for the trickle sound.
+    public float CreekDistance(Vector2 spot) => stream.Count >= 2 ? StreamDistance(spot, 0f) : float.MaxValue;
 
     // The way straight out of the water at this spot (toward land), one unit long.
     public Vector2 OutwardAt(Vector2 spot)

@@ -1,0 +1,18 @@
+// A rare swallow: pointed wings, a forked tail, a rust throat. Only Blue Barley draws it until it's been seen.
+{
+  "Name": "Swiftling",
+  "Draft": true,
+  "Size": 0.22,
+  "Looks": {
+    "Body": "Slim", "Head": "Small", "Beak": "Tiny", "Wings": "Pointed", "Tail": "Forked", "Legs": "Short",
+    "Markings": [ { "Kind": "Belly", "Color": "#ECE2D0" }, { "Kind": "Bib", "Color": "#B85A3A" } ],
+    "Colors": { "Body": "#2A3A6A", "Wing": "#1E2848", "Beak": "#1C1A1E", "Legs": "#2A2420" },
+    "Motion": "Flighty"
+  },
+  "Tier": 2,
+  "Lure": "BlueBarley",
+  "Tastes": { "BlueBarley": 0.8, "Millet": 0.6 },
+  "Feeders": { "Tube": 0.2 },
+  "Leans": { "Wayfarer": 3, "Watchman": 1.5 },
+  "Voice": "Gildfinch", "VoicePitch": 1.6
+}

@@ -105,7 +105,7 @@ public class SaveGame
             ClockDays = engine.Clock.Days,
             Weather = engine.Weather.ToSave(),
             Story = engine.Story.ToSave(),
-            Feathers = engine.Feathers.ToSave(),
+            FeatherCounts = engine.Feathers.ToSave(),
             FrostcrestSeen = Birds.IsDiscovered(Species.Frostcrest),    // also in SeenSpecies; kept so older versions still read it
             SeenSpecies = Birds.SaveSeen(),
             VisitedStore = engine.Store.VisitedBefore,
@@ -165,7 +165,7 @@ public class SaveGame
         engine.Clock.Refresh();                                         // before the birds load, so roosting birds stay roosting
         engine.Weather.Restore(data.Weather);                           // a new world, or a save from before 4.96, starts fair and dry
         engine.Story.Restore(data.Story);                               // a running event is dropped; a new world starts with a quiet stretch
-        engine.Feathers.Restore(data.Feathers);    // a save from before feathers (5.14) had coins instead; they are dropped
+        engine.Feathers.Restore(data.FeatherCounts, data.Feathers);    // a save from before tiers holds counts by species, which are summed into tiers
         Birds.RestoreSeen(data.FrostcrestSeen ? data.SeenSpecies.Append(Species.Frostcrest.Key) : data.SeenSpecies);
         engine.Store.VisitedBefore = data.VisitedStore;
 
@@ -293,7 +293,8 @@ public class SaveData
     public double? ClockDays { get; set; }                          // the world's calendar (WorldClock.Days); null before 4.92
     public WeatherSave? Weather { get; set; }                         // the rain, the clouds, the wet ground and its puddles; null before 4.96
     public StorySave? Story { get; set; }                             // the Storyteller's timers (not a running event); null before 5.22
-    public Dictionary<string, int> Feathers { get; set; } = new();    // how many of each species' feather, by species key (FeatherPurse)
+    public List<int> FeatherCounts { get; set; } = new();              // how many of each tier's feather, in tier order, -1 for a tier never collected (FeatherPurse)
+    public Dictionary<string, int> Feathers { get; set; } = new();    // old saves only: feathers by species key; no longer written (empty)
     public bool FrostcrestSeen { get; set; }                          // from before 4.99; now also in SeenSpecies
     public List<string> SeenSpecies { get; set; } = new();            // keys of rare species seen at least once (Birds.IsDiscovered)
     public bool VisitedStore { get; set; }
@@ -416,6 +417,11 @@ public class WeatherSave
     public float GroundWet { get; set; }
     public float? FairCover { get; set; }                  // the dry spell's cloudiness; null before 5.05
     public float? Cover { get; set; }                      // the drifting clouds' cover right now; null before 5.05
+    public bool? Stormy { get; set; }                      // this rain spell is a thunderstorm; null before 5.29
+    public float? Storm { get; set; }                      // how far the storm has built; null before 5.29
+    public float? RainAway { get; set; }                   // rain still falling where it moved off; null before 5.30
+    public float? RainFrontX { get; set; }                 // which way it moved off (world X, Z); null before 5.30
+    public float? RainFrontZ { get; set; }
     public List<PuddleSave> Puddles { get; set; } = new();
 }
 

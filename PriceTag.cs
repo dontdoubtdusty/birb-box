@@ -87,7 +87,7 @@ public class PriceTag
             UiText.Draw($"{item.Amount:0} seed", x + Pad, y + Pad + 44, SmallText, Palette.DimText);
         }
 
-        // The price, in the feathers that pay (the shelf's species, or any kind for the lure seed)
+        // The price, in the feathers that pay (the item's tier, or any tier for the lure seed)
         string price = item.PriceText;
         Color priceColor = item.PaidWith != null ? item.PaidWith.Color : Palette.Text;
         UiText.Draw(price, x + Pad, y + Pad + 62, BigText, priceColor);
@@ -95,9 +95,9 @@ public class PriceTag
         if (have < item.Price)
         {
             UiText.Draw($"You have {have}.", x + Pad, y + Pad + 88, SmallText, Warning);
-            if (purse.Total >= FeatherPurse.ExchangeRate)
+            if (purse.Total >= 1 && purse.CollectedCount > 1)
             {
-                UiText.Draw($"The ledger trades {FeatherPurse.ExchangeRate} for 1.", x + Pad, y + Pad + 102, SmallText, Palette.DimText);
+                UiText.Draw("The ledger trades between tiers.", x + Pad, y + Pad + 102, SmallText, Palette.DimText);
             }
         }
         else if (item.IsFeeder)
@@ -106,7 +106,7 @@ public class PriceTag
         }
         else if (item.PaidWith == null)
         {
-            UiText.Draw("Any kind of feather will do.", x + Pad, y + Pad + 88, SmallText, Palette.DimText);
+            UiText.Draw("Any tier of feather will do.", x + Pad, y + Pad + 88, SmallText, Palette.DimText);
         }
         else if (item.IsSack)
         {

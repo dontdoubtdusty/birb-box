@@ -27,6 +27,7 @@ uniform float rimGlow;       // how bright the hologram-colored rim on models' e
 uniform vec3 holoColor;
 uniform float time;
 uniform int isFloor;
+uniform int plainFloor;      // 1 in the Birb Designer: the floor is a bare dark grid (see the end of the floor block)
 uniform int flatShade;       // 1 while drawing birbs: each triangle gets one flat shade (the faceted look)
 uniform float moss;          // 0 normally; while drawing a rock, how mossy its tops are (0 to 1)
 uniform int useVertexColor;  // 1 only in the grain shader (grain.vs), which hands each grain's color over in fragColor
@@ -413,6 +414,19 @@ void main()
             rippleShine = clamp(length(slope) * 4.0, 0.0, 1.0) * wet;
         }
         base = vec4(ground, 1.0);
+
+        // The Designer's floor: no grass, water or puddles, just a dark level grid, so the birb stands out
+        if (plainFloor == 1)
+        {
+            wet = 0.0;
+            waterline = 0.0;
+            rippleShine = 0.0;
+            normal = vec3(0.0, 1.0, 0.0);
+            vec2 gridPos = boxPos.xz / 0.5;
+            vec2 gridDist = abs(fract(gridPos - 0.5) - 0.5) / max(fwidth(gridPos), vec2(0.0001));
+            float gridLine = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
+            base = vec4(mix(vec3(0.07, 0.10, 0.12), holoColor * 0.55, gridLine * 0.7), 1.0);
+        }
     }
 
     // Light from all around, plus the sun (or moon) from its side. Faces turned away from it get their fill light

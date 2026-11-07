@@ -49,6 +49,14 @@ public static class Sounds
     private static bool hasRain;
     private const float RainVolume = 0.3f;
     private const float RainQuietShare = 0.4f;     // while the Esc menu or the Designer is open
+    private const float StormRainLouder = 0.35f;   // a full thunderstorm's rain is this much louder
+
+    // THUNDER (thunder_far_1.wav, thunder_near_1.wav... any count; placeholders from tools/make_thunder.py).
+    // Heard with the birds, like the rain; far rolls quieter and lower, close cracks louder (see SkyEvents).
+    private static SoundPool[] thunderFar = null!;
+    private static SoundPool[] thunderNear = null!;
+    private const float ThunderFarVolume = 0.35f;     // at the near edge of "far"; fades to a share of it at the far edge
+    private const float ThunderNearVolume = 0.6f;
 
     // BIRDS. Each species has one or more calls; see tools/make_sounds.py for how they're made.
     // By species key. A Designer species' are loaded the first time one of its birds calls (CallsFor).
@@ -106,6 +114,7 @@ public static class Sounds
             Raylib.PlayMusicStream(rainLoop);
         }
         Ambience.Load();
+        CreekSound.Load();
 
         // Calls are found by species key: call_emberwing_1.wav, call_emberwing_2.wav, and so on.
         foreach (Species type in Birds.All.Where(species => species.BuiltIn))
@@ -117,6 +126,8 @@ public static class Sounds
         pecks = LoadNumbered("peck");
         sips = LoadNumbered("sip");
         splashes = LoadNumbered("splash");
+        thunderFar = LoadNumbered("thunder_far");
+        thunderNear = LoadNumbered("thunder_near");
     }
 
     // Every file named <prefix>_1.wav, <prefix>_2.wav, ... until a number is missing.
@@ -145,6 +156,7 @@ public static class Sounds
         Raylib.UnloadMusicStream(holoHum);
         if (hasRain) Raylib.UnloadMusicStream(rainLoop);
         Ambience.Unload();
+        CreekSound.Unload();
 
         foreach (SoundPool[] pools in calls.Values)
         {
@@ -155,6 +167,8 @@ public static class Sounds
         foreach (SoundPool pool in pecks) pool.Unload();
         foreach (SoundPool pool in sips) pool.Unload();
         foreach (SoundPool pool in splashes) pool.Unload();
+        foreach (SoundPool pool in thunderFar) pool.Unload();
+        foreach (SoundPool pool in thunderNear) pool.Unload();
 
         Raylib.CloseAudioDevice();
     }
@@ -165,8 +179,9 @@ public static class Sounds
     // observer: how far into the Hologram View the player is (0 to 1).
     // daylight: 1 by day, fading to 0 through dusk (the forest's ambience is only heard by day).
     // radioHeard: how loud the radio is right now (0 to 1); the forest steps back behind it.
+    // creekNear: how near the view is to the creek (0 to 1, from CreekSound.Nearness).
     public static void Update(float dt, bool quiet, bool birdsShowing, float power, float rain, float observer,
-                              float daylight, float radioHeard)
+                              float daylight, float radioHeard, float creekNear)
     {
         Raylib.SetMasterVolume(Master);
 
@@ -179,10 +194,11 @@ public static class Sounds
         birdVolume += (birdTarget - birdVolume) * MathF.Min(1f, HumFadeRate * dt);
 
         Ambience.Update(dt, observer, daylight, rain, quiet, birdVolume * BirdLevel, radioHeard);
+        CreekSound.Update(dt, creekNear, quiet, birdVolume * BirdLevel, radioHeard);
 
         if (hasRain)
         {
-            float rainLevel = RainVolume * rain * birdVolume * BirdLevel * (quiet ? RainQuietShare : 1f);
+            float rainLevel = RainVolume * rain * (1f + StormRainLouder * Weather.Instance.Storm) * birdVolume * BirdLevel * (quiet ? RainQuietShare : 1f);
             Raylib.SetMusicVolume(rainLoop, rainLevel);
             Raylib.UpdateMusicStream(rainLoop);
         }
@@ -313,6 +329,20 @@ public static class Sounds
     {
         if (splashes.Length == 0) return;
         PlayBird(splashes[Rng.Next(splashes.Length)], position, SplashVolume, Rng.Range(0.85f, 1.15f));
+    }
+
+    // Thunder after a lightning strike. distance: 0 overhead to 1 far off (see Weather.CloseBelow for "close").
+    // Follows the Birds volume, so it's gone in the store or with the box off.
+    public static void PlayThunder(float distance)
+    {
+        bool close = distance < Weather.CloseBelow;
+        SoundPool[] pools = close && thunderNear.Length > 0 ? thunderNear : thunderFar;
+        if (pools.Length == 0) return;
+        float volume = close ? ThunderNearVolume : ThunderFarVolume * float.Lerp(1f, 0.35f, MathEx.Smooth(0.4f, 1f, distance));
+        float heard = volume * birdVolume * BirdLevel;
+        if (heard < 0.01f) return;
+        float pitch = Rng.Range(0.9f, 1.08f) * (close ? 1f : float.Lerp(1f, 0.85f, distance));    // farther rolls sound deeper
+        pools[Rng.Next(pools.Length)].Play(heard, pitch);
     }
 
     private static void PlayBird(SoundPool pool, Vector3 position, float volume, float pitch)

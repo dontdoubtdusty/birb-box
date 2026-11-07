@@ -78,6 +78,7 @@ public static class Settings
             FogStart = engine.View.FogStart,
             EdgeWidth = engine.Renderer.EdgeWidth,
             EdgeStrength = engine.Renderer.EdgeStrength,
+            LightningGlow = engine.Renderer.LightningGlow,
             RadioDial = engine.Radio.Player.Tuning,
         };
     }
@@ -106,6 +107,7 @@ public static class Settings
         engine.View.FogStart = Math.Clamp(data.FogStart, 0.3f, 0.99f);
         engine.Renderer.EdgeWidth = Math.Clamp(data.EdgeWidth, 0.1f, 2.5f);
         engine.Renderer.EdgeStrength = Math.Clamp(data.EdgeStrength, 0f, 2f);
+        engine.Renderer.LightningGlow = Math.Clamp(data.LightningGlow, 0f, 1f);
         if (data.RadioDial is float dial) engine.Radio.Player.Tuning = Math.Clamp(dial, 0f, 1f);
 
         engine.Window.SetTrueFullscreen(data.TrueFullscreen);
@@ -139,5 +141,6 @@ public class SettingsData
     public float FogStart { get; set; } = 0.97f;
     public float EdgeWidth { get; set; } = 0.8f;      // the hologram edge look (hologram.fs): how far in from the walls, in box units
     public float EdgeStrength { get; set; } = 1f;     // ...and how strong
+    public float LightningGlow { get; set; } = 1f;    // the lightning's glow (Esc menu Settings): 1 soft, 0.5 faint, 0 off
     public float? RadioDial { get; set; } = null;    // 0..1 along the dial; missing means the radio's own start
 }

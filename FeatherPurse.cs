@@ -1,45 +1,51 @@
-// The player's feathers: how many of each species' feather they hold (GameEngine.Feathers). They are only for
-// spending, so nothing here is ever shown as an object in the room. A species is listed once its first feather
-// has been collected and stays listed at zero, so the HUD's collection fills in as birds are met.
+// The player's feathers: how many of each tier they hold (GameEngine.Feathers). A bird drops the feather of its species'
+// tier (FeatherTiers.cs). They are only for spending, so nothing here is ever shown as an object in the room. A tier is
+// listed once its first feather has been collected and stays listed at zero, so the HUD's collection fills in as
+// rarer birds are met.
 public class FeatherPurse
 {
-    // The ledger trades this many feathers of one kind for one of another.
+    // The ledger trades this many feathers of a tier for one of the next tier up (and one for this many of the tier below).
     public const int ExchangeRate = 3;
 
-    private readonly Dictionary<string, int> counts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly int[] counts = new int[FeatherTiers.All.Length];
+    private readonly bool[] collected = new bool[FeatherTiers.All.Length];
 
-    // Goes up when a species is collected for the first time or the purse is restored, so the store knows to reset its shelves.
+    // Goes up when a tier is collected for the first time or the purse is restored, so the store knows to reset its shelves.
     public int Version { get; private set; }
 
-    // Every feather held, of any species.
-    public int Total => counts.Values.Sum();
+    // Every feather held, of any tier.
+    public int Total => counts.Sum();
 
-    // How many species have been collected (they are listed in Birds.All order by Collected).
-    public int CollectedCount => Birds.All.Count(species => counts.ContainsKey(species.Key));
+    // How many tiers have been collected.
+    public int CollectedCount => collected.Count(has => has);
 
-    public int CountOf(Species species) => counts.TryGetValue(species.Key, out int count) ? count : 0;
+    public int CountOf(FeatherTier tier) => counts[tier.Index];
 
-    // True once a feather of this species has been collected (even if none are left).
-    public bool Has(Species species) => counts.ContainsKey(species.Key);
+    // True once a feather of this tier has been collected (even if none are left).
+    public bool Has(FeatherTier tier) => collected[tier.Index];
 
-    // The species that have been collected at least once, in the order species are shown everywhere.
-    public List<Species> Collected() => Birds.All.Where(species => counts.ContainsKey(species.Key)).ToList();
+    // The tiers that have been collected at least once, lowest first.
+    public List<FeatherTier> Collected() => FeatherTiers.All.Where(Has).ToList();
 
-    public void Add(Species species, int amount = 1)
+    public void Add(FeatherTier tier, int amount = 1)
     {
-        if (!counts.ContainsKey(species.Key)) Version++;
-        counts[species.Key] = CountOf(species) + amount;
+        if (!collected[tier.Index])
+        {
+            collected[tier.Index] = true;
+            Version++;
+        }
+        counts[tier.Index] += amount;
     }
 
-    // Pays with feathers of one species. False (and nothing taken) if there aren't enough.
-    public bool TrySpend(Species species, int amount)
+    // Pays with feathers of one tier. False (and nothing taken) if there aren't enough.
+    public bool TrySpend(FeatherTier tier, int amount)
     {
-        if (CountOf(species) < amount) return false;
-        counts[species.Key] = CountOf(species) - amount;
+        if (counts[tier.Index] < amount) return false;
+        counts[tier.Index] -= amount;
         return true;
     }
 
-    // Pays with feathers of any kind, taking from the biggest stack first. False (and nothing taken) if there aren't enough.
+    // Pays with feathers of any tier, taking from the biggest stack first. False (and nothing taken) if there aren't enough.
     // Only the store's lure seed uses this (see SeedStore), for a rare species that hasn't left a feather yet.
     public bool TrySpendAny(int amount)
     {
@@ -47,38 +53,73 @@ public class FeatherPurse
 
         while (amount > 0)
         {
-            KeyValuePair<string, int> biggest = counts.OrderByDescending(pair => pair.Value).First();
-            int take = Math.Min(amount, biggest.Value);
-            counts[biggest.Key] = biggest.Value - take;
+            int biggest = 0;
+            for (int i = 1; i < counts.Length; i++)
+            {
+                if (counts[i] > counts[biggest]) biggest = i;
+            }
+            int take = Math.Min(amount, counts[biggest]);
+            counts[biggest] -= take;
             amount -= take;
         }
         return true;
     }
 
-    // The ledger's trade: ExchangeRate of one species' feathers for one of another's. The other species must already
-    // be collected. False (and nothing changes) if the trade isn't allowed or there aren't enough to give.
-    public bool Exchange(Species give, Species get)
+    // What trading from one tier to another would give: the number of feathers taken and the number received.
+    // Only neighbouring tiers trade. Up costs ExchangeRate for 1; down gives ExchangeRate for 1. Null if not allowed.
+    public static (int Give, int Get)? TradeBetween(FeatherTier give, FeatherTier get)
     {
-        if (ReferenceEquals(give, get) || !Has(get) || CountOf(give) < ExchangeRate) return false;
-        counts[give.Key] = CountOf(give) - ExchangeRate;
-        counts[get.Key] = CountOf(get) + 1;
+        if (get.Index == give.Index + 1) return (ExchangeRate, 1);
+        if (get.Index == give.Index - 1) return (1, ExchangeRate);
+        return null;
+    }
+
+    // The ledger's trade. The other tier must already be collected. False (and nothing changes) if the trade isn't
+    // allowed or there aren't enough to give.
+    public bool Exchange(FeatherTier give, FeatherTier get)
+    {
+        if (TradeBetween(give, get) is not (int takes, int receives)) return false;
+        if (!Has(get) || counts[give.Index] < takes) return false;
+        counts[give.Index] -= takes;
+        counts[get.Index] += receives;
         return true;
     }
 
-    // Cheat: this many of every species' feather.
+    // Cheat: this many of every tier's feather.
     public void AddToAll(int amount)
     {
-        foreach (Species species in Birds.All) Add(species, amount);
+        foreach (FeatherTier tier in FeatherTiers.All) Add(tier, amount);
     }
 
-    // Saving (see SaveGame.cs): species keys with their counts, zeros included.
-    public Dictionary<string, int> ToSave() => new(counts);
+    // Saving (see SaveGame.cs): one number per tier in tier order, the count held, or -1 for a tier never collected.
+    public List<int> ToSave() => FeatherTiers.All.Select(tier => collected[tier.Index] ? counts[tier.Index] : -1).ToList();
 
-    public void Restore(Dictionary<string, int>? saved)
+    // Restores a save. Old saves (before tiers) hold counts by species key, which are summed into each species' tier.
+    public void Restore(List<int>? savedTiers, Dictionary<string, int>? legacyBySpecies)
     {
-        counts.Clear();
+        Array.Clear(counts);
+        Array.Clear(collected);
         Version++;
-        if (saved == null) return;
-        foreach ((string key, int count) in saved) counts[key] = Math.Max(0, count);
+
+        if (savedTiers is { Count: > 0 })
+        {
+            for (int i = 0; i < savedTiers.Count && i < counts.Length; i++)
+            {
+                if (savedTiers[i] < 0) continue;
+                counts[i] = savedTiers[i];
+                collected[i] = true;
+            }
+            return;
+        }
+
+        if (legacyBySpecies == null) return;
+        foreach ((string key, int count) in legacyBySpecies)
+        {
+            Species? species = Birds.Find(key);
+            if (species == null) continue;
+            int tier = FeatherTiers.Clamp(species.Tier);
+            counts[tier] += Math.Max(0, count);
+            collected[tier] = true;
+        }
     }
 }

@@ -10,7 +10,7 @@ Birb Cube: a cozy hologram-style 3D bird simulation for Windows 10/11 x64. C# / 
 - `Build Birb Cube.bat`: quick local play copy with shortcuts (needs the .NET runtime to play).
 - `Make Release Zip.bat`: self-contained release zip; takes its name from the version.
 - Version: the single `Version` constant in `GameEngine.cs` (`"Birb Cube <n> Alpha"`). It also shows on the pedestal bezel and in the zip name.
-- Compile check: `dotnet build`. Headless screenshots: `tools/ShotDriver` (separate program, excluded from the game build, `tools/ShotDriver/README.md`) needs a Linux workspace with xvfb; WSL isn't installed on this PC, so it can't run here. Do not write a new driver.
+- Compile check: `dotnet build`. Headless screenshots: `tools/ShotDriver` (separate program, excluded from the game build, `tools/ShotDriver/README.md`) needs a Linux workspace with xvfb; WSL isn't installed on this PC, so it can't run here. Do not write a new full-game driver. Exception: part and recipe previews (`PartKit`, recipes) CAN be rendered on this PC with `tools/BirbCheck` (small raylib program, hidden window; compiles only `PartKit.cs`, `BirbShape.cs`, `MotionStyle.cs`, `Enums.cs`, `BirbRecipe.cs` plus stubs; `dotnet run -- slots markings fly recipes one` from that folder writes PNG sheets to its gitignored `out/`; `BIRB_KEY` and `BIRB_ZOOM` for the `one` sheet). If PartKit starts needing another file, add it to its csproj and stubs.
 - Smoke test after every change: `claude/qa-plan.md` section 3.
 
 ## Architecture

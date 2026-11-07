@@ -1,0 +1,4 @@
+Pointed wing | Wings=Pointed
+Long neck legs | Neck=Long Legs=Long Beak=Probing Body=Slim
+Breast | Markings=Breast:#F0C83C,Speckles:#2A2420
+Flat beak | Beak=Flat Head=Flat Body=Plump

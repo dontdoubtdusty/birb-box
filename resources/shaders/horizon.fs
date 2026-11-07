@@ -2,7 +2,8 @@
 
 // The Hologram View's sky (HorizonSky.cs): drawn over the whole screen behind the hologram while you stand in the garden.
 // A sky that follows the time of day, the sun or moon, stars at night, and three faint rows of hills and trees on the
-// horizon that rise out of the mist. Everything is worked out from the direction each pixel looks in, turned back into
+// horizon that rise out of the mist. In a storm, lightning glows in the clouds and a far strike can show a faint bolt
+// over the treeline; after rain, a rainbow can stand opposite the sun. Everything is worked out from the direction each pixel looks in, turned back into
 // box space so the sky and the treeline turn with the garden. The garden's own fog fades into the horizon color.
 
 in vec2 fragTexCoord;
@@ -32,6 +33,13 @@ uniform vec2 cloudDrift;      // how far they've drifted, in world units (Weathe
 uniform vec2 viewCenter;      // the garden's middle in the world: the clouds overhead are found from here
 uniform vec3 cloudLit;        // the clouds' sunny (or moonlit) side
 uniform vec3 cloudShade;      // their thick middles and shaded sides
+uniform float flash;          // the lightning's glow right now (Weather.Flash, softened by the Settings switch): 0 none
+uniform vec2 flashDir;        // which way the strike was, in box space (x, z)
+uniform float flashFar;       // how far off: 0 overhead (the whole sky glows) to 1 far (only its own side)
+uniform float bolt;           // how bright the strike's bolt shows over the treeline (0 for none)
+uniform float boltSeed;       // shapes the bolt
+uniform float rainbow;        // how strongly the rainbow shows (Weather.Rainbow): 0 none
+uniform vec2 rainFront;       // which way the rain moved off, in box space (x, z): the bow stands on that side
 
 out vec4 finalColor;
 
@@ -44,6 +52,23 @@ const float RidgeGlow = 0.05;     // the faint hologram line along the nearest r
 const float CloudHeight = 8.0;    // how high the cloud layer is, in world units (sets how big clouds look overhead)
 const float CloudOpacity = 0.92;  // how much a cloud's thick middle hides what's behind it
 const float Earthshine = 0.12;    // the moon's dark side, faintly lit, at night
+
+// LIGHTNING
+const vec3 FlashColor = vec3(0.62, 0.68, 0.88);    // a cool blue-white
+const float FlashSky = 0.4;       // how much a full glow lifts the sky and clouds
+const float FarSide = 6.0;        // how tightly a far strike's glow keeps to its own side (higher is tighter)
+const float BoltTop = 0.17;       // where a bolt leaves the cloud base (radians above the horizon), give or take
+const float BoltReach = 0.05;     // how far either side of its line a bolt may wander, in radians
+
+// RAINBOW (angles from the point opposite the sun, in radians)
+const float BowOuter = 0.733;     // 42 degrees: the primary bow's red outer edge
+const float BowWidth = 0.031;     // about 1.8 degrees across, red to violet
+const float SecondInner = 0.890;  // 51 degrees: the second bow's red inner edge, colors the other way round
+const float SecondWidth = 0.055;
+const float BowBright = 0.42;     // how bright the primary bow is at full strength
+const float SecondBright = 0.15;  // ...and the second
+const float InsideGlow = 0.05;    // the sky inside the bow is a little brighter
+const float DarkBand = 0.05;      // and between the two bows a little darker
 
 float hash(vec2 p)
 {
@@ -74,6 +99,21 @@ float cloudField(vec2 world, float cover)
     f = (f - 0.5) * 1.8 + 0.5;
     float threshold = mix(0.85, 0.0, cover);
     return smoothstep(threshold, threshold + 0.12, f);
+}
+
+// A soft spectrum, 0 violet to 1 red, eased a little toward white so it sits in the hologram's palette.
+vec3 spectrum(float t)
+{
+    float hue = (1.0 - clamp(t, 0.0, 1.0)) * 0.75;    // red 0, through yellow, green and blue, to violet 0.75
+    vec3 c = clamp(abs(mod(hue * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+    return mix(c, vec3(1.0), 0.2);
+}
+
+// How much a band from 'inner' to 'inner + width' covers this angle, with soft edges; t is set to how far across it is.
+float bowBand(float angle, float inner, float width, out float t)
+{
+    t = (angle - inner) / width;
+    return smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.8, 1.0, t));
 }
 
 // Noise around the horizon: sampled on a circle so it joins up seamlessly all the way round.
@@ -189,6 +229,9 @@ void main()
     float sun = 1.0 - smoothstep(SunSize * 0.7, SunSize, toSun);
     color = mix(color, vec3(1.0, 0.95, 0.85), sun * sunShows);
 
+    float aa = 1.5 * tanHalfFov * 2.0 / resolution.y;    // about a pixel and a half, as an angle
+    float cloudHere = 0.0;    // how much drifting cloud is in front of this pixel (for the rainbow)
+
     // The drifting clouds: where this pixel's line of sight meets the cloud layer. Far off they shrink too small to
     // draw, so toward the horizon they blend into an even band of their average cover. Each cloud is lit on its sunny
     // side (the moon's at night) and darker where more cloud lies between it and the light; thin edges near the sun glow.
@@ -207,12 +250,55 @@ void main()
         cloud += sunGlow * pow(max(dot(d, sunDir), 0.0), 6.0) * (1.0 - here) * 1.5;
         cloud += sunGlow * pow(sunSide, 2.0) * (1.0 - 0.5 * here) * 0.9;    // at dawn and dusk the sun's side of the sky lights them rose and gold
         color = mix(color, cloud, density * CloudOpacity);
+        cloudHere = density;
+    }
+
+    // The rainbow: a band at 42 degrees around the point opposite the sun, red outside, and a fainter second bow at
+    // 51 degrees with its colors reversed; brighter inside the bow, a little darker between the two. Only on the side
+    // the rain moved off to, fading where it's thin, and partly hidden behind the drifting clouds.
+    if (rainbow > 0.0 && el > -0.02)
+    {
+        float angle = acos(clamp(dot(d, -sunDir), -1.0, 1.0));
+        float t1, t2;
+        float band1 = bowBand(angle, BowOuter - BowWidth, BowWidth, t1);
+        float band2 = bowBand(angle, SecondInner, SecondWidth, t2);
+        float inside = (1.0 - smoothstep(BowOuter - BowWidth - 0.12, BowOuter - BowWidth, angle)) * InsideGlow;
+        float between = smoothstep(BowOuter, BowOuter + 0.02, angle) * (1.0 - smoothstep(SecondInner - 0.02, SecondInner, angle));
+        float where = smoothstep(-0.1, 0.5, dot(compass, rainFront)) * smoothstep(-0.02, 0.03, el) * (1.0 - 0.6 * cloudHere);
+        vec3 bow = spectrum(t1) * band1 * BowBright + spectrum(1.0 - t2) * band2 * SecondBright + vec3(inside);
+        color = color * (1.0 - DarkBand * between * rainbow * where) + bow * rainbow * where;
+    }
+
+    // A far strike's bolt: a thin jagged line from the cloud base down to the treeline, with a soft halo, its top
+    // fading into the cloud. Drawn before the trees, so they stand in front of it.
+    if (bolt > 0.0 && el > -0.03)
+    {
+        float across = atan(compass.x * flashDir.y - compass.y * flashDir.x, dot(compass, flashDir));    // radians from its line
+        float top = BoltTop + 0.05 * hash(vec2(boltSeed, 1.3));
+        if (el < top && abs(across) < BoltReach * 2.0)
+        {
+            float wander = (noise(vec2(el * 70.0, boltSeed)) - 0.5) * 0.022 + (noise(vec2(el * 16.0, boltSeed + 3.1)) - 0.5) * 0.05;
+            float off = across - wander * smoothstep(top, top - 0.06, el);    // straight where it leaves the cloud, wandering lower
+            float core = exp(-(off / aa) * (off / aa));
+            float glowAround = exp(-(off / 0.01) * (off / 0.01)) * 0.3;
+            float ends = smoothstep(top, top - 0.03, el);
+            color += FlashColor * (core + glowAround) * bolt * ends;
+        }
+    }
+
+    // The lightning's glow: inside the clouds and the mist, all over for a close strike, on its own side for a far one,
+    // strongest low down where the storm is
+    if (flash > 0.0)
+    {
+        float side = pow(max(dot(compass, flashDir) * 0.5 + 0.5, 0.0), FarSide);
+        float spread = mix(1.0, side, flashFar);
+        float low = mix(1.0, exp(-pow(max(el, 0.0) / 0.35, 2.0)), flashFar);
+        color += FlashColor * FlashSky * flash * spread * low * (0.4 + 0.6 * cloudHere);
     }
 
     // Three rows on the horizon, farthest first: low hills, then woods, then the nearest trees just past the fog.
     // Each rises out of the mist: its foot fades into the horizon color, so the garden's fog runs straight into it.
     // The nearest row reaches down below the horizon, filling the gap down to where the garden fades out.
-    float aa = 1.5 * tanHalfFov * 2.0 / resolution.y;    // about a pixel and a half, as an angle
     float around01 = atan(compass.y, compass.x) / 6.2831853 + 0.5;
     float far = ridge(compass, around01, 0.0, 0.002, 0.07, 380.0, 0.008);
     float mid = ridge(compass, around01, 21.0, -0.008, 0.05, 200.0, 0.026);

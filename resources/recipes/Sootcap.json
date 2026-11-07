@@ -1,0 +1,18 @@
+// A chickadee: black cap and bib, white cheeks, busy at the tube feeder.
+{
+  "Name": "Sootcap",
+  "Draft": true,
+  "Size": 0.2,
+  "Looks": {
+    "Body": "Round", "Head": "Big", "Beak": "Tiny", "Wings": "Rounded", "Tail": "Long", "Legs": "Short",
+    "Markings": [ { "Kind": "Cap", "Color": "#1C1A1E" }, { "Kind": "Bib", "Color": "#1C1A1E" },
+                  { "Kind": "Cheeks", "Color": "#FAF8F2" }, { "Kind": "Belly", "Color": "#E8D8B8" } ],
+    "Colors": { "Body": "#B8B4AC", "Head": "#E8E4DC", "Wing": "#7A7A80", "Beak": "#2A2A2E", "Legs": "#4A4A50" },
+    "Motion": "Flighty"
+  },
+  "Tier": 0,
+  "Tastes": { "Thistle": 0.6, "Millet": 0.6, "Wild": 0.5 },
+  "Feeders": { "Tube": 1.0, "Tray": 0.5 },
+  "Leans": { "StoutHearted": 1.5, "TownCrier": 1.5, "Hearthbound": 2 },
+  "Voice": "Gildfinch", "VoicePitch": 1.5
+}

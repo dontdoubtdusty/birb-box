@@ -186,12 +186,28 @@ public class MiniMap
         // The pool at its real size (its circles; the blend between them is too small to see here), then rocks, under everything else
         if (Pool.Current is Pool pool)
         {
+            // The creek first: a tapering line along its course, a dot at each bend so the joints stay round
+            Color water = new Color(40, 78, 92, 255);
+            for (int s = 0; s < pool.Stream.Count; s++)
+            {
+                Pool.StreamPoint p = pool.Stream[s];
+                Vector2 here = ToMap(new Vector3(p.Spot.X, 0f, p.Spot.Y));
+                float thick = MathF.Max(1.5f, p.Radius * 2f * MapScale);
+                if (s + 1 < pool.Stream.Count)
+                {
+                    Pool.StreamPoint q = pool.Stream[s + 1];
+                    Vector2 next = ToMap(new Vector3(q.Spot.X, 0f, q.Spot.Y));
+                    Raylib.DrawLineEx(here, next, (thick + MathF.Max(1.5f, q.Radius * 2f * MapScale)) / 2f, water);
+                }
+                Raylib.DrawCircleV(here, thick / 2f, water);
+            }
+
             foreach (Pool.Lobe lobe in pool.Lobes)
             {
                 Vector3 c = new Vector3(lobe.Center.X, 0f, lobe.Center.Y);
                 Vector2 center = ToMap(c);
                 float radius = MathF.Max(1.5f, Vector2.Distance(center, ToMap(c + new Vector3(lobe.Radius, 0f, 0f))));
-                Raylib.DrawCircleV(center, radius, new Color(40, 78, 92, 255));
+                Raylib.DrawCircleV(center, radius, water);
             }
         }
         foreach (Rock rock in World.Instance.GetAllEntities<Rock>())

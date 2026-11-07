@@ -6,7 +6,7 @@ using Raylib_cs;
 public class PauseMenu
 {
     private enum Page { Main, Settings, Controls, ConfirmQuit, ConfirmNewWorld }
-    private enum Choice { Resume, Designer, Fullscreen, Settings, FullscreenType, NameTags, HandYellow, Quality, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
+    private enum Choice { Resume, Designer, Fullscreen, Settings, FullscreenType, NameTags, HandYellow, Quality, Lightning, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
 
     public bool IsOpen { get; private set; }
     public bool QuitRequested { get; private set; }
@@ -134,6 +134,7 @@ public class PauseMenu
             case Choice.NameTags: CycleNameTags(engine.Renderer.ChatMessages); break;
             case Choice.HandYellow: engine.Hands.Yellow = !engine.Hands.Yellow; break;
             case Choice.Quality: CycleQuality(engine.Renderer); break;
+            case Choice.Lightning: CycleLightning(engine.Renderer); break;
             case Choice.Controls: page = Page.Controls; break;
             case Choice.NewWorld: page = Page.ConfirmNewWorld; break;
             case Choice.YesNewWorld:
@@ -163,6 +164,7 @@ public class PauseMenu
                     (Choice.NameTags, NameTagsLabel(engine.Renderer.ChatMessages.NameLabels)),
                     (Choice.HandYellow, engine.Hands.Yellow ? "Hands: Groening yellow (on)" : "Hands: Groening yellow"),
                     (Choice.Quality, QualityLabel(engine.Renderer.Quality)),
+                    (Choice.Lightning, LightningLabel(engine.Renderer.LightningGlow)),
                     (Choice.Back, "Back"),
                 };
             case Page.ConfirmQuit:
@@ -199,6 +201,19 @@ public class PauseMenu
     {
         renderer.Quality = renderer.Quality >= 2f ? 1.5f : renderer.Quality >= 1.5f ? 1f : 2f;
     }
+
+    // Soft, then faint, then off, then back around.
+    private static void CycleLightning(HologramRenderer renderer)
+    {
+        renderer.LightningGlow = renderer.LightningGlow >= 1f ? 0.5f : renderer.LightningGlow >= 0.5f ? 0f : 1f;
+    }
+
+    private static string LightningLabel(float glow) => glow switch
+    {
+        >= 1f => "Lightning glow: Soft",
+        >= 0.5f => "Lightning glow: Faint",
+        _ => "Lightning glow: Off",
+    };
 
     private static string QualityLabel(float quality) => quality switch
     {

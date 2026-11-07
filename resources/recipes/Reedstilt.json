@@ -1,0 +1,18 @@
+// A wader on long legs with a long neck and a probing bill; loves the water.
+{
+  "Name": "Reedstilt",
+  "Draft": true,
+  "Size": 0.38,
+  "Looks": {
+    "Body": "Slim", "Head": "Small", "Neck": "Long", "Beak": "Probing", "Wings": "Rounded", "Tail": "Short", "Legs": "Long",
+    "Markings": [ { "Kind": "Cap" }, { "Kind": "WingTips" } ],
+    "Colors": { "Body": "#C8C4BC", "Head": "#E8E4DC", "Wing": "#8C8880", "Beak": "#3A3430", "Legs": "#C89040",
+                "Accent": "#2A2A2E" },
+    "Motion": "Steady"
+  },
+  "Tier": 1,
+  "Tastes": { "Wild": 0.7, "Millet": 0.4 },
+  "Feeders": { "Tray": 0.2 },
+  "Leans": { "Dabbler": 3, "Watchman": 2, "Hushed": 1.5 },
+  "Voice": "DuskDove", "VoicePitch": 0.75
+}

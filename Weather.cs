@@ -1,10 +1,15 @@
 using System.Numerics;
 
-// The bird world's weather (Step 10b; rain only for now). It moves with sim time, like the clock, and is saved.
+// The bird world's weather (Step 10b): rain, thunderstorms and rainbows. It moves with sim time, like the clock, and is saved.
 // Dry spells and rain spells take turns: a dry spell lasts about a day (shorter in spring, longer in summer),
 // a rain spell a few hours, as drizzle or steady rain. Clouds gather before the rain starts and clear after it stops,
 // so the light dims first and comes back last. Rain soaks the ground (GroundWet), which fills puddles on bare dirt
 // (Puddles.cs) and dries out slowly afterward, faster under the sun.
+// Thunderstorms (5.29) are a heavier kind of rain spell, mostly in summer: a downpour that builds into a storm (Storm)
+// over about an hour, with lightning strikes near and far (Flash, the strike's distance and direction), then eases back
+// into rain before it clears. The strikes run on real seconds, so a faster clock never turns the glow into flashing.
+// Rainbows (5.30): when a rain spell ends, its rain moves off downwind and keeps falling over there for a while
+// (RainAway, RainFront). With the sun out, lower than 42 degrees and that rain on the side opposite it, Rainbow rises.
 // Only the hologram's bird world has weather: the cabin and the store's floor stay dry (the store's light dims with the clouds).
 // State only: the renderer, the floor shader, the birds and the HUD read it.
 public class Weather
@@ -29,6 +34,40 @@ public class Weather
         [Season.Autumn] = 24f,
         [Season.Winter] = 30f,
     };
+
+    // THUNDERSTORMS: the share of rain spells that are storms, by season (none in winter), times SimTuning.StormOften
+    private static readonly Dictionary<Season, float> StormShare = new()
+    {
+        [Season.Spring] = 0.125f,
+        [Season.Summer] = 0.25f,
+        [Season.Autumn] = 0.125f,
+        [Season.Winter] = 0f,
+    };
+    private const float StormMinHours = 3f, StormMaxHours = 6f;    // a storm spell, start to end (plain rain on both sides of the storm)
+    private const float StormRate = 1f;                // the storm builds or eases (per world hour): about an hour each way
+    private const float StormTail = 1.2f;              // world hours before the spell ends that it eases back into plain rain
+    private const float StormDimsSun = 0.35f;          // a full storm takes this much more of the sun's light away (darker clouds)
+    private const float StormDimsSky = 0.25f;          // ...and this much of the light from all around
+    private static readonly Vector3 StormHaze = new Vector3(0.10f, 0.11f, 0.14f);    // the fog's haze in a storm, by day
+    private const float StormHazeShare = 0.5f;
+
+    // LIGHTNING (real seconds, not sim time; see UpdateLightning)
+    private const float StrikesFrom = 0.15f;           // no strikes until the storm is this far built
+    private const float StrikeGapCalm = 26f;           // average seconds between strikes as the storm starts...
+    private const float StrikeGapPeak = 7f;            // ...and at its height
+    private const float CloseShare = 0.35f;            // at its height, this share of strikes are close; fewer while it builds
+    public const float CloseBelow = 0.3f;              // a strike nearer than this (0 overhead, 1 far off) is a close one
+    private const float BoltShare = 0.5f;              // share of far strikes whose bolt shows over the treeline
+    private const float GlowRise = 0.22f;              // seconds the glow takes to swell...
+    private const float GlowFall = 1.1f;               // ...and to fade
+    private const float SecondSwellAt = 0.3f;          // a smaller second swell this long after the first, overlapping it
+    private const float SecondSwell = 0.55f;           // ...this strong (lightning often flickers twice; no dark gap between)
+    private const float FarGlow = 0.6f;                // a strike at the far edge glows this much less than one overhead
+
+    // RAINBOWS
+    private const float RainAwayRate = 0.6f;           // the rain that moved off thins out over about an hour and a half (per world hour)
+    private const float BowSunMax = 42f;               // degrees: a higher sun puts the whole bow below the horizon
+    private const float BowSunFade = 10f;              // ...and it fades out over this many degrees below that
 
     // EASING (per world hour)
     private const float CloudRate = 1.2f;              // clouds gather or clear: a little under an hour from none to full
@@ -68,6 +107,20 @@ public class Weather
     public Vector2 CloudDrift { get; private set; }     // how far the clouds have drifted (world units; not saved)
     private float windAngle = Rng.Range(0f, MathF.Tau); // which way the wind blows (not saved)
 
+    public bool Stormy { get; private set; }            // this rain spell is a thunderstorm (saved)
+    public float Storm { get; private set; }            // how far the storm has built right now: 0 plain rain, 1 full storm (saved)
+    public int Strikes { get; private set; }            // lightning strikes so far; a change means a new one (not saved)
+    public float StrikeDistance { get; private set; } = 1f;    // the last strike: 0 overhead, 1 far off
+    public Vector2 StrikeDirection { get; private set; } = Vector2.UnitX;    // which way it was, world X and Z (unit length)
+    public bool StrikeBolt { get; private set; }        // whether its bolt shows over the treeline (far strikes only)
+    public float StrikeSeed { get; private set; }       // shapes its bolt
+    private float sinceStrike = 99f;                    // real seconds since the last strike
+    private float strikeTimer = 5f;                     // real seconds until the next one
+
+    public float RainAway { get; private set; }         // rain still falling off past the garden after a spell ends (0 to 1; saved)
+    public Vector2 RainFront { get; private set; } = Vector2.UnitX;    // which way it moved off, world X and Z (saved)
+    public float Rainbow { get; private set; }          // how strongly a rainbow shows right now, 0 to 1 (worked out each update)
+
     public Weather()
     {
         Instance = this;
@@ -85,6 +138,10 @@ public class Weather
         GroundWet = 0f;
         FairCover = RollFairCover();
         Cover = FairCover;
+        Stormy = false;
+        Storm = 0f;
+        RainAway = 0f;
+        Rainbow = 0f;
         Puddles.Clear();
     }
 
@@ -102,6 +159,7 @@ public class Weather
             if (HoursLeft <= 0f)
             {
                 if (Raining) StartDrySpell(clock.Season);
+                else if (Rng.Chance(MathF.Min(1f, StormShare[clock.Season] * SimTuning.Now.StormOften))) StartStormSpell();
                 else StartRainSpell(RollStrength());
             }
         }
@@ -110,6 +168,14 @@ public class Weather
         Cloud = Approach(Cloud, cloudTarget, CloudRate * hours);
         float rainTarget = Raining && Cloud >= RainNeedsCloud ? Strength : 0f;
         Rain = Approach(Rain, rainTarget, RainRate * hours);
+
+        // A storm builds once its rain is falling hard, and eases back into plain rain before the spell ends
+        float stormTarget = Stormy && Rain >= Strength * 0.8f && HoursLeft > StormTail ? 1f : 0f;
+        Storm = Approach(Storm, stormTarget, StormRate * (Raining ? 1f : 4f) * hours);    // cut short (dev Clear up): gone in minutes
+
+        // The rain that moved off thins out, and is gone at once if rain comes back here
+        RainAway = Raining ? 0f : Approach(RainAway, 0f, RainAwayRate * hours);
+        Rainbow = RainbowNow(clock);
 
         if (Rain > 0.01f) GroundWet = MathF.Min(1f, GroundWet + Rain * WetRate * hours);
         else GroundWet = MathF.Max(0f, GroundWet - (clock.SunElevation > 0f ? DryRateSun : DryRateNight) * hours);
@@ -126,6 +192,7 @@ public class Weather
     private void StartRainSpell(float strength)
     {
         Raining = true;
+        Stormy = false;
         Strength = strength;
         HoursLeft = Rng.Range(RainMinHours, RainMaxHours) * (strength <= DrizzleStrength ? DrizzleLongerBy : 1f);
         windAngle += Rng.Range(-WindTurn, WindTurn);
@@ -139,9 +206,24 @@ public class Weather
         return roll < DrizzleShare + ShowersShare ? ShowersStrength : DownpourStrength;
     }
 
+    // A thunderstorm: a downpour that builds into a storm once it's falling, longer than most rain spells.
+    private void StartStormSpell()
+    {
+        StartRainSpell(DownpourStrength);
+        Stormy = true;
+        HoursLeft = Rng.Range(StormMinHours, StormMaxHours);
+    }
+
+    // The rain moves off downwind (where a rainbow can show), then the dry spell rolls its own fair weather and wind.
     private void StartDrySpell(Season season)
     {
+        if (Raining)
+        {
+            RainAway = MathF.Max(RainAway, MathF.Max(Rain, Strength * 0.7f));
+            RainFront = new Vector2(MathF.Cos(windAngle), MathF.Sin(windAngle));
+        }
         Raining = false;
+        Stormy = false;
         HoursLeft = DryHours[season] * Rng.Range(0.5f, 1.5f) / MathF.Max(0.05f, SimTuning.Now.RainOften);
         FairCover = RollFairCover();
         windAngle += Rng.Range(-WindTurn, WindTurn);
@@ -158,6 +240,91 @@ public class Weather
     public void ClearUp(Season season) => StartDrySpell(season);
     public void Soak() => GroundWet = 1f;    // puddles still need rain falling to form
 
+    // Dev (tools panel): a thunderstorm now. It still builds from rain at its usual pace.
+    public void StartStorm() => StartStormSpell();
+
+    // Dev (tools panel): a lightning strike now, close or far, even with no storm.
+    public void StrikeNow(bool close) => Strike(close);
+
+    // Dev (tools panel): the rain has just moved off on the side opposite the sun and the sky is clear here,
+    // so a rainbow shows if the sun is up and lower than 42 degrees (set the hour if it isn't).
+    public void RainMovesOff(WorldClock clock)
+    {
+        Raining = false;
+        Stormy = false;
+        Storm = 0f;
+        Rain = 0f;
+        Cloud = 0f;
+        Cover = MathF.Min(Cover, 0.3f);
+        RainAway = 1f;
+        Vector2 sun = new Vector2(clock.SunDirection.X, clock.SunDirection.Z);
+        RainFront = sun.LengthSquared() > 0.0001f ? -Vector2.Normalize(sun) : Vector2.UnitX;
+    }
+
+    // ---------------- LIGHTNING ----------------
+
+    // Moves the lightning on by real seconds (called each frame unless paused): in a storm, strikes come every so often,
+    // more often and more of them close as it builds. Real time, so the glow keeps its soft pace at any clock speed.
+    public void UpdateLightning(float dt)
+    {
+        sinceStrike += dt;
+        if (Storm < StrikesFrom) return;
+        strikeTimer -= dt;
+        if (strikeTimer > 0f) return;
+        Strike(Rng.Chance(CloseShare * Storm * Storm));
+        strikeTimer = float.Lerp(StrikeGapCalm, StrikeGapPeak, Storm) * Rng.Range(0.6f, 1.4f);
+    }
+
+    // A strike somewhere around the garden: close ones light the whole sky, far ones only their side of it,
+    // and some far ones show a faint bolt over the treeline.
+    private void Strike(bool close)
+    {
+        StrikeDistance = close ? Rng.Range(0.05f, CloseBelow) : Rng.Range(0.4f, 1f);
+        float angle = Rng.Range(0f, MathF.Tau);
+        StrikeDirection = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+        StrikeBolt = !close && Rng.Chance(BoltShare);
+        StrikeSeed = Rng.Range(0f, 100f);
+        sinceStrike = 0f;
+        Strikes++;
+    }
+
+    // The lightning's glow right now, 0 to 1: a soft swell and fade after each strike (never a hard flash),
+    // with a smaller second swell overlapping it; weaker the farther off it struck.
+    public float Flash
+    {
+        get
+        {
+            if (Strikes == 0) return 0f;
+            float first = Swell(sinceStrike);
+            float second = Swell(sinceStrike - SecondSwellAt) * SecondSwell;
+            return MathF.Max(first, second) * (1f - FarGlow * StrikeDistance);
+        }
+    }
+
+    // One swell of the glow, t seconds after it began: eases up over GlowRise, then down over GlowFall.
+    private static float Swell(float t)
+    {
+        if (t <= 0f || t >= GlowRise + GlowFall) return 0f;
+        if (t < GlowRise) return MathEx.Smooth(t / GlowRise);
+        return 1f - MathEx.Smooth((t - GlowRise) / GlowFall);
+    }
+
+    // ---------------- RAINBOWS ----------------
+
+    // How strongly a rainbow shows: rain still falling where it moved off, the sun out here and up but lower than
+    // 42 degrees, and that rain on the side of the sky opposite the sun (where the bow stands).
+    private float RainbowNow(WorldClock clock)
+    {
+        if (RainAway <= 0.01f) return 0f;
+        float elevation = clock.SunElevation;
+        float sunUp = MathEx.Smooth(0f, 4f, elevation) * (1f - MathEx.Smooth(BowSunMax - BowSunFade, BowSunMax, elevation));
+        float sunshine = MathEx.Smooth(0.7f, 0.2f, Cloud);
+        Vector2 sun = new Vector2(clock.SunDirection.X, clock.SunDirection.Z);
+        if (sun.LengthSquared() < 0.0001f) return 0f;
+        float opposite = MathEx.Smooth(0.1f, 0.6f, Vector2.Dot(-Vector2.Normalize(sun), RainFront));
+        return Math.Clamp(RainAway * 1.3f, 0f, 1f) * sunUp * sunshine * opposite;
+    }
+
     private static float Approach(float value, float target, float step) =>
         value < target ? MathF.Min(target, value + step) : MathF.Max(target, value - step);
 
@@ -172,11 +339,13 @@ public class Weather
     // This spell's rain level: 1 light, 2 showers, 3 downpour (0 in a dry spell). It stays put as the rain builds or eases.
     public int Level => !Raining ? 0 : Strength <= DrizzleStrength + 0.1f ? 1 : Strength <= ShowersStrength + 0.1f ? 2 : 3;
 
-    // The word for the HUD, in the house style: Fair skies, Gathering, Mizzling, Showers, Downpour, Mending.
+    // The word for the HUD, in the house style: Fair skies, Gathering, Mizzling, Showers, Downpour, Thunderstorm, Mending.
+    // ("Thunderstorm" is a placeholder until the flair pass.)
     public string Word
     {
         get
         {
+            if (Storm > 0.25f) return "Thunderstorm";
             if (Rain > 0.05f) return Raining ? (Level == 1 ? "Mizzling" : Level == 2 ? "Showers" : "Downpour") : "Mending";
             if (Raining) return "Gathering";
             return Cloud > 0.1f ? "Mending" : "Fair skies";
@@ -192,16 +361,20 @@ public class Weather
         Vector3 gray = new Vector3(lum) * CloudBrightensSky;
         light.Ambient = Vector3.Lerp(ambient, gray, CloudGraysSky * Cloud);
         light.Direct *= 1f - CloudDimsSun * Cloud;
+        light.Direct *= 1f - StormDimsSun * Storm;                    // a storm's clouds are darker still
+        light.Ambient *= 1f - StormDimsSky * Storm;
         light.Golden *= 1f - Cloud;                                    // no golden hour under cloud
         light.Shade = Vector3.Lerp(light.Shade, Vector3.One, Cloud);  // flat, even light: no warm and cool sides
         return light;
     }
 
-    // The fog's haze under cloud: toward a soft rain gray, less so at night (when it's already deep blue).
+    // The fog's haze under cloud: toward a soft rain gray (darker in a storm), less so at night (when it's already deep blue).
     public Vector3 Haze(Vector3 haze, DayLight light)
     {
         Vector3 gray = RainHaze * (1f - 0.75f * light.Darkness);
-        return Vector3.Lerp(haze, gray, RainHazeShare * Cloud);
+        haze = Vector3.Lerp(haze, gray, RainHazeShare * Cloud);
+        Vector3 storm = StormHaze * (1f - 0.75f * light.Darkness);
+        return Vector3.Lerp(haze, storm, StormHazeShare * Storm);
     }
 
     // ---------------- SAVING (see SaveGame.cs) ----------------
@@ -216,6 +389,11 @@ public class Weather
         GroundWet = GroundWet,
         FairCover = FairCover,
         Cover = Cover,
+        Stormy = Stormy,
+        Storm = Storm,
+        RainAway = RainAway,
+        RainFrontX = RainFront.X,
+        RainFrontZ = RainFront.Y,
         Puddles = Puddles.ToSave(),
     };
 
@@ -232,6 +410,11 @@ public class Weather
         GroundWet = Math.Clamp(save.GroundWet, 0f, 1f);
         if (save.FairCover is float fair) FairCover = Math.Clamp(fair, 0f, 1f);    // a save from before 5.05 keeps the cover Reset rolled
         Cover = Math.Clamp(save.Cover ?? FairCover, 0f, 1f);
+        Stormy = save.Stormy ?? false;                                 // saves from before 5.29 have no storm or rain moving off
+        Storm = Stormy ? Math.Clamp(save.Storm ?? 0f, 0f, 1f) : 0f;
+        RainAway = Math.Clamp(save.RainAway ?? 0f, 0f, 1f);
+        Vector2 front = new Vector2(save.RainFrontX ?? 1f, save.RainFrontZ ?? 0f);
+        RainFront = front.LengthSquared() > 0.0001f ? Vector2.Normalize(front) : Vector2.UnitX;
         Puddles.Restore(save.Puddles);
     }
 }

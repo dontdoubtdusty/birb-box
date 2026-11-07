@@ -12,8 +12,9 @@ public class SpeciesFile
     public string Name = "";
     public float Size = 0.33f;                    // where a new design of it starts
     public Color MapColor = new Color(200, 200, 200, 255);
-    public bool Common = true;
-    public SeedType? Lure;                        // a rare species' lure (see Species.Lure); ignored when Common
+    public int Tier = 0;                          // its rarity: an index into FeatherTiers.All (0 common, 1 uncommon, 2 rare)
+    public bool? Common;                          // old files only: false meant rare. Read once by Clean, never written
+    public SeedType? Lure;                        // a rare species' lure (see Species.Lure); ignored below the rare tier
     public Dictionary<SeedType, float> Tastes = new();
     public Dictionary<FeederStyle, float> Feeders = new();
     public Dictionary<Trait, float> Leans = new();
@@ -27,7 +28,7 @@ public class SpeciesFile
         Name = species.Name,
         Size = species.Size,
         MapColor = species.Color,
-        Common = species.Common,
+        Tier = species.Tier,
         Lure = species.Lure,
         Tastes = new(species.Tastes),
         Feeders = new(species.Feeders),
@@ -55,7 +56,11 @@ public class SpeciesFile
         Tastes = Tastes.Where(pair => pair.Value > 0f).ToDictionary(pair => pair.Key, pair => Math.Min(pair.Value, 1f));
         Feeders = Feeders.Where(pair => pair.Value > 0f).ToDictionary(pair => pair.Key, pair => Math.Min(pair.Value, 1f));
         Leans = Leans.Where(pair => pair.Value != 1f).ToDictionary(pair => pair.Key, pair => Math.Clamp(pair.Value, 0f, 4f));
-        if (Common || Lure is not SeedType lure || !Tastes.ContainsKey(lure)) Lure = Common ? null : BestSeed();
+        if (Common == false && Tier == 0) Tier = FeatherTiers.LureTier;    // an old file that said "not common"
+        Common = null;
+        Tier = FeatherTiers.Clamp(Tier);
+        bool lured = Tier >= FeatherTiers.LureTier;
+        if (!lured || Lure is not SeedType lure || !Tastes.ContainsKey(lure)) Lure = lured ? BestSeed() : null;
         VoicePitch = Math.Clamp(VoicePitch, 0.5f, 2f);
         if (Birds.Find(Voice) is not { BuiltIn: true }) Voice = Species.Emberwing.Key;
     }

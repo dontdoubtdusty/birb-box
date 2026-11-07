@@ -1,0 +1,19 @@
+// A rare shrike: a hooked bill and a black bandit mask. Only thistle draws it until it's been seen.
+{
+  "Name": "Thornshrike",
+  "Draft": true,
+  "Size": 0.32,
+  "Looks": {
+    "Body": "Round", "Head": "Big", "Beak": "Hooked", "Wings": "Long", "Tail": "Long", "Legs": "Short",
+    "Markings": [ { "Kind": "Mask" }, { "Kind": "EyeStripe" }, { "Kind": "Bib", "Color": "#ECEAE6" },
+                  { "Kind": "WingBars" }, { "Kind": "TailBand" } ],
+    "Colors": { "Body": "#B8B0A8", "Head": "#9A9AA0", "Wing": "#34343A", "Beak": "#1C1A1E", "Legs": "#2A2A2E" },
+    "Motion": "Perky"
+  },
+  "Tier": 2,
+  "Lure": "Thistle",
+  "Tastes": { "Thistle": 1.0, "Corn": 0.4 },
+  "Feeders": { "Tray": 0.5 },
+  "Leans": { "Watchman": 4, "Wary": 2, "Wayfarer": 1.5 },
+  "Voice": "Frostcrest", "VoicePitch": 0.9
+}

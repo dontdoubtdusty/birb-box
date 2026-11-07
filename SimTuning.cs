@@ -37,6 +37,10 @@ public class SimTuning
     public float SpoilSpeed = 1f;                  // times as fast as the spoil times in Seeds.cs
     public float WearSpeed = 1f;                   // times as fast as the wear rates in GroundWear.cs
     public float RegrowSpeed = 1f;                 // times as fast as the regrowth in GroundWear.cs
+    public float RegrowSpring = 1.5f;              // the season's share of the regrowth above (lush spring, slow autumn, almost none in winter)
+    public float RegrowSummer = 1f;
+    public float RegrowAutumn = 0.6f;
+    public float RegrowWinter = 0.2f;
 
     // THE GROUND (see Terrain.cs)
     public float TerrainHeight = 1f;               // the highest the ground rises in the next New world (0 = flat); a world keeps the height it was rolled with
@@ -49,6 +53,7 @@ public class SimTuning
 
     // WEATHER (see Weather.cs)
     public float RainOften = 1f;                   // times: how often rain comes (2 = dry spells half as long)
+    public float StormOften = 1f;                  // times: how often a rain spell is a thunderstorm (0 = never)
     public float RainSpoil = 2.5f;                 // times as fast seed on the ground spoils in steady rain
 
     // THE POOL (see Pool.cs and the WATER section of BirdMover.cs)
@@ -68,6 +73,15 @@ public class SimTuning
     public float StoryRestMinutes = 10f;           // the longer rest after a Big beat (give or take 20%)
     public float BigCooldownMinutes = 20f;         // at least this long between two Big events (hawk, murmuration)
     public float GiftCooldownMinutes = 6f;         // and between two Gifts or Small ones
+
+    // How much of the regrowth the given season allows (1 is the plain rate).
+    public float RegrowFor(Season season) => season switch
+    {
+        Season.Spring => RegrowSpring,
+        Season.Summer => RegrowSummer,
+        Season.Autumn => RegrowAutumn,
+        _ => RegrowWinter,
+    };
 
     // Keeps every number usable, in case the file was edited by hand or a min slider passed its max.
     public void Clamp()
@@ -94,11 +108,16 @@ public class SimTuning
         TerrainHeight = Math.Clamp(TerrainHeight, 0f, 3f);
         WearSpeed = MathF.Max(0f, WearSpeed);
         RegrowSpeed = MathF.Max(0f, RegrowSpeed);
+        RegrowSpring = Math.Clamp(RegrowSpring, 0f, 5f);
+        RegrowSummer = Math.Clamp(RegrowSummer, 0f, 5f);
+        RegrowAutumn = Math.Clamp(RegrowAutumn, 0f, 5f);
+        RegrowWinter = Math.Clamp(RegrowWinter, 0f, 5f);
         DayMinutes = MathF.Max(1f, DayMinutes);
         NightBrightness = Math.Clamp(NightBrightness, 0.2f, 3f);
         RoostChance = Math.Clamp(RoostChance, 0f, 1f);
         MaxRoosting = Math.Clamp(MaxRoosting, 0, 100);
         RainOften = Math.Clamp(RainOften, 0.05f, 20f);
+        StormOften = Math.Clamp(StormOften, 0f, 8f);
         RainSpoil = Math.Clamp(RainSpoil, 1f, 10f);
         DrinkChance = Math.Clamp(DrinkChance, 0f, 1f);
         BathChance = Math.Clamp(BathChance, 0f, 1f);

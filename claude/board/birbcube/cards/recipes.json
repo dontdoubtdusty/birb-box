@@ -1,0 +1,17 @@
+{
+  "archived": false,
+  "checklist": [
+    { "completed": true,  "id": "recipes-0", "text": "Part kit, recipe files, compile and Designer gallery (built Nov 6)" },
+    { "completed": false, "id": "recipes-1", "text": "Fix the kit's weak spots: Pointed wings, Topknot crest, Slim vs Long body" },
+    { "completed": false, "id": "recipes-2", "text": "Polish the 9 draft recipes (Goldplume lacks gold, Thornshrike mask, Mallow Teal head)" },
+    { "completed": false, "id": "recipes-3", "text": "Decide which recipes leave Draft and become game species (ask: species count, tiers, lure seeds, tastes)" }
+  ],
+  "columnId": "doing",
+  "createdAt": 1794300000001,
+  "description": "Designer engine: species as short recipe files built from a part kit. See the file map (PartKit, BirbRecipe, Recipes, RecipeGallery).",
+  "order": 1000,
+  "priority": "High",
+  "tags": ["Designer", "Species"],
+  "title": "Recipe birbs",
+  "updatedAt": 1794300000001
+}

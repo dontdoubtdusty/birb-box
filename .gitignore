@@ -32,3 +32,6 @@ birbbox-save*.json
 birbbox-save*.json.tmp
 birbbox-settings.json
 birbbox-settings.json.tmp
+
+# BirbCheck preview sheets
+tools/BirbCheck/out/

@@ -8,7 +8,7 @@ using Raylib_cs;
 public partial class WorldDrawer
 {
     private Shader holoShader;
-    private int locIsFloor;
+    private int locIsFloor, locPlainFloor;
     private int locWorldHalfSize;
     private int locFlatShade;
     private int locMoss;
@@ -47,6 +47,7 @@ public partial class WorldDrawer
     {
         holoShader = holo;
         locIsFloor = Raylib.GetShaderLocation(holoShader, "isFloor");
+        locPlainFloor = Raylib.GetShaderLocation(holoShader, "plainFloor");
         locWorldHalfSize = Raylib.GetShaderLocation(holoShader, "worldHalfSize");
         locFlatShade = Raylib.GetShaderLocation(holoShader, "flatShade");
         locMoss = Raylib.GetShaderLocation(holoShader, "moss");
@@ -186,7 +187,8 @@ public partial class WorldDrawer
         return model;
     }
 
-    public void DrawFloor(ViewWindow view)
+    // plain: the Birb Designer's floor, level and bare (a dark grid) so the birb being made stands out from grass and water.
+    public void DrawFloor(ViewWindow view, bool plain = false)
     {
         if (floorVersion != Terrain.Version) BuildFloor();
         RefreshWearTexture(GameEngine.Instance.Wear);
@@ -194,9 +196,10 @@ public partial class WorldDrawer
         SetWeatherUniforms();
         Raylib.SetShaderValue(holoShader, locWorldHalfSize, World.Instance.HalfSize, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(holoShader, locIsFloor, 1, ShaderUniformDataType.Int);
+        Raylib.SetShaderValue(holoShader, locPlainFloor, plain ? 1 : 0, ShaderUniformDataType.Int);
         // The mesh is in world units: shrunk by the zoom, then moved and turned the same way everything else is (ToLocal, BoxToScene).
         Vector3 floorAt = view.BoxToScene(view.ToLocal(Vector3.Zero));
-        Raylib.DrawModelEx(floorModel, floorAt, Vector3.UnitY, view.YawDegrees, new Vector3(view.Zoom), Color.White);
+        Raylib.DrawModelEx(floorModel, floorAt, Vector3.UnitY, view.YawDegrees, new Vector3(view.Zoom, plain ? 0.001f : view.Zoom, view.Zoom), Color.White);    // plain: squashed flat
         DrawStats.CountModel();
 
         // The ground past the world's edge, only while standing in the garden (the room view's walls cut it off anyway)
@@ -282,6 +285,7 @@ public partial class WorldDrawer
     public void DrawContents(ViewWindow view, Vector3 eye, Bird? selected, Bird? hovered, Color ringColor)
     {
         DrawRocks(view);
+        DrawSpringStones(view);
         DrawFeeders(view, ringColor);
         DrawFood(view, eye);
         DrawFeathers(view);
@@ -331,6 +335,40 @@ public partial class WorldDrawer
         }
         Raylib.SetShaderValue(holoShader, locFlatShade, 0, ShaderUniformDataType.Int);
         Raylib.SetShaderValue(holoShader, locMoss, 0f, ShaderUniformDataType.Float);
+    }
+
+    // The creek's spring: a loose ring of small stones round its head, open on the downstream side where the water leaves.
+    // Pure decoration (birds walk through them); where they lie comes from the spring's position, so they never move.
+    private const int SpringStones = 6;
+    private const float SpringStoneRing = 0.95f;    // how far from the spring's middle the stones lie
+    private void DrawSpringStones(ViewWindow view)
+    {
+        Pool? pool = Pool.Current;
+        if (pool == null || pool.Stream.Count < 2) return;
+
+        Vector2 spring = pool.Stream[0].Spot;
+        if (!view.IsShown(new Vector3(spring.X, 0f, spring.Y), SpringStoneRing + 1f)) return;
+        Vector2 downstream = Vector2.Normalize(pool.Stream[1].Spot - spring);
+        float open = MathF.Atan2(downstream.Y, downstream.X);    // the gap in the ring points this way
+        int look = (int)(spring.X * 73f + spring.Y * 31f);
+
+        Raylib.SetShaderValue(holoShader, locFlatShade, 1, ShaderUniformDataType.Int);
+        for (int i = 0; i < SpringStones; i++)
+        {
+            const float Gap = 0.8f;    // half-angle left open, in radians
+            float angle = open + Gap + (MathF.Tau - 2f * Gap) * (i + 0.5f) / SpringStones + (Rng.Fixed(look, 3, i, 0) - 0.5f) * 0.3f;
+            float ring = SpringStoneRing * (0.9f + 0.25f * Rng.Fixed(look, 3, i, 1));
+            float x = spring.X + MathF.Cos(angle) * ring, z = spring.Y + MathF.Sin(angle) * ring;
+            float radius = 0.14f + 0.1f * Rng.Fixed(look, 3, i, 2);
+
+            Vector3 world = new Vector3(x, Terrain.SurfaceAt(x, z), z);
+            Color stone = Raylib.ColorBrightness(StoneColor, Rng.Fixed(look, 3, i, 3) * 0.3f - 0.15f);
+            Vector3 size = new Vector3(radius * 2f, radius * 1.1f, radius * 2f);
+            Raylib.DrawModelEx(rockModel, view.BoxToScene(view.ToLocal(world)), Vector3.UnitY,
+                               Rng.Fixed(look, 3, i, 4) * 360f + view.YawDegrees, size * view.Zoom, stone);
+            DrawStats.CountModel();
+        }
+        Raylib.SetShaderValue(holoShader, locFlatShade, 0, ShaderUniformDataType.Int);
     }
 
     // Feeders standing in view (a ring under the selected one), plus the see-through one following the mouse while placing.

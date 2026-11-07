@@ -18,16 +18,10 @@ public static class StarterBirbs
     private static readonly Color Black = Rgb(25, 22, 24);
     private static readonly Color LegBrown = Rgb(95, 75, 65);
 
-    // How each family moves (see MotionStyle.cs). Declared before the birbs, which use them.
-    private static readonly MotionStyle CardinalStyle = new MotionStyle();
-    private static readonly MotionStyle DoveStyle = new MotionStyle
-    {
-        HeadBob = 0.18f, StepSwing = 22f, FlapSpeed = 14f, FlapAngle = 50f, LookAngle = 35f, LookStep = 1.1f,
-    };
-    private static readonly MotionStyle FinchStyle = new MotionStyle
-    {
-        HopHeight = 0.1f, FlapSpeed = 28f, FlapAngle = 40f, LookStep = 0.45f, TailFlick = 45f,
-    };
+    // How each family moves: the presets in MotionStyle.cs. Declared before the birbs, which use them.
+    private static readonly MotionStyle CardinalStyle = MotionStyle.Perky;
+    private static readonly MotionStyle DoveStyle = MotionStyle.Steady;
+    private static readonly MotionStyle FinchStyle = MotionStyle.Flighty;
 
     public static readonly BirbShape EmberwingCock = Cardinal("Emberwing Cock",
         body: Rgb(210, 40, 40), wing: Rgb(160, 30, 35), crest: Rgb(225, 50, 45), mask: Black, beak: Rgb(240, 140, 60));

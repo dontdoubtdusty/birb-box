@@ -41,7 +41,7 @@ public static class UiText
     // whose cut corners match Arkhane's. Bigger sizes use Arkhane.
     private const int SmallMaxSize = 18;
     private const string SmallFontFile = "fonts/ChakraPetch-Medium.ttf";
-    private const float SmallSizeScale = 1.2f;   // Chakra Petch's capitals are a bit short for the size.
+    private const float SmallSizeScale = 1.4f;   // Chakra Petch's capitals are short for the size, so it is drawn larger.
     private const float SmallLift = 0.2f;        // Nudges small text up to sit where the old text did.
 
     // Chakra Petch loaded once per size, the first time that size is used, so every size stays sharp.

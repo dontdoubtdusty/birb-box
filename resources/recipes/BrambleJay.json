@@ -1,0 +1,17 @@
+// A big bold jay: pointed crest, black collar, white bars and tail tip.
+{
+  "Name": "Bramble Jay",
+  "Draft": true,
+  "Size": 0.42,
+  "Looks": {
+    "Body": "Long", "Head": "Big", "Beak": "Thick", "Crest": "Pointed", "Wings": "Long", "Tail": "Long", "Legs": "Medium",
+    "Markings": [ { "Kind": "Collar", "Color": "#1C1A1E" }, { "Kind": "Bib" }, { "Kind": "WingBars" }, { "Kind": "TailBand" } ],
+    "Colors": { "Body": "#6C8CC8", "Wing": "#3A5AA0", "Crest": "#5A7CBC", "Beak": "#2A2A30", "Legs": "#3A3A40", "Accent": "#EEF0F4" },
+    "Motion": "Perky"
+  },
+  "Tier": 1,
+  "Tastes": { "Corn": 1.0, "Wild": 0.5 },
+  "Feeders": { "Tray": 0.9, "Tube": 0.3 },
+  "Leans": { "StoutHearted": 2.5, "TownCrier": 2, "Particular": 1.5 },
+  "Voice": "Emberwing", "VoicePitch": 0.8
+}

@@ -91,6 +91,9 @@ public class Bird : Entity
     // These are at full rain; drizzle does a share of it.
     private const float RainCalls = 2.5f;              // times the call delay
     private const float RainLeave = 2.5f;              // times as likely to lose interest
+    // THUNDERSTORMS: on top of the rain, at a full storm (see SkyEvents for close thunderclaps)
+    private const float StormCalls = 2f;               // times the call delay again
+    private const float StormLeave = 2f;               // times as likely again to lose interest
     public bool MindsRain => !Nature.RainProud && Weather.Instance.IsRaining;
 
     // STATE
@@ -175,6 +178,14 @@ public class Bird : Entity
 
         bool onGround = !IsFlying;
         UseLook(fresh);
+        if (onGround) Position = new Vector3(Position.X, StandY(Position.X, Position.Z), Position.Z);
+    }
+
+    // After a recipe Reload changed its look in place: measures the shape again, keeping a standing bird on the ground.
+    public void Remeasure()
+    {
+        bool onGround = !IsFlying;
+        UseLook(Look);
         if (onGround) Position = new Vector3(Position.X, StandY(Position.X, Position.Z), Position.Z);
     }
 
@@ -418,10 +429,12 @@ public class Bird : Entity
         bool scarce = !World.Instance.GetAllEntities<Food>().Any(food => !food.IsFullyEaten && CanEat(food));
         float chance = InterestCheckInterval / (SimTuning.Now.LoseInterestMinutes * 60f) * (scarce ? ScarceFoodFactor : 1f) * Nature.LoseInterest;
         bool rain = MindsRain;
-        if (rain) chance *= float.Lerp(1f, RainLeave, Weather.Instance.Rain);
+        float storm = rain ? Weather.Instance.Storm : 0f;
+        if (rain) chance *= float.Lerp(1f, RainLeave, Weather.Instance.Rain) * float.Lerp(1f, StormLeave, storm);
         if (!Rng.Chance(chance)) return;
 
-        if (rain) StartLeaving($"{Name} went looking for shelter from the rain.");
+        if (storm > 0.25f) StartLeaving($"{Name} went looking for shelter from the storm.");
+        else if (rain) StartLeaving($"{Name} went looking for shelter from the rain.");
         else StartLeaving(scarce ? $"{Name} found the pickings slim and flew off." : $"{Name} lost interest and flew off.");
     }
 
@@ -549,8 +562,9 @@ public class Bird : Entity
 
     private float NextCallDelay() => Rng.Range(SimTuning.Now.CallDelayMin, SimTuning.Now.CallDelayMax) * Nature.CallDelay * CallsByTimeOfDay() * CallsByWeather();
 
-    // Out in the rain most birds keep quiet; a Rain-proud one sings as usual.
-    private float CallsByWeather() => Nature.RainProud ? 1f : float.Lerp(1f, RainCalls, Weather.Instance.Rain);
+    // Out in the rain most birds keep quiet, and quieter still in a storm; a Rain-proud one sings as usual.
+    private float CallsByWeather() => Nature.RainProud ? 1f
+        : float.Lerp(1f, RainCalls, Weather.Instance.Rain) * float.Lerp(1f, StormCalls, Weather.Instance.Storm);
 
     // The dawn chorus fills the garden with calls; toward dusk it goes quiet. A Night Owl keeps calling at night.
     private float CallsByTimeOfDay()
@@ -715,7 +729,7 @@ public class Bird : Entity
                     ArriveHungry();    // a passing flock strips the seed: it never stays full, and leaves no feathers
                     return;
                 }
-                if (Rng.Chance(SimTuning.Now.FeatherDropChance * Nature.FeatherDrop * (IsNamed || Visits > 1 ? RegularFeatherBonus : 1f)))
+                if (Rng.Chance(SimTuning.Now.FeatherDropChance * Species.FeatherTier.DropFactor * Nature.FeatherDrop * (IsNamed || Visits > 1 ? RegularFeatherBonus : 1f)))
                 {
                     World.Instance.AddEntity(new Feather(Position + new Vector3(0, 0.3f, 0), Species));
                 }

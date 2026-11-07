@@ -8,7 +8,7 @@ public class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.25 Alpha";
+    public const string Version = "Birb Cube 5.31 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -43,6 +43,7 @@ public class GameEngine
     public WorldClock Clock { get; private set; }
     public Weather Weather { get; private set; }
     public Storyteller Story { get; private set; }
+    public SkyEvents Sky { get; private set; }    // thunder, close claps and the rainbow's log line
 
     // SIMULATION STATE
     public bool Paused = false;
@@ -154,6 +155,7 @@ public class GameEngine
         Clock = new WorldClock();
         Weather = new Weather();
         Story = new Storyteller(View, FoodSpawner);
+        Sky = new SkyEvents();
     }
 
     public void Run()
@@ -283,6 +285,7 @@ public class GameEngine
             UpdateDesigning(dt, input.MouseBlocked);
             return;
         }
+        designerLeanedIn = false;
 
         if (!input.KeyboardBlocked) UpdateTimeKeys();
         if (!input.KeyboardBlocked && Raylib.IsKeyPressed(KeyboardKey.Tab))
@@ -347,8 +350,9 @@ public class GameEngine
     {
         var radio = Radio.Player;
         float radioHeard = radio.On ? radio.Volume * radio.Volume * radio.Warmth : 0f;    // how loud the radio is now
+        float creekNear = CreekSound.Nearness(Pool.Current?.CreekDistance(View.Center) ?? float.MaxValue);    // how near the view is to the creek
         Sounds.Update(dt, Menu.IsOpen || Designer.IsOpen, Mode.Showing == BoxScene.Birds && Projector.IsOn, Projector.Lens, Weather.Rain,
-                      Camera.Immersion, 1f - Clock.Light.Darkness, radioHeard);
+                      Camera.Immersion, 1f - Clock.Light.Darkness, radioHeard, creekNear);
         Radio.Update(dt, ducked: Menu.IsOpen, Camera.Immersion);    // keeps playing, quieter, behind the Esc menu and in the Hologram View
         Projector.Update(dt);                     // keeps starting up or shutting down behind the menu too
         Saves.Update(dt, this);                   // autosave, on real time
@@ -507,6 +511,8 @@ public class GameEngine
             Clock.Advance(simDt);
             Clock.Refresh();
             Weather.Update(simDt, Clock, World, Wear);
+            Weather.UpdateLightning(dt);    // real seconds, so the glow never quickens at higher speeds
+            Sky.Update(dt);
 
             UpdateEntities(simDt);
             BirdSpawner.CheckRareSeen(View);
@@ -595,8 +601,15 @@ public class GameEngine
     // While designing, the box stays on and shows the birds (fogging back from the store if the Designer was
     // opened there), and the rocker follows it back. Dragging still turns and tilts the hologram and the wheel
     // moves the camera. Nothing else in the box reacts: no panning, clicking, pouring or simulation.
+    private bool designerLeanedIn;    // the camera has been eased in for this opening of the Designer
+
     private void UpdateDesigning(float dt, bool mouseBlocked)
     {
+        if (!designerLeanedIn)
+        {
+            Camera.LeanIn();    // once per opening, so the birb is easy to see; the wheel still zooms back out
+            designerLeanedIn = true;
+        }
         Projector.TurnOn();
         Mode.SwitchTo(BoxScene.Birds);
         if (Mode.Update(dt)) OnSceneSwapped();

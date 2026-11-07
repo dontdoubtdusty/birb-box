@@ -1,0 +1,23 @@
+{
+  "archived": false,
+  "checklist": [
+    { "completed": true, "id": "v530-0", "text": "It builds (dotnet build: no errors, no warnings)" },
+    { "completed": true, "id": "v530-1", "text": "Smoke test (qa-plan.md section 3); Weather.cs, Sounds.cs and the Species/SpeciesFile Tier change touch old saves: load an old save and a new world" },
+    { "completed": true, "id": "v530-2", "text": "Thunderstorms (5.29): Tab, start rain, force a storm; the sky glows, thunder comes a few seconds after a strike (sooner and louder when close); close claps scatter nervous birds, Stout-hearted ones only flinch" },
+    { "completed": true, "id": "v530-3", "text": "Rainbows (5.30): after a rain spell ends with the sun low, a bow shows opposite the sun in the Hologram View only; none at night, above 42 degrees or without rain opposite; stays opposite the sun as the ring turns; the log says where to look" },
+    { "completed": true, "id": "v530-4", "text": "Creek sound: a trickle swells near the creek in both views and fades away from it; quiet in the store, with the radio on and in the Esc menu" },
+    { "completed": true, "id": "v530-5", "text": "Feather tiers: common, uncommon and rare feathers drop and price correctly; the Designer species editor shows a rarity pick; an old save with a rare species still loads as rare" },
+    { "completed": true, "id": "v530-6", "text": "Designer, Recipes section: the gallery opens, shows all 9 recipes and the one-slot sheet, turns with the ring, Reload picks up an edited recipe file" },
+    { "completed": true, "id": "v530-7", "text": "Set one recipe to Draft false: it becomes a species in the Designer list and its birbs can be released and appear" },
+    { "completed": true, "id": "v530-8", "text": "Designer: the birb opens large (about 40% of the cube height) on a dark grid floor with no grass or creek; the camera eases in on opening, the wheel zooms back out; the Zoom slider (0.5-3x) scales from the fitted size; works for a tiny wren and Reedstilt; opening from B and from the Esc menu both lean in; the gallery still looks right" },
+    { "completed": false, "id": "v530-9", "text": "Commit" }
+  ],
+  "columnId": "done",
+  "createdAt": 1794300000000,
+  "description": "Built on Nov 6 in a session that was never wrapped up; the split by version (5.26-5.30) is unknown. Thunderstorms (see the Thunderstorms card), rainbows (Rainbows card), creek sound (CreekSound.cs), feather tiers (FeatherTiers.cs) and the Designer recipe engine (PartKit.cs, BirbRecipe.cs, Recipes.cs, RecipeGallery.cs, resources/recipes/). Only compiled; the recipe part kit was checked with rendered preview sheets. Nov 7 (5.31): PartKit fixes, Mallow Teal and the Designer preview (fit, plain floor, camera lean-in) are in the session log.",
+  "order": 30000,
+  "priority": "High",
+  "tags": ["Weather", "Sound", "Designer", "5.30"],
+  "title": "5.26-5.31 Storms, rainbows, creek sound, feather tiers, recipe engine",
+  "updatedAt": 1794300000000
+}
