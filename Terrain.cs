@@ -7,7 +7,8 @@ using Raylib_cs;
 // an old save, or Amplitude 0, which has no pool dip either.
 // Only the seed and the amplitude are saved; the grid is rebuilt from them (and the pool's shape), the same every time.
 // Everything that sits on the ground asks HeightAt for the Y of the dirt at its X and Z. The water's flat surface is
-// SurfaceAt: the same as HeightAt on land, WaterLevel over the pool. Birds wade on the bed; what is drawn and clicked is the surface.
+// SurfaceAt: the same as HeightAt on land, WaterLevel over the pool and creek (rising to 0 right at the world's edge, where the creek
+// runs out under the level apron). Birds wade on the bed; what is drawn and clicked is the surface.
 public static class Terrain
 {
     public const float Spacing = 0.5f;           // world units between grid points
@@ -20,6 +21,7 @@ public static class Terrain
     private const float StreamSlack = 0.25f;     // grid points this close to a stream's edge (or nearer) are dropped to its bed
     private const float StreamBed = -0.15f;      // the stream's bed: just under the water's surface
     public const float WaterLevel = -0.12f;     // the pool's flat surface, a little below the shore so the bank reads as a lip
+    private const float EdgeWaterRise = 2f;      // the creek's surface rises to 0 over this distance before the world's edge
 
     public static int Seed { get; private set; }
     public static float Amplitude { get; private set; }
@@ -108,7 +110,15 @@ public static class Terrain
     }
 
     // The top of what you see at a spot: the ground on land, the flat water over the pool.
-    public static float SurfaceAt(float x, float z) => MathF.Max(HeightAt(x, z), WaterLevel);
+    public static float SurfaceAt(float x, float z) => MathF.Max(HeightAt(x, z), WaterLevelAt(x, z));
+
+    // The water's flat surface: WaterLevel, rising to 0 over the last EdgeWaterRise before the world's edge, so the creek meets
+    // the level apron past the edge (WorldDrawer.BuildApron) without a step. 0 outside the world.
+    private static float WaterLevelAt(float x, float z)
+    {
+        float edge = half - MathF.Max(MathF.Abs(x), MathF.Abs(z));
+        return WaterLevel * MathEx.Smooth(Math.Clamp(edge / EdgeWaterRise, 0f, 1f));
+    }
 
     public static float SurfaceAt(Vector3 p) => SurfaceAt(p.X, p.Z);
 

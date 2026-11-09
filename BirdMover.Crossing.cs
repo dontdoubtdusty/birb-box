@@ -15,7 +15,7 @@ public partial class BirdMover
     private const float CrossLook = 7f;          // how far ahead along its heading it looks for the far bank
     private const float CrossStep = 0.1f;        // spacing of the look-ahead samples
     private const float CrossChance = 0.5f;      // chance a wanderer heading into the stream takes the chance (a bird after food always does)
-    private const float HopSpan = 1.5f;          // water this narrow or less is a hop (slow, low); wider is a flight
+    private const float HopSpan = 2.4f;          // water this narrow or less is a hop (slow, low); wider is a flight. Covers the creek's riffles (about 2 across)
     private const float HopSpeed = 2f;
     private const float PoolSafe = 0.3f;         // a crossing line may not pass this near the pool proper
 
@@ -30,7 +30,7 @@ public partial class BirdMover
 
         crossCooldown -= dt;
         if (crossCooldown > 0f) return false;
-        Vector2 here = Flat(bird.Position);
+        Vector2 here = MathEx.Flat(bird.Position);
         if (pool.DistanceAt(here) > CrossReach) return false;    // not at the water yet
         crossCooldown = Rng.Range(1.5f, 3f);
 

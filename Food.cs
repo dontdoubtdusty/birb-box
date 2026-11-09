@@ -184,7 +184,7 @@ public class Food : Entity
         Pool? pool = Pool.Current;
         if (Feeder == null && Plant == null && pool != null && pool.DistanceAt(Position) < 0f)
         {
-            Vector2 flat = new Vector2(Position.X, Position.Z);
+            Vector2 flat = MathEx.Flat(Position);
             if (pool.InCreek(flat))
             {
                 pool.AddRipple(Position, 0.2f + 0.05f * MathF.Min(speed, 5f));
@@ -231,15 +231,15 @@ public class Food : Entity
         World.Instance.RemoveEntity(this);
     }
 
-    // Carried along by the creek until it reaches the pool, runs out its time or the water drops away from it, then sinks.
+    // Carried along by the creek until it reaches the pool, runs out its time, nears the world's edge or the water drops away from it, then sinks.
     private void Drift(float dt)
     {
         Pool? pool = Pool.Current;
         if (pool == null) { SinkInWater(null, 0f); return; }
 
-        Vector2 flat = new Vector2(Position.X, Position.Z);
+        Vector2 flat = MathEx.Flat(Position);
         driftLeft -= dt;
-        if (driftLeft <= 0f || !pool.InCreek(flat))
+        if (driftLeft <= 0f || !pool.InCreek(flat) || !World.Instance.IsInside(Position, -0.5f))    // carried out of the garden: gone under
         {
             SinkInWater(pool, 0f);
             return;
@@ -254,12 +254,12 @@ public class Food : Entity
     {
         Food? best = null;
         float bestDistance = float.MaxValue;
-        Vector2 here = new Vector2(Position.X, Position.Z);
+        Vector2 here = MathEx.Flat(Position);
         foreach (Food other in World.Instance.GetAllEntities<Food>())
         {
             if (other == this || other.Feeder != null || other.Plant != null || !other.IsLanded || other.IsGone || other.needsLanding) continue;
 
-            float distance = Vector2.Distance(here, new Vector2(other.Position.X, other.Position.Z));
+            float distance = Vector2.Distance(here, MathEx.Flat(other.Position));
             float reach = MathF.Max(JoinReach, other.HeapRadius * JoinHeapShare);
             if (distance <= reach && distance < bestDistance)
             {
@@ -274,7 +274,7 @@ public class Food : Entity
     private void RollOff(float dt)
     {
         Rock rock = rollingOff!;
-        Vector2 away = new Vector2(Position.X, Position.Z) - rock.Flat;
+        Vector2 away = MathEx.Flat(Position) - rock.Flat;
         float dist = away.Length();
         Vector2 dir;
         if (dist > 0.001f) dir = away / dist;

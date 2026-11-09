@@ -56,7 +56,7 @@ public class GroundWear
                 {
                     float d = MathF.Sqrt((x + 0.5f - cx) * (x + 0.5f - cx) + (z + 0.5f - cz) * (z + 0.5f - cz));
                     float t = Math.Clamp((outer - d) / (outer - inner), 0f, 1f);
-                    float lush = t * t * (3f - 2f * t);    // smooth fade from the edge outward
+                    float lush = MathEx.Smooth(t);    // smooth fade from the edge outward
                     int i = z * Size + x;
                     Lush[i] = MathF.Max(Lush[i], lush);
                 }
@@ -100,7 +100,7 @@ public class GroundWear
                 Vector2 world = new Vector2((x + 0.5f) / CellsPerUnit - HalfSize, (z + 0.5f) / CellsPerUnit - HalfSize);
                 float t = Math.Clamp(1f - pool.DistanceAt(world) / ring, 0f, 1f);
                 int i = z * Size + x;
-                Lush[i] = MathF.Max(Lush[i], t * t * (3f - 2f * t));
+                Lush[i] = MathF.Max(Lush[i], MathEx.Smooth(t));
             }
         }
     }

@@ -38,7 +38,7 @@ uniform vec3 hazeColor;      // what fading things shift toward near the fog: ho
 uniform int poolLobeCount;   // the pool (Pool.cs): how many circles make up its shape, 0 for none
 uniform vec3 poolLobes[3];   // each circle's world X, world Z and radius
 uniform int streamCount;     // the stream (Pool.cs): how many points it has, 0 for none
-uniform vec3 streamPts[9];  // each point's world X, world Z and half-width, from the spring down to the pool
+uniform vec3 streamPts[25]; // each point's world X, world Z and half-width, in order downstream (Pool.MaxStreamPoints)
 uniform float streamSwell;   // how much wider the stream is right now, each side (Pool.Swell)
 uniform int rippleCount;     // ripple rings on the water right now
 uniform vec4 ripples[8];     // each ring's world X, world Z, age in seconds, strength 0 to 1
@@ -201,12 +201,12 @@ float smoothMin(float a, float b, float k)
     return min(a, b) - h * h * k * 0.25;
 }
 
-// How far a world spot is from the stream (Pool.StreamDistance), and which way the nearest piece of it flows (toward the pool).
+// How far a world spot is from the creek (Pool.StreamDistance), and which way the nearest piece of it flows (downstream).
 float streamDistance(vec2 world, out vec2 flow)
 {
     float best = 100000.0;
     flow = vec2(0.0);
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < 24; i++)
     {
         if (i + 1 >= streamCount) break;
         vec2 a = streamPts[i].xy;

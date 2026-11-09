@@ -177,7 +177,7 @@ public class MiniMap
         DrawZoomButton(zoomInButton, true, zoom < ViewWindow.ZoomLevels[^1], accent);
 
         // World X maps to map X, world Z maps to map Y.
-        Vector2 ToMap(Vector3 worldPos) => WorldToMap(new Vector2(worldPos.X, worldPos.Z));
+        Vector2 ToMap(Vector3 worldPos) => WorldToMap(MathEx.Flat(worldPos));
 
         // Scissor mode clips drawing to the map area, so the view square can't spill past the edge.
         Raylib.BeginScissorMode((int)mapArea.X, (int)mapArea.Y, MapSize, MapSize);

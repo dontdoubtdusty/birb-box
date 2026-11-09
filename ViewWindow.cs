@@ -56,7 +56,7 @@ public class ViewWindow
         get
         {
             Vector3 into = SceneToBox(new Vector3(0, 0, -1));    // the camera looks toward -Z in the scene
-            return new Vector2(into.X, into.Z);
+            return MathEx.Flat(into);
         }
     }
 
@@ -169,7 +169,7 @@ public class ViewWindow
     // Smoothly slide the window toward a point (used when following a bird).
     public void Follow(Vector3 worldPos, float dt)
     {
-        Vector2 target = new Vector2(worldPos.X, worldPos.Z);
+        Vector2 target = MathEx.Flat(worldPos);
         JumpTo(Vector2.Lerp(Center, target, MathF.Min(1f, dt * 3f)));
     }
 }

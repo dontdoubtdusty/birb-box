@@ -220,7 +220,7 @@ public class FeederPlacer
 
         foreach (Feeder other in World.Instance.GetAllEntities<Feeder>())
         {
-            float gap = Vector2.Distance(new Vector2(groundPoint.X, groundPoint.Z), new Vector2(other.Position.X, other.Position.Z));
+            float gap = Vector2.Distance(MathEx.Flat(groundPoint), MathEx.Flat(other.Position));
             if (gap < Carried.Info.FootRadius + other.Info.FootRadius + MinSpacing)
             {
                 EventLog.Add("Too close to another feeder.");

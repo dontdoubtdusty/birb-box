@@ -337,16 +337,15 @@ public partial class WorldDrawer
         Raylib.SetShaderValue(holoShader, locMoss, 0f, ShaderUniformDataType.Float);
     }
 
-    // The creek's spring: a loose ring of small stones round its head, open on the downstream side where the water leaves.
+    // An old save's spring: a loose ring of small stones round the stream's head, open on the downstream side where the water leaves.
     // Pure decoration (birds walk through them); where they lie comes from the spring's position, so they never move.
     private const int SpringStones = 6;
     private const float SpringStoneRing = 0.95f;    // how far from the spring's middle the stones lie
     private void DrawSpringStones(ViewWindow view)
     {
-        Pool? pool = Pool.Current;
-        if (pool == null || pool.Stream.Count < 2) return;
+        // Only an old save's stream has a spring; a 5.32 creek flows in from the fog
+        if (Pool.Current is not Pool pool || pool.Spring is not Vector2 spring) return;
 
-        Vector2 spring = pool.Stream[0].Spot;
         if (!view.IsShown(new Vector3(spring.X, 0f, spring.Y), SpringStoneRing + 1f)) return;
         Vector2 downstream = Vector2.Normalize(pool.Stream[1].Spot - spring);
         float open = MathF.Atan2(downstream.Y, downstream.X);    // the gap in the ring points this way

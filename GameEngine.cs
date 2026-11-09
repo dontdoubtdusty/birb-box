@@ -8,7 +8,7 @@ public class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.31 Alpha";
+    public const string Version = "Birb Cube 5.33 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -755,14 +755,14 @@ public class GameEngine
     public void JumpToBird(Bird bird)
     {
         if (bird != FollowedBird) FollowedBird = null;
-        View.JumpTo(new Vector2(bird.Position.X, bird.Position.Z));
+        View.JumpTo(MathEx.Flat(bird.Position));
     }
 
     // Center on a spot (the feeder card's Center). Stops following, like any manual move of the view.
     public void JumpToSpot(Vector3 worldPos)
     {
         FollowedBird = null;
-        View.JumpTo(new Vector2(worldPos.X, worldPos.Z));
+        View.JumpTo(MathEx.Flat(worldPos));
     }
 
     // The feeder card's Move button: lift the selected feeder so the next click on the dirt sets it down.

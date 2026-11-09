@@ -5,10 +5,12 @@ using System.Numerics;
 // DistanceAt gives how far a spot is from the shore (below 0 is in the water), and the floor shader
 // (hologram.fs, waterDistance) runs the very same math, so what you see and where birds wade always match.
 // Birds walk around it, sip at the shore and bathe in the shallows (BirdMover). Seed that lands in it sinks (Food).
-// A stream may run into it: a few points from a spring down to the pool, each with a half-width, drawn as tapering
-// capsules joined to the lobes by the same smooth blend. DistanceAt covers lobes and stream together, so everything that
-// asks "is this water?" treats the stream like the pool. The stream widens a little while the ground is soaked (Swell);
-// hologram.fs's waterDistance and streamDistance are the same math.
+// A creek runs through it (5.32): points in order downstream, each with a half-width, drawn as tapering capsules joined to
+// the lobes by the same smooth blend. A new world's creek flows in from the fog past one edge, through the middle of the pool
+// and out past the far edge, 3-4 wide with a few narrow riffles (about 2) where birds hop across. A save from before 5.32 has
+// the old little stream instead: from a spring inside the garden down into the pool (its spring still bubbles).
+// DistanceAt covers lobes and creek together, so everything that asks "is this water?" treats the creek like the pool.
+// The creek widens a little while the ground is soaked (Swell); hologram.fs's waterDistance and streamDistance are the same math.
 // It also keeps the ripples and splash droplets, which only the drawing reads.
 public class Pool : Entity
 {
@@ -17,15 +19,17 @@ public class Pool : Entity
 
     // TUNING
     public const int MaxLobes = 3;                // the shader has room for this many circles
-    public const int MaxStreamPoints = 9;          // the shader has room for this many stream points
-    private const float StreamBlend = 0.8f;        // how softly the stream melts into the pool
-    public const float MaxSwell = 0.3f;            // how much wider the stream gets on each side when the ground is soaked
-    private const float StreamLengthMin = 12f;     // a new stream runs this far from the pool's middle to its spring, at least
-    private const float StreamLengthMax = 20f;
-    private const float SpringRadius = 0.45f;      // the stream's half-width at its spring (a creek 0.9 across), widening to MouthRadius at the pool
-    private const float MouthRadius = 1.2f;        // 2.4 across where it meets the pool
+    public const int MaxStreamPoints = 25;         // the shader has room for this many creek points (streamPts in hologram.fs)
+    private const int HalfPoints = 11;             // points on each half of a new creek inside the world, edge to pool (plus one far out in the fog)
+    private const float StreamBlend = 0.8f;        // how softly the creek melts into the pool
+    public const float MaxSwell = 0.3f;            // how much wider the creek gets on each side when the ground is soaked
+    private const float CreekRadiusMin = 1.6f, CreekRadiusMax = 2f;    // a new creek's half-width (3.2 to 4 across)
+    private const float RiffleRadius = 1f;         // half-width at a riffle: about 2 across, narrow enough to hop (BirdMover.HopSpan)
+    private const int RifflesMin = 2, RifflesMax = 3;
+    private const float FogReach = 24f;            // the creek's ends lie this far past the world's edge, beyond the apron's misty margin
+    private const float ExitSpread = 0.7f;         // radians the creek's way out may bend from straight across the pool
     private const float Blend = 0.9f;              // how softly the lobes melt into each other (world units)
-    private const float EdgeMargin = 7f;           // the pool stays this far in from the world edge
+    private const float EdgeMargin = 10f;          // the pool's middle stays this far in from the world edge
     private const float FeederGap = 1f;            // space kept between the water and a feeder
     public const float RockGap = 0.8f;             // space kept between the water and a rock
     public const float Shallows = 0.45f;           // how far in from the shore the water is shallow enough to wade
@@ -43,7 +47,8 @@ public class Pool : Entity
         public float Radius { get; init; }
     }
 
-    // One point along the stream: where it is and how wide (half-width). The first is the spring, the last lies inside the pool.
+    // One point along the creek: where it is and how wide (half-width). In order downstream: a new creek's first and last points
+    // lie out in the fog past the world's edge, with the pool's middle between; an old save's first is its spring, its last in the pool.
     public readonly struct StreamPoint
     {
         public Vector2 Spot { get; init; }
@@ -141,9 +146,9 @@ public class Pool : Entity
         return stream.Count < 2 ? d : SmoothMin(d, StreamDistance(spot, swell), StreamBlend);
     }
 
-    public float DistanceAt(Vector3 pos) => DistanceAt(new Vector2(pos.X, pos.Z));
+    public float DistanceAt(Vector3 pos) => DistanceAt(MathEx.Flat(pos));
 
-    public float DistanceAt(Vector3 pos, float swell) => DistanceAt(new Vector2(pos.X, pos.Z), swell);
+    public float DistanceAt(Vector3 pos, float swell) => DistanceAt(MathEx.Flat(pos), swell);
 
     // Distance to the pool proper (the blended circles), leaving the stream out.
     public float LobeDistance(Vector2 spot)
@@ -197,8 +202,8 @@ public class Pool : Entity
         return length > 1f ? flow / length : flow;
     }
 
-    // The spring: where the creek starts (the first point), or null with no creek.
-    public Vector2? Spring => stream.Count >= 2 ? stream[0].Spot : null;
+    // The spring: where an old save's stream starts (its first point, inside the garden), or null. A new creek starts out in the fog: no spring.
+    public Vector2? Spring => stream.Count >= 2 && World.Instance.IsInside(new Vector3(stream[0].Spot.X, 0f, stream[0].Spot.Y), -1f) ? stream[0].Spot : null;
 
     // How close this spot is to the creek's water, in world units (a big number with no creek). Used for the trickle sound.
     public float CreekDistance(Vector2 spot) => stream.Count >= 2 ? StreamDistance(spot, 0f) : float.MaxValue;
@@ -256,7 +261,7 @@ public class Pool : Entity
         Pool? pool = Current;
         if (pool == null) return pos;
 
-        Vector2 flat = new Vector2(pos.X, pos.Z);
+        Vector2 flat = MathEx.Flat(pos);
         if (pool.DistanceAt(flat) >= margin) return pos;
         flat = pool.MoveTo(flat, margin);
         return new Vector3(flat.X, pos.Y, flat.Y);
@@ -273,7 +278,7 @@ public class Pool : Entity
             for (int i = 1; i < ripples.Count; i++) if (ripples[i].Age > ripples[oldest].Age) oldest = i;
             ripples.RemoveAt(oldest);
         }
-        ripples.Add(new Ripple { Spot = new Vector2(pos.X, pos.Z), Age = 0f, Strength = Math.Clamp(strength, 0f, 1f) });
+        ripples.Add(new Ripple { Spot = MathEx.Flat(pos), Age = 0f, Strength = Math.Clamp(strength, 0f, 1f) });
     }
 
     // A few droplets thrown up from here (a bathing bird's splash).
@@ -323,16 +328,16 @@ public class Pool : Entity
         for (int attempt = 0; attempt < 80; attempt++)
         {
             Vector3 middle = world.RandomGroundPointNearMiddle(EdgeMargin);
-            Vector2 c = new Vector2(middle.X, middle.Z);
+            Vector2 c = MathEx.Flat(middle);
 
-            float mainRadius = Rng.Range(1.6f, 2f);
+            float mainRadius = Rng.Range(2.6f, 3.2f);    // about 1.6x the pre-5.32 pond, so it still reads as a pond on a 3-4 wide creek
             float angle = Rng.Range(0f, MathF.Tau);
             List<Lobe> shape = new() { new Lobe { Center = c, Radius = mainRadius } };
             for (int i = 0; i < 2; i++)
             {
                 float a = angle + i * MathF.PI + Rng.Range(-0.7f, 0.7f);
                 float dist = mainRadius * Rng.Range(0.8f, 1.1f);
-                shape.Add(new Lobe { Center = c + new Vector2(MathF.Cos(a), MathF.Sin(a)) * dist, Radius = Rng.Range(0.8f, 1.25f) });
+                shape.Add(new Lobe { Center = c + new Vector2(MathF.Cos(a), MathF.Sin(a)) * dist, Radius = Rng.Range(1.3f, 2f) });
             }
 
             Pool pool = new Pool(shape);
@@ -345,36 +350,96 @@ public class Pool : Entity
         }
     }
 
-    // Gives the pool a stream: tries a number of springs at random angles, keeps those whose whole course is clear, and
-    // takes the one on the highest ground, so the water seems to run downhill. Leaves the pool without a stream if none fits.
-    // The course is an S-bend of MaxStreamPoints points from the spring to the middle of the main lobe.
+    // Gives the pool its creek: tries a number of courses (a way in, and a way out roughly across the pool from it), keeps those
+    // clear of feeders, rocks and sprouts, and takes the one whose upstream half lies highest above its downstream half, so the
+    // water seems to run downhill. Leaves the pool without a creek if none fits.
+    // The course, in order downstream: far out in the fog, in across the world's edge, through the pool's middle, out the far edge.
     private void GrowStream(World world, List<Vector3> keepClear)
     {
-        Vector2 mouth = lobes[0].Center;
+        Vector2 middle = lobes[0].Center;
         List<StreamPoint>? best = null;
-        float bestHeight = float.MinValue;
-        for (int attempt = 0; attempt < 60; attempt++)
+        float bestDrop = float.MinValue;
+        for (int attempt = 0; attempt < 40; attempt++)
         {
-            float angle = Rng.Range(0f, MathF.Tau);
-            Vector2 spring = mouth + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * Rng.Range(StreamLengthMin, StreamLengthMax);
-            float sway = Rng.Range(-2.5f, 2.5f), bow = Rng.Range(-2f, 2f);
+            float inAngle = Rng.Range(0f, MathF.Tau);
+            float outAngle = inAngle + MathF.PI + Rng.Range(-ExitSpread, ExitSpread);
+            float radius = Rng.Range(CreekRadiusMin, CreekRadiusMax);
+            List<StreamPoint> upper = CourseHalf(world, middle, inAngle, radius);
+            List<StreamPoint> lower = CourseHalf(world, middle, outAngle, radius);
 
-            Vector2 along = Vector2.Normalize(mouth - spring);
-            Vector2 side = new Vector2(-along.Y, along.X);
-            List<StreamPoint> course = new();
-            for (int i = 0; i < MaxStreamPoints; i++)
-            {
-                float t = i / (float)(MaxStreamPoints - 1);
-                float offset = MathF.Sin(t * MathF.Tau) * sway + MathF.Sin(t * MathF.PI) * bow;    // zero at both ends
-                course.Add(new StreamPoint { Spot = Vector2.Lerp(spring, mouth, t) + side * offset, Radius = SpringRadius + (MouthRadius - SpringRadius) * t });
-            }
+            // The higher half is upstream (measured before the ground is levelled along the creek)
+            float drop = HeightAlong(upper) - HeightAlong(lower);
+            if (drop < 0f) { (upper, lower) = (lower, upper); drop = -drop; }
+            upper.Reverse();
+            List<StreamPoint> course = new(upper) { new StreamPoint { Spot = middle, Radius = radius } };
+            course.AddRange(lower);
+            AddRiffles(world, course);
 
             stream = course;
             if (!IsClear(world) || keepClear.Any(spot => DistanceAt(spot, MaxSwell) < Sprout.Reach + 0.3f)) continue;
-            float height = Terrain.HeightAt(spring.X, spring.Y);
-            if (height > bestHeight) { best = course; bestHeight = height; }
+            if (drop > bestDrop) { best = course; bestDrop = drop; }
         }
         stream = best ?? new();
+    }
+
+    // One half of a new creek, from the pool's middle outward: HalfPoints points swaying side to side (an S-bend that comes back
+    // to the straight line at both ends) out to where the line leaves the world, then one far out in the fog past the edge.
+    private static List<StreamPoint> CourseHalf(World world, Vector2 middle, float angle, float radius)
+    {
+        Vector2 along = new(MathF.Cos(angle), MathF.Sin(angle));
+        Vector2 side = new(-along.Y, along.X);
+        float length = ToEdge(middle, along, world.HalfSize);
+        float bow = Rng.Range(-0.12f, 0.12f) * length, sway = Rng.Range(-0.08f, 0.08f) * length;
+        List<StreamPoint> half = new();
+        for (int i = 1; i <= HalfPoints; i++)
+        {
+            float t = i / (float)HalfPoints;
+            float offset = MathF.Sin(t * MathF.PI) * bow + MathF.Sin(t * MathF.Tau) * sway;    // zero at both ends
+            half.Add(new StreamPoint { Spot = middle + along * (length * t) + side * offset, Radius = radius * Rng.Range(0.92f, 1.08f) });
+        }
+        half.Add(new StreamPoint { Spot = middle + along * (length + FogReach), Radius = radius });
+        return half;
+    }
+
+    // How far a line from a spot inside the world runs before it crosses the world's edge.
+    private static float ToEdge(Vector2 from, Vector2 dir, float halfSize)
+    {
+        float tx = MathF.Abs(dir.X) > 1e-5f ? ((dir.X > 0f ? halfSize : -halfSize) - from.X) / dir.X : float.MaxValue;
+        float tz = MathF.Abs(dir.Y) > 1e-5f ? ((dir.Y > 0f ? halfSize : -halfSize) - from.Y) / dir.Y : float.MaxValue;
+        return MathF.Min(tx, tz);
+    }
+
+    // The ground's average height along one half of a course: its middle points, away from the pool and the world's edge.
+    private static float HeightAlong(List<StreamPoint> half)
+    {
+        float sum = 0f;
+        int count = 0;
+        for (int i = 2; i < HalfPoints - 2; i++)
+        {
+            sum += Terrain.HeightAt(half[i].Spot.X, half[i].Spot.Y);
+            count++;
+        }
+        return count > 0 ? sum / count : 0f;
+    }
+
+    // Narrows the creek to a riffle at a few of its points: well away from the pool, inside the world, never two side by side.
+    private static void AddRiffles(World world, List<StreamPoint> course)
+    {
+        int poolIndex = HalfPoints + 1;    // the upstream half (HalfPoints plus its fog end) comes first, then the pool's middle
+        List<int> candidates = new();
+        for (int i = 1; i + 1 < course.Count; i++)
+        {
+            Vector2 p = course[i].Spot;
+            if (Math.Abs(i - poolIndex) >= 3 && world.IsInside(new Vector3(p.X, 0f, p.Y), -3f)) candidates.Add(i);
+        }
+
+        int count = RifflesMin + Rng.Next(RifflesMax - RifflesMin + 1);
+        for (int n = 0; n < count && candidates.Count > 0; n++)
+        {
+            int pick = candidates[Rng.Next(candidates.Count)];
+            course[pick] = new StreamPoint { Spot = course[pick].Spot, Radius = RiffleRadius };
+            candidates.RemoveAll(i => Math.Abs(i - pick) < 3);
+        }
     }
 
     // Inside the world (by EdgeMargin), and clear of every feeder, rock and sprout.
@@ -385,10 +450,12 @@ public class Pool : Entity
             Vector3 c = new Vector3(lobe.Center.X, 0f, lobe.Center.Y);
             if (!world.IsInside(c, -(lobe.Radius + 3f))) return false;    // the whole lobe, plus room to walk around it
         }
-        foreach (StreamPoint point in stream)
+        // The creek's two ends lie out in the fog; every point between must stay in (or right at the edge of) the world,
+        // so it never wanders out and back in on the way
+        for (int i = 1; i + 1 < stream.Count; i++)
         {
-            Vector3 c = new Vector3(point.Spot.X, 0f, point.Spot.Y);
-            if (!world.IsInside(c, -(point.Radius + 2f))) return false;
+            Vector3 c = new Vector3(stream[i].Spot.X, 0f, stream[i].Spot.Y);
+            if (!world.IsInside(c, 0.5f)) return false;
         }
         foreach (Feeder feeder in world.GetAllEntities<Feeder>())
         {

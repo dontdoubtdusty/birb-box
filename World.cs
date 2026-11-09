@@ -5,7 +5,7 @@ public class World
     public static World Instance { get; private set; } = null!;
 
     // The world is a square from -HalfSize to +HalfSize on X and Z. Ground is at Terrain.HeightAt (0 where it is flat).
-    public float HalfSize { get; } = 28f;
+    public float HalfSize { get; } = 36f;    // 72x72 (5.32; was 56x56): the widest view (about 40x40) is a window onto a bigger land
     public const float Gravity = 9.8f;
 
     private readonly List<Entity> entities = new();

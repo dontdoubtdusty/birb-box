@@ -2,14 +2,14 @@
   "archived": false,
   "checklist": [
     {
-      "completed": false,
+      "completed": true,
       "id": "flair-0",
-      "text": "Draft the weather words with you (Claude drafts, you edit)"
+      "text": "Weather words: Fair skies, Gathering, Mizzling, Showers, Downpour, Mending, Thunderstorm (in the code since 5.26-5.30, confirmed Nov 8)"
     },
     {
       "completed": false,
       "id": "flair-1",
-      "text": "Pick names for the pool and the stream and where they show"
+      "text": "Name the creek and pick where it shows; check the Wellspring still fits a pond with no spring"
     },
     {
       "completed": false,
@@ -29,12 +29,12 @@
   ],
   "columnId": "next",
   "createdAt": 1793741000000,
-  "description": "Strings only: the weather words in `Weather.Word` in the house style, and names for the pool and the stream. Later passes, questions and checks: `next-session-plan.md`, Medieval flair pass. Style rule: `vision.md`, Flavor.",
+  "description": "Strings only: a name for the creek (the weather words and the pool, the Wellspring, are done). Later passes, questions and checks: `next-session-plan.md`, Medieval flair pass. Style rule: `vision.md`, Flavor.",
   "order": 3000,
   "priority": "Medium",
   "tags": [
     "Flavor"
   ],
-  "title": "Medieval flair, pass 1: weather words and pool/stream names",
+  "title": "Medieval flair, pass 1: a name for the creek",
   "updatedAt": 1793741000000
 }

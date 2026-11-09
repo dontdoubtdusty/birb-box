@@ -94,13 +94,13 @@ public partial class BirdMover
         if (!started) return false;
 
         thirstTrip = true;
-        if (Vector2.Distance(Flat(bird.Position), Flat(waterSpot)) > FlyToWaterReach)
+        if (Vector2.Distance(MathEx.Flat(bird.Position), MathEx.Flat(waterSpot)) > FlyToWaterReach)
         {
             // Lands on the shore: right at its sipping spot, or beside the shallows it's going to bathe in
             Vector3 land = waterSpot;
             if (bathTrip)
             {
-                Vector2 shore = pool!.MoveTo(Flat(waterSpot), 0.35f);
+                Vector2 shore = pool!.MoveTo(MathEx.Flat(waterSpot), 0.35f);
                 land = new Vector3(shore.X, 0f, shore.Y);
             }
             land = Rock.PushOut(land, RockRoom);
@@ -129,7 +129,7 @@ public partial class BirdMover
         Bird bird = ParentBird;
         Pool? pool = Pool.Current;
         if (pool == null) return false;
-        Vector2 here = Flat(bird.Position);
+        Vector2 here = MathEx.Flat(bird.Position);
 
         // Sippers stand with their middle just short of the water, so the beak reaches over it
         float stand = bath ? -WadeDepth * Rng.Range(0.6f, 1f) : MathF.Max(0.04f, bird.BeakReach * 0.6f);
@@ -155,7 +155,7 @@ public partial class BirdMover
     private bool StartPuddleVisit(Puddle target)
     {
         Bird bird = ParentBird;
-        Vector2 here = Flat(bird.Position);
+        Vector2 here = MathEx.Flat(bird.Position);
         Vector2 away = here - target.Spot;
         away = away.LengthSquared() > 0.0001f ? Vector2.Normalize(away) : HeadingVector(bird.Heading);
         float stand = MathF.Max(0.04f, bird.BeakReach * 0.6f);
@@ -215,12 +215,12 @@ public partial class BirdMover
 
             case WaterVisit.Sipping:
                 // Facing the water: head down to scoop, then up to swallow. A ripple where the beak touches.
-                TurnToward(puddle != null ? puddle.Spot - Flat(bird.Position) : -pool!.OutwardAt(Flat(bird.Position)), dt);
+                TurnToward(puddle != null ? puddle.Spot - MathEx.Flat(bird.Position) : -pool!.OutwardAt(MathEx.Flat(bird.Position)), dt);
                 float before = bird.HopPhase;
                 bird.HopPhase += dt * SipRate;
                 if (SipDips(before) != SipDips(bird.HopPhase))
                 {
-                    Vector2 beak = Flat(bird.Position) + HeadingVector(bird.Heading) * bird.BeakReach;
+                    Vector2 beak = MathEx.Flat(bird.Position) + HeadingVector(bird.Heading) * bird.BeakReach;
                     pool?.AddRipple(new Vector3(beak.X, 0f, beak.Y), 0.35f);    // the floor shader draws ripples on puddles too
                     Sounds.PlaySip(bird.Position);
                     bird.Drink(SipDrink);
@@ -250,7 +250,7 @@ public partial class BirdMover
                     // Out onto the shore, the way it's facing or straight back if that's quicker. It drank its fill in there.
                     bird.Drink(1f);
                     water = WaterVisit.Drying;
-                    Vector2 shore = pool!.MoveTo(Flat(bird.Position), 0.35f);
+                    Vector2 shore = pool!.MoveTo(MathEx.Flat(bird.Position), 0.35f);
                     waterSpot = new Vector3(shore.X, 0f, shore.Y);
                     waterTimer = WaterGiveUp;
                 }
@@ -290,9 +290,9 @@ public partial class BirdMover
     {
         Bird bird = ParentBird;
         bird.Pose = BirdPose.Fly;
-        Vector2 here = Flat(bird.Position);
-        Vector2 target = Flat(to);
-        float total = MathF.Max(0.01f, Vector2.Distance(Flat(from), target));
+        Vector2 here = MathEx.Flat(bird.Position);
+        Vector2 target = MathEx.Flat(to);
+        float total = MathF.Max(0.01f, Vector2.Distance(MathEx.Flat(from), target));
         float left = Vector2.Distance(here, target);
         float step = speed * dt;
         if (left <= step)

@@ -229,7 +229,7 @@ public class RadioPlayer
         if (best == null || bestDistance >= Reach) return null;
 
         float t = Math.Clamp((1f - bestDistance / Reach) / (1f - ClearShare), 0f, 1f);
-        clarity = t * t * (3f - 2f * t);    // smoothstep, so the sound eases in instead of snapping
+        clarity = MathEx.Smooth(t);    // smoothstep, so the sound eases in instead of snapping
         return best;
     }
 

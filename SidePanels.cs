@@ -89,7 +89,7 @@ public class SidePanels
     private static float SlideOffset(float shown)
     {
         float hidden = 1f - shown;
-        return (Margin + ColumnWidth + 8f) * hidden * hidden * (3f - 2f * hidden);
+        return (Margin + ColumnWidth + 8f) * MathEx.Smooth(hidden);
     }
 
     // True when the mouse is over either column, so clicks and the wheel don't fall through to the hologram.

@@ -4,23 +4,18 @@
     {
       "completed": false,
       "id": "dial-0",
-      "text": "The day dial: the FEATHERS window becomes a drum dial (night blue, dawn rose, day gold, dusk amber, sun and moon) past a fixed pointer"
-    },
-    {
-      "completed": false,
-      "id": "dial-1",
-      "text": "Smaller pedestal under the same-size cube"
+      "text": "The day dial on the control deck's right: a drum dial (night blue, dawn rose, day gold, dusk amber, sun and moon) past a fixed pointer"
     }
   ],
   "columnId": "ideas",
   "createdAt": 1793549370513,
-  "description": "Two jobs on the same band of the pedestal, done in this order: the day dial first, then the smaller pedestal. Design: `vision.md` (The hologram volume). Questions, what each touches, and checks: `next-session-plan.md`, The day dial and Smaller pedestal.",
+  "description": "Step 3 of card `halopuck`: built after the puck and the control deck, since the dial now lives on the deck. Design: `vision.md` (The hologram volume). Questions and sketch: `next-session-plan.md`, Halo Puck and control deck, Step 3.",
   "order": 1000,
   "priority": "Medium",
   "tags": [
     "Pedestal",
     "UI"
   ],
-  "title": "Pedestal front: day dial, then a smaller pedestal",
-  "updatedAt": 1794050000000
+  "title": "Day dial (on the control deck)",
+  "updatedAt": 1794150000000
 }

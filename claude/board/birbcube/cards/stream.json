@@ -32,9 +32,19 @@
       "text": "D. Pool sits in a dip: bed sinks 0.4 below the shore, flat water surface 0.12 below it (5.25, untested)"
     },
     {
-      "completed": false,
+      "completed": true,
       "id": "wb-e",
-      "text": "E1+E2 built (5.25, untested): creek from a spring into the pool, drawn, glints flow, swells with wet ground; birds sip, bathe and cross it. E3 open: seed drifts downstream, trickle sound, minimap, spring look"
+      "text": "E1-E3 built (5.25-5.30, tested Nov 7): creek drawn with flowing glints, swells with wet ground; birds sip, bathe and cross it; seed drifts downstream; trickle sound; minimap; spring stones"
+    },
+    {
+      "completed": true,
+      "id": "wb-e4",
+      "text": "E4 built (5.32-5.33, untested, card v533): world 72x72; a new world's creek runs through the whole land, fog to fog through a bigger pond, 3-4 wide with riffles"
+    },
+    {
+      "completed": false,
+      "id": "wb-e5",
+      "text": "E5, creek behavior at the new size (after testing v533): edge arrivals that walk in over the creek, sipping and bathing spots along the long banks, the trickle along the full length, birds on both halves"
     },
     {
       "completed": false,

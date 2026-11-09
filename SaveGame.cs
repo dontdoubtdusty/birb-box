@@ -12,7 +12,7 @@ public class SaveGame
 {
     public const string FileName = "birbcube-save.json";
     private const float AutosaveInterval = 120f;    // seconds of real time
-    private const int FormatVersion = 2;           // goes up if the file's layout changes in a way old saves can't follow
+    private const int FormatVersion = 3;           // goes up if the file's layout changes in a way old saves can't follow
 
     public static string FilePath => Path.Combine(Assets.ProjectFolder ?? AppContext.BaseDirectory, FileName);
 
@@ -71,7 +71,8 @@ public class SaveGame
                             ?? throw new InvalidDataException("the file is empty");
             Apply(data, engine);
             EventLog.Add("The terrarium flickers back to life, just as you left it.");
-            if (data.Terrain == null) EventLog.Add("This garden is still flat. Pick New world in the Esc menu to get rolling ground (its birds and feathers stay behind with it).");
+            // A save from before 5.32 holds a smaller world (56x56) with a little stream: it loads as it was, and is offered the new land once
+            if (data.FormatVersion < 3) EventLog.Add("This garden is from a smaller land. Pick New world in the Esc menu for a wider one with a creek running through it (its birds and feathers stay behind with it).");
         }
         catch (Exception e)
         {

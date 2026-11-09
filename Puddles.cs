@@ -10,7 +10,7 @@ public class Puddle
     public float Radius => Size * Fill;
 
     // How far a spot is from this puddle's edge (below 0 inside it).
-    public float EdgeDistance(Vector3 pos) => Vector2.Distance(new Vector2(pos.X, pos.Z), Spot) - Radius;
+    public float EdgeDistance(Vector3 pos) => Vector2.Distance(MathEx.Flat(pos), Spot) - Radius;
 }
 
 // The puddles rain leaves on bare, worn dirt (Weather.GroundWet). They only form while it rains and the ground is wet,
@@ -60,7 +60,7 @@ public class Puddles
         {
             Vector3 spot = world.RandomGroundPoint();
             float size = Rng.Range(MinSize, MaxSize);
-            if (CanForm(spot, size, world, wear)) all.Add(new Puddle { Spot = new Vector2(spot.X, spot.Z), Size = size, Fill = 0.05f });
+            if (CanForm(spot, size, world, wear)) all.Add(new Puddle { Spot = MathEx.Flat(spot), Size = size, Fill = 0.05f });
         }
     }
 
@@ -82,7 +82,7 @@ public class Puddles
         if (Pool.Distance(spot) < size + 0.5f) return false;
         foreach (Puddle other in all)
         {
-            if (Vector2.Distance(other.Spot, new Vector2(spot.X, spot.Z)) < size + other.Size + Gap) return false;
+            if (Vector2.Distance(other.Spot, MathEx.Flat(spot)) < size + other.Size + Gap) return false;
         }
         foreach (Feeder feeder in world.GetAllEntities<Feeder>())
         {

@@ -91,6 +91,13 @@ public static class MathEx
 
     // Length of a vector along the ground, ignoring height.
     public static float FlatLength(Vector3 v) => MathF.Sqrt(v.X * v.X + v.Z * v.Z);
+
+    // A world position as a point on the ground (X, Z), dropping height.
+    public static Vector2 Flat(Vector3 v) => new Vector2(v.X, v.Z);
+
+    // Moves value toward target by at most step, never past it.
+    public static float Approach(float value, float target, float step) =>
+        value < target ? MathF.Min(target, value + step) : MathF.Max(target, value - step);
 }
 
 // Files in the resources folder, found next to the .exe so the game starts from any folder or shortcut.

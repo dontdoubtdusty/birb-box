@@ -108,6 +108,6 @@ public partial class WorldDrawer
     {
         if (distance >= NearSizeCap) return 1f;
         float t = Math.Clamp((distance - NearVanish) / NearVanish, 0f, 1f);
-        return distance / NearSizeCap * t * t * (3f - 2f * t);
+        return distance / NearSizeCap * MathEx.Smooth(t);
     }
 }

@@ -1,0 +1,36 @@
+{
+  "archived": false,
+  "checklist": [
+    {
+      "completed": false,
+      "id": "halopuck-0",
+      "text": "1a: give the pedestal its own size, separate from the cube's (no visible change)"
+    },
+    {
+      "completed": false,
+      "id": "halopuck-1",
+      "text": "1b: the walnut puck (logo power button, emitter on top) and the floating compass ring; cabinet, LEDs and FEATHERS window removed"
+    },
+    {
+      "completed": false,
+      "id": "halopuck-2",
+      "text": "2: the control deck in front of the puck (ControlDeck.cs) with the rocker and the BIRBS window"
+    },
+    {
+      "completed": false,
+      "id": "halopuck-3",
+      "text": "3: the day dial on the deck (card dial)"
+    }
+  ],
+  "columnId": "next",
+  "createdAt": 1794150000000,
+  "description": "Replace the wood cabinet with a small walnut puck (about 3 across) and a brass compass ring floating at today's rim height, then a low control deck in front for the rocker, BIRBS window and day dial. The cube keeps its size and height. Design and decision: `vision.md` (The hologram volume). Build plan, questions and checks: `next-session-plan.md`, Halo Puck and control deck. Concept sheets: https://claude.ai/artifact/3s61gbdBi4Gbco1XsHyeFE (C2).",
+  "order": 4000,
+  "priority": "Medium",
+  "tags": [
+    "Pedestal",
+    "Room"
+  ],
+  "title": "Halo Puck and control deck",
+  "updatedAt": 1794150000000
+}

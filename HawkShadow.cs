@@ -58,7 +58,7 @@ public class HawkShadow : StoryEvent
         Reset();
         float angle = Rng.Range(0f, MathF.PI * 2f);
         Direction = new Vector2(MathF.Sin(angle), MathF.Cos(angle));
-        Vector2 focus = new Vector2(ctx.Focus.X, ctx.Focus.Z);
+        Vector2 focus = MathEx.Flat(ctx.Focus);
 
         // From past the world's edge on one side, through the focus, to past the edge on the other
         float before = EdgeDistance(focus, -Direction) + Overshoot;

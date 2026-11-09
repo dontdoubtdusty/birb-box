@@ -71,7 +71,7 @@ public class FoodSpawner
     {
         foreach (Feeder feeder in World.Instance.GetAllEntities<Feeder>())
         {
-            float distance = Vector2.Distance(new Vector2(position.X, position.Z), new Vector2(feeder.Position.X, feeder.Position.Z));
+            float distance = Vector2.Distance(MathEx.Flat(position), MathEx.Flat(feeder.Position));
             if (distance <= feeder.Info.CatchRadius && position.Y > feeder.Position.Y + feeder.Info.CatchHeight) return feeder;
         }
         return null;

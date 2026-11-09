@@ -165,16 +165,16 @@ public class Weather
         }
 
         float cloudTarget = Raining ? float.Lerp(0.7f, 1f, Strength) : 0f;
-        Cloud = Approach(Cloud, cloudTarget, CloudRate * hours);
+        Cloud = MathEx.Approach(Cloud, cloudTarget, CloudRate * hours);
         float rainTarget = Raining && Cloud >= RainNeedsCloud ? Strength : 0f;
-        Rain = Approach(Rain, rainTarget, RainRate * hours);
+        Rain = MathEx.Approach(Rain, rainTarget, RainRate * hours);
 
         // A storm builds once its rain is falling hard, and eases back into plain rain before the spell ends
         float stormTarget = Stormy && Rain >= Strength * 0.8f && HoursLeft > StormTail ? 1f : 0f;
-        Storm = Approach(Storm, stormTarget, StormRate * (Raining ? 1f : 4f) * hours);    // cut short (dev Clear up): gone in minutes
+        Storm = MathEx.Approach(Storm, stormTarget, StormRate * (Raining ? 1f : 4f) * hours);    // cut short (dev Clear up): gone in minutes
 
         // The rain that moved off thins out, and is gone at once if rain comes back here
-        RainAway = Raining ? 0f : Approach(RainAway, 0f, RainAwayRate * hours);
+        RainAway = Raining ? 0f : MathEx.Approach(RainAway, 0f, RainAwayRate * hours);
         Rainbow = RainbowNow(clock);
 
         if (Rain > 0.01f) GroundWet = MathF.Min(1f, GroundWet + Rain * WetRate * hours);
@@ -182,7 +182,7 @@ public class Weather
 
         // The drifting clouds: they fill in to a solid deck as the rain spell's clouds gather, and break up after
         float coverTarget = MathF.Max(FairCover, Raining ? 1f : 0f);
-        Cover = MathF.Max(Approach(Cover, coverTarget, CoverRate * hours), Cloud);
+        Cover = MathF.Max(MathEx.Approach(Cover, coverTarget, CoverRate * hours), Cloud);
         CloudDrift += new Vector2(MathF.Cos(windAngle), MathF.Sin(windAngle)) * WindSpeed * simDt;
 
         if (Rain > 0f) RainClock += simDt;
@@ -257,7 +257,7 @@ public class Weather
         Cloud = 0f;
         Cover = MathF.Min(Cover, 0.3f);
         RainAway = 1f;
-        Vector2 sun = new Vector2(clock.SunDirection.X, clock.SunDirection.Z);
+        Vector2 sun = MathEx.Flat(clock.SunDirection);
         RainFront = sun.LengthSquared() > 0.0001f ? -Vector2.Normalize(sun) : Vector2.UnitX;
     }
 
@@ -319,14 +319,11 @@ public class Weather
         float elevation = clock.SunElevation;
         float sunUp = MathEx.Smooth(0f, 4f, elevation) * (1f - MathEx.Smooth(BowSunMax - BowSunFade, BowSunMax, elevation));
         float sunshine = MathEx.Smooth(0.7f, 0.2f, Cloud);
-        Vector2 sun = new Vector2(clock.SunDirection.X, clock.SunDirection.Z);
+        Vector2 sun = MathEx.Flat(clock.SunDirection);
         if (sun.LengthSquared() < 0.0001f) return 0f;
         float opposite = MathEx.Smooth(0.1f, 0.6f, Vector2.Dot(-Vector2.Normalize(sun), RainFront));
         return Math.Clamp(RainAway * 1.3f, 0f, 1f) * sunUp * sunshine * opposite;
     }
-
-    private static float Approach(float value, float target, float step) =>
-        value < target ? MathF.Min(target, value + step) : MathF.Max(target, value - step);
 
     // ---------------- WHAT IT DOES ----------------
 

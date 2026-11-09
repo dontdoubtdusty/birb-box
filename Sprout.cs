@@ -165,15 +165,15 @@ public class Sprout : Entity
         spot = Rock.PushOut(new Vector3(spot.X, 0f, spot.Z), Reach);
         if (!world.IsInside(spot, -1f) || Pool.IsWater(spot, Reach + 0.2f)) return false;    // never in or right at the water
 
-        Vector2 here = new Vector2(spot.X, spot.Z);
+        Vector2 here = MathEx.Flat(spot);
         foreach (Sprout other in world.GetAllEntities<Sprout>())
         {
-            if (Vector2.Distance(here, new Vector2(other.Position.X, other.Position.Z)) < Spacing) return false;
+            if (Vector2.Distance(here, MathEx.Flat(other.Position)) < Spacing) return false;
         }
         foreach (Feeder feeder in world.GetAllEntities<Feeder>())
         {
             if (!feeder.InWorld) continue;
-            if (Vector2.Distance(here, new Vector2(feeder.Position.X, feeder.Position.Z)) < feeder.Info.FootRadius + FeederRoom) return false;
+            if (Vector2.Distance(here, MathEx.Flat(feeder.Position)) < feeder.Info.FootRadius + FeederRoom) return false;
         }
 
         float lifespan = SimTuning.Now.SproutMinutes * 60f * Rng.Range(1f - LifeSpread, 1f + LifeSpread);

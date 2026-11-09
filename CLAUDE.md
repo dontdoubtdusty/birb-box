@@ -59,3 +59,15 @@ When I say "wrap up", do all of these:
 
 ## Instructions
 When I write "Instructions:", read `claude/instructions-for-claude.md` first and act on it together with the rest of my message.
+
+## Review and reuse
+- Before writing a helper, search for an existing one (`Helpers.cs`, `claude/file-map.md`, grep). In every change summary, say "reused X" or "no existing equivalent, added Y".
+- Keep changes small enough to read as one diff in a few minutes. If a change will be bigger, say so and propose a split first.
+- After each feature, say in one line which files a reader should open to check it.
+
+## File health
+- At wrap up, flag any file that grew past about 800 lines or any class that now has a second job, and note stale line counts in `claude/file-map.md`.
+- Every 5 features (or when I ask), do a duplication and dead-code pass. Report only; I decide what to merge. Cleanup goes in its own change, never mixed into a feature.
+
+## Decisions
+- `claude/vision.md` and the session log record why, not only what: the choice made, what was rejected, and what would make us revisit it.

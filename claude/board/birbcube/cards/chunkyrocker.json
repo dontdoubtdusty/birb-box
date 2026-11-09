@@ -1,0 +1,36 @@
+{
+  "archived": false,
+  "checklist": [
+    {
+      "completed": false,
+      "id": "chunkyrocker-0",
+      "text": "Chunky rocker: a big square-ish body (roughly 1.5 to 2x today's height) instead of the skinny 0.17-tall cap bar"
+    },
+    {
+      "completed": false,
+      "id": "chunkyrocker-1",
+      "text": "Keep the brass housing; inside it, a switch like a real panel rocker: thick black square frame lip, the cap a curved see-through paddle that sits proud of the frame"
+    },
+    {
+      "completed": false,
+      "id": "chunkyrocker-2",
+      "text": "Lit from behind in the hologram color (Renderer.HoloColor, follows the Tab panel color pick) instead of amber; the pressed side glows, O / I or BIRBS / SHOP printed on the cap"
+    },
+    {
+      "completed": false,
+      "id": "chunkyrocker-3",
+      "text": "Feel: heavier snap with a slight overshoot, and a deeper, satisfying clack sound (Sounds.cs) to match the size"
+    }
+  ],
+  "columnId": "ideas",
+  "createdAt": 1794160000000,
+  "description": "The BIRBS / SHOP rocker today is a skinny little bar (Rocker.cs: cap 0.96 x 0.17). Replace it with a nice chunky boi like a real lit panel rocker switch (reference: the red KCD-style rocker with the O / I cap and the light inside), the kind that would give a satisfying clack in real life. The light behind the cap matches the hologram color, not amber. Best built together with Halo Puck step 2, when the rocker moves onto the control deck's flat face anyway (it needs a flat mounting there, and the deck has room for a bigger switch; the wood band under the ring today is only 0.55 tall). Design: vision.md, the [Planned] chunky rocker line under the rocker. The brass housing stays; only the switch changes.",
+  "order": 18000,
+  "priority": "Medium",
+  "tags": [
+    "Pedestal",
+    "Room"
+  ],
+  "title": "Chunky lit rocker switch",
+  "updatedAt": 1794160000000
+}

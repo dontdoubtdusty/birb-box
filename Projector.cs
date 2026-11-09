@@ -82,13 +82,13 @@ public class Projector
         if (age < PushIn) return age / PushIn;
         if (age < PushIn + PushHold) return 1f;
         float t = Math.Clamp((age - PushIn - PushHold) / PushOut, 0f, 1f);
-        return 1f - t * t * (3f - 2f * t);
+        return 1f - MathEx.Smooth(t);
     }
 
     // 0 before start, 1 after end, easing in and out between.
     private float Stage(float start, float end)
     {
         float t = Math.Clamp((progress - start) / (end - start), 0f, 1f);
-        return t * t * (3f - 2f * t);
+        return MathEx.Smooth(t);
     }
 }

@@ -15,16 +15,8 @@ public partial class BirdMover
     private float sitLookTimer;          // seconds until a sitting bird looks somewhere else
     private Vector3? landingSpot;        // where it's fluttering down to after eating up on a feeder or sitting on a rock
 
-    // PERCHING on a rock
-    private Rock? perchRock;             // the rock it's going up to or sitting on, or null
-    private Vector3 perchSpot;           // where on top of it
-    private bool perchSeated;            // false while still fluttering up
-    private float perchTimer;            // seconds left to sit
-    private float perchLookTimer;        // seconds until it looks somewhere else
-    public bool IsPerched => perchRock != null;
-    public Rock? PerchRock => perchRock;
-
     // The water state (visits to the pool and to rain puddles) and its code are in BirdMover.Water.cs.
+    // The perching state (sitting on a rock, roosting) and the steering around rocks are in BirdMover.Rocks.cs.
 
     // TUNING
     private const float TurnRate = 4f;            // radians per second
@@ -32,9 +24,6 @@ public partial class BirdMover
     private const float NeighborRadius = 3f;      // how far a bird looks for its flock
     private const float SeparationRadius = 0.7f;  // personal space of an average bird (times Nature.PersonalSpace)
     private const float RockRoom = 0.12f;         // how close a bird's middle gets to a rock's edge
-    private const float RockSteerReach = 0.9f;    // how far past a rock's edge birds start steering around it
-    private const float PerchReach = 2.5f;        // how near a rock's edge a bird has to be to hop up
-    private const float RoostReach = 8f;          // at bedtime a bird flies this far to a rock to sleep on
     private const float BusyFoodPenalty = 4f;     // food with a bird it minds at it counts as this many times farther (Nature.Company)
     // Perch chance and home radius are tunable: see SimTuning.
     private const float EdgeMargin = 5f;          // birds turn back this far from the world's edge
@@ -294,13 +283,13 @@ public partial class BirdMover
         {
             if (other == bird || other.IsFlying) continue;
 
-            Vector2 away = Flat(bird.Position) - Flat(other.Position);
+            Vector2 away = MathEx.Flat(bird.Position) - MathEx.Flat(other.Position);
             float dist = away.Length();
             force += SeparationPush(away, dist, bird.Nature.PersonalSpace);
 
             if (other.Species == bird.Species && dist < NeighborRadius)
             {
-                center += Flat(other.Position);
+                center += MathEx.Flat(other.Position);
                 alignment += HeadingVector(other.Heading);
                 neighbors++;
             }
@@ -309,7 +298,7 @@ public partial class BirdMover
         if (neighbors > 0)
         {
             center /= neighbors;
-            Vector2 toCenter = center - Flat(bird.Position);
+            Vector2 toCenter = center - MathEx.Flat(bird.Position);
             if (toCenter.LengthSquared() > 0.0001f)
             {
                 force += Vector2.Normalize(toCenter) * 0.5f;
@@ -328,7 +317,7 @@ public partial class BirdMover
         {
             if (other == bird || other.IsFlying) continue;
 
-            Vector2 away = Flat(bird.Position) - Flat(other.Position);
+            Vector2 away = MathEx.Flat(bird.Position) - MathEx.Flat(other.Position);
             push += SeparationPush(away, away.Length(), bird.Nature.PersonalSpace);
         }
         return push;
@@ -342,28 +331,6 @@ public partial class BirdMover
         return away / (dist * dist) * 0.15f * space;
     }
 
-    // A push away from rocks the bird is close to, plus a sideways push so it walks around one
-    // instead of stopping in front of it. The sideways push goes whichever way the bird is already facing.
-    private Vector2 RockForce()
-    {
-        Vector2 push = Vector2.Zero;
-        Vector2 heading = HeadingVector(ParentBird.Heading);
-
-        foreach (Rock rock in World.Instance.GetAllEntities<Rock>())
-        {
-            Vector2 away = Flat(ParentBird.Position) - rock.Flat;
-            float dist = away.Length();
-            float reach = rock.Radius + RockSteerReach;
-            if (dist <= 0.001f || dist >= reach) continue;
-
-            Vector2 outward = away / dist;
-            Vector2 around = new Vector2(-outward.Y, outward.X);
-            if (Vector2.Dot(around, heading) < 0f) around = -around;
-            push += (outward + around) * (1f - dist / reach) * 3f;
-        }
-        return push;
-    }
-
     // The same for the pool: a push out and along the shore, so birds walk around the water instead of into it.
     // Strongest for a bird already in it (a bath cut short), so it wades out.
     private Vector2 PoolForce()
@@ -371,7 +338,7 @@ public partial class BirdMover
         Pool? pool = Pool.Current;
         if (pool == null) return Vector2.Zero;
 
-        Vector2 here = Flat(ParentBird.Position);
+        Vector2 here = MathEx.Flat(ParentBird.Position);
         float d = pool.DistanceAt(here);
         if (d >= PoolSteerReach) return Vector2.Zero;
 
@@ -391,102 +358,17 @@ public partial class BirdMover
 
         if (bird.HasHome)
         {
-            Vector2 toHome = Flat(bird.Home) - Flat(bird.Position);
+            Vector2 toHome = MathEx.Flat(bird.Home) - MathEx.Flat(bird.Position);
             float dist = toHome.Length();
             float homeRadius = SimTuning.Now.HomeRadius * bird.Nature.HomeRadius;
             if (dist > homeRadius) force += toHome / dist * MathF.Min((dist - homeRadius) / homeRadius, 1f) * 1.5f;
         }
 
         float limit = World.Instance.HalfSize - EdgeMargin;
-        Vector2 pos = Flat(bird.Position);
+        Vector2 pos = MathEx.Flat(bird.Position);
         if (MathF.Abs(pos.X) > limit) force.X -= MathF.Sign(pos.X) * (MathF.Abs(pos.X) - limit) / EdgeMargin * 3f;
         if (MathF.Abs(pos.Y) > limit) force.Y -= MathF.Sign(pos.Y) * (MathF.Abs(pos.Y) - limit) / EdgeMargin * 3f;
         return force;
-    }
-
-    // ---------------- PERCHING ----------------
-
-    // Sometimes, instead of pausing on the ground, a wandering bird near a rock hops up onto it,
-    // if there's room for one more and it's happy with who's up there already (Nature.Company). Returns true when it sets off.
-    private bool TryStartPerch()
-    {
-        Bird bird = ParentBird;
-        if (bird.IsHungry() || !Rng.Chance(SimTuning.Now.PerchChance * bird.Nature.PerchChance)) return false;
-
-        Rock? rock = Rock.At(bird.Position, PerchReach);
-        if (rock == null || BirdsOn(rock) >= rock.PerchRoom || !WillShare(rock)) return false;
-
-        SetPerch(rock, SpotOnTop(rock), seated: false);
-        return true;
-    }
-
-    private void SetPerch(Rock rock, Vector3 spot, bool seated)
-    {
-        perchRock = rock;
-        perchSpot = spot;
-        perchSeated = seated;
-        perchTimer = Rng.Range(5f, 14f) * ParentBird.Nature.PerchStay;
-        perchLookTimer = 0f;
-    }
-
-    // A spot near the top of a rock, not right on the edge, at this bird's standing height.
-    private Vector3 SpotOnTop(Rock rock)
-    {
-        float angle = Rng.Range(0f, MathF.PI * 2f);
-        float r = rock.Radius * 0.35f * MathF.Sqrt(Rng.Range(0f, 1f));
-        Vector3 spot = rock.Position + new Vector3(MathF.Cos(angle) * r, 0f, MathF.Sin(angle) * r);
-        spot.Y = rock.HeightAt(spot) + ParentBird.GroundY;
-        return spot;
-    }
-
-    // ---------------- ROOSTING (see Bird.UpdateNight) ----------------
-
-    // Bedtime, or a nap (Bird.StartNap): a bird already up on a rock sleeps there. Otherwise it flies to the nearest rock within RoostReach
-    // that has room and company it's happy with, or, with none about, sleeps on the ground where it is.
-    public void StartRoost()
-    {
-        pauseTimer = 0f;
-        EndWaterVisit();
-        if (perchRock != null) return;
-
-        Rock? best = null;
-        float bestDistance = float.MaxValue;
-        foreach (Rock rock in World.Instance.GetAllEntities<Rock>())
-        {
-            float distance = Vector2.Distance(new Vector2(ParentBird.Position.X, ParentBird.Position.Z), rock.Flat) - rock.Radius;
-            if (distance > RoostReach || distance >= bestDistance) continue;
-            if (BirdsOn(rock) >= rock.PerchRoom || !WillShare(rock)) continue;
-            best = rock;
-            bestDistance = distance;
-        }
-        if (best != null) SetPerch(best, SpotOnTop(best), seated: false);
-    }
-
-    // Loading a save: a roosting bird that was up on a rock sits on it again, already settled.
-    public void ResumeRoost()
-    {
-        Bird bird = ParentBird;
-        if (!bird.IsFlying) return;
-        Rock? rock = Rock.At(bird.Position);
-        if (rock != null) SetPerch(rock, bird.Position, seated: true);
-    }
-
-    // Morning, or the end of a nap: a bird up on a rock sits a few seconds more, then hops down (see UpdatePerching).
-    public void EndRoost()
-    {
-        if (perchRock != null) perchTimer = Rng.Range(1f, 4f);
-    }
-
-    // Whether this bird will sit with the birds already on the rock.
-    private bool WillShare(Rock rock)
-    {
-        if (ParentBird.Nature.Company == Company.Anyone) return true;
-
-        foreach (Bird other in World.Instance.GetAllEntities<Bird>())
-        {
-            if (other != ParentBird && other.Mover.PerchRock == rock && Minds(other)) return false;
-        }
-        return true;
     }
 
     // True if another bird is eating at this food, or on its way to it, that this bird minds (see Company).
@@ -510,75 +392,6 @@ public partial class BirdMover
             Company.KinOnly => other.Species != ParentBird.Species,
             _ => false,
         };
-    }
-
-    private static int BirdsOn(Rock rock)
-    {
-        int count = 0;
-        foreach (Bird other in World.Instance.GetAllEntities<Bird>())
-        {
-            if (other.Mover.PerchRock == rock) count++;
-        }
-        return count;
-    }
-
-    // Flutters up, sits looking about for a while, then hops down. It gets down early when it turns hungry
-    // or something else needs it (seeking food, leaving).
-    // A roosting bird stays put all night, tucked in, without looking about.
-    private void UpdatePerching(float dt)
-    {
-        Bird bird = ParentBird;
-        bool canStay = bird.State == BirdState.Wandering && (bird.Asleep || !bird.IsHungry());
-
-        if (!perchSeated)
-        {
-            if (!canStay) { GetDownFromRock(); return; }
-            if (FlyToward(perchSpot, dt))
-            {
-                perchSeated = true;
-                bird.Pose = BirdPose.Idle;
-            }
-            return;
-        }
-
-        if (!bird.Asleep) perchTimer -= dt;
-        if (perchTimer <= 0f || !canStay)
-        {
-            GetDownFromRock();
-            return;
-        }
-        if (bird.Asleep)
-        {
-            bird.Pose = BirdPose.Roost;
-            bird.Position = perchSpot;
-            return;
-        }
-
-        // Now and then it looks another way, or turns a little on the spot
-        perchLookTimer -= dt;
-        if (perchLookTimer <= 0f)
-        {
-            perchLookTimer = Rng.Range(1.2f, 3f);
-            pausePose = Rng.Chance(0.6) ? BirdPose.LookAround : BirdPose.Idle;
-            wanderAngle = bird.Heading + Rng.Range(-1.5f, 1.5f);
-        }
-        bird.Pose = pausePose;
-        TurnToward(HeadingVector(wanderAngle), dt * 0.4f);
-        bird.Position = perchSpot;
-    }
-
-    // Picks a spot on the ground just past the rock's edge, the way the bird is facing, and flutters down to it
-    // (the flying part of UpdateWalking carries it there).
-    private void GetDownFromRock()
-    {
-        Bird bird = ParentBird;
-        Rock rock = perchRock!;
-        perchRock = null;
-
-        Vector2 dir = HeadingVector(bird.Heading);
-        Vector2 flat = rock.Flat + dir * (rock.Radius + 0.35f);
-        landingSpot = GroundedAt(Obstacles.PushOut(new Vector3(flat.X, 0f, flat.Y), RockRoom, PoolRoom));
-        if (!bird.IsFlying) landingSpot = null;    // never got off the ground
     }
 
     // ---------------- ARRIVING & LEAVING ----------------
@@ -648,7 +461,7 @@ public partial class BirdMover
 
         Vector3 dir = toTarget / dist;
         bird.Position += dir * step;
-        TurnToward(new Vector2(dir.X, dir.Z), dt);
+        TurnToward(MathEx.Flat(dir), dt);
         return false;
     }
 
@@ -677,7 +490,7 @@ public partial class BirdMover
             SeedType? favorite = food.FavoriteFor(type);
             if (favorite == null) continue;
 
-            float dist = Vector2.Distance(Flat(food.Position), Flat(ParentBird.Position));
+            float dist = Vector2.Distance(MathEx.Flat(food.Position), MathEx.Flat(ParentBird.Position));
             if (dist > range) continue;
 
             float score = dist / (type.TasteFor(favorite.Value) * food.AppealFor(type));
@@ -702,7 +515,7 @@ public partial class BirdMover
 
     public bool IsCloseTo(Vector3 point, float distance)
     {
-        return Vector2.Distance(Flat(point), Flat(ParentBird.Position)) <= distance;
+        return Vector2.Distance(MathEx.Flat(point), MathEx.Flat(ParentBird.Position)) <= distance;
     }
 
     private void TurnToward(Vector2 desired, float dt)
@@ -719,10 +532,9 @@ public partial class BirdMover
 
     private Vector2 DirectionTo(Vector3 point)
     {
-        Vector2 d = Flat(point) - Flat(ParentBird.Position);
+        Vector2 d = MathEx.Flat(point) - MathEx.Flat(ParentBird.Position);
         return d.LengthSquared() > 0.0001f ? Vector2.Normalize(d) : Vector2.Zero;
     }
 
-    private static Vector2 Flat(Vector3 v) => new Vector2(v.X, v.Z);
     private static Vector2 HeadingVector(float angle) => new Vector2(MathF.Sin(angle), MathF.Cos(angle));
 }
