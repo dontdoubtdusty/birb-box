@@ -12,12 +12,15 @@
 
   <ItemGroup>
     <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
+    <!-- LibVLCSharp plays the TV's videos (VLC's engine as a library); VideoLAN.LibVLC.Windows brings the VLC dlls. -->
+    <PackageReference Include="LibVLCSharp" Version="3.10.2" />
     <!-- NAudio decodes the radio's songs and web streams (Windows Media Foundation, plus Vorbis for .ogg).
          Kept on the 2.x line: the 3.x packages changed their API. -->
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
     <PackageReference Include="Raylib-cs" Version="8.0.0" />
     <PackageReference Include="rlImgui-cs" Version="3.2.0" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,6 +28,16 @@
     <Compile Remove="tools\**" />
     <None Remove="tools\**" />
     <None Update="resources\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- VLC: only the 64-bit copy, and without the parts the TV never uses (VLC's own windows, scripting, streaming out,
+       visualizers, network discovery). Keeps the game folder about 60 MB smaller. -->
+  <PropertyGroup>
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <VlcWindowsX64ExcludeFiles Include="lua\%2A%2A;hrtfs\%2A%2A;plugins\lua\%2A%2A;plugins\gui\%2A%2A;plugins\visualization\%2A%2A;plugins\stream_out\%2A%2A;plugins\access_output\%2A%2A;plugins\mux\%2A%2A;plugins\services_discovery\%2A%2A;plugins\video_splitter\%2A%2A;plugins\control\%2A%2A" />
   </ItemGroup>
 
 </Project>

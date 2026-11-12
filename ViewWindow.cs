@@ -16,7 +16,7 @@ using Raylib_cs;
 public class ViewWindow
 {
     public Vector2 Center = Vector2.Zero;   // world X, Z
-    public float HalfSize = 7.2f;           // sets the pedestal's size; the cube floats above its well
+    public float HalfSize = 7.2f;           // the cube's reference size (HalfWidth = HalfSize * CubeScale); the pedestal has its own, Pedestal.HalfSize
     public float Height = 7.2f;             // hologram spans 0..Height on Y
 
     // SHAPE (Width and Fog start sliders in the Tab tools)

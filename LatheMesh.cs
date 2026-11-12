@@ -8,7 +8,8 @@ using Raylib_cs;
 // Built once at load, so drawing it costs one draw call instead of many small shapes every frame.
 public static class LatheMesh
 {
-    public static Model Build(Vector2[] profile, int segments, Shader shader)
+    // bake: an optional move applied to every vertex and normal before upload (for example, laying the spin axis down).
+    public static Model Build(Vector2[] profile, int segments, Shader shader, Matrix4x4? bake = null)
     {
         int bands = profile.Length - 1;
         Mesh mesh = new Mesh
@@ -45,6 +46,11 @@ public static class LatheMesh
                     float c = MathF.Cos(angle), sn = MathF.Sin(angle);
                     vertices[v] = new Vector3(c * p.X, p.Y, sn * p.X);
                     normals[v] = new Vector3(c * n.X, n.Y, sn * n.X);    // smooth around, flat along the profile
+                    if (bake is Matrix4x4 m)
+                    {
+                        vertices[v] = Vector3.Transform(vertices[v], m);
+                        normals[v] = Vector3.TransformNormal(normals[v], m);
+                    }
                     v++;
                 }
             }

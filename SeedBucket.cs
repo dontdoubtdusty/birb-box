@@ -50,6 +50,22 @@ public class SeedBucket
         return amount;
     }
 
+    // The color of the seed the next scoop brings: the top layer's, or the stirred mix's average. Black when empty.
+    public Raylib_cs.Color NextColor()
+    {
+        if (Layers.Count > 0) return Seeds.Get(Layers[Layers.Count - 1].Seed).Color;
+        float total = MixedTotal;
+        if (total <= 0.01f) return Raylib_cs.Color.Black;
+        System.Numerics.Vector3 sum = System.Numerics.Vector3.Zero;
+        foreach ((SeedType seed, float amount) in Mixed)
+        {
+            Raylib_cs.Color c = Seeds.Get(seed).Color;
+            sum += new System.Numerics.Vector3(c.R, c.G, c.B) * amount;
+        }
+        sum /= total;
+        return new Raylib_cs.Color((byte)sum.X, (byte)sum.Y, (byte)sum.Z, (byte)255);
+    }
+
     // Scoops seed out of the top. Unstirred layers come out one seed at a time, so the pile is pure.
     // Once only the stirred mix is left, the pile gets every seed in the mix's proportions.
     public Dictionary<SeedType, float> Take(float amount)

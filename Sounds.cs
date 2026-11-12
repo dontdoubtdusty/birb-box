@@ -27,10 +27,13 @@ public static class Sounds
     private const float PowerClickVolume = 0.8f;
     public const float PowerClickLead = 0.1f;
 
-    // The BIRBS / SHOP rocker. Your own sounds/rocker_click.wav if it's there, otherwise the radio's button click.
+    // The BIRBS / SHOP rocker. Your own sounds/rocker_clack.wav if it's there (played as it is); otherwise
+    // sounds/rocker_click.wav, or failing that the radio's button click, played lower and louder so the chunky switch
+    // sounds heavy.
     private static Sound rockerClick;
-    private static bool hasRockerClick;
-    private const float RockerVolume = 0.8f;
+    private static bool hasRockerClick, rockerIsClack;
+    private const float RockerVolume = 0.95f;
+    private const float RockerPitch = 0.72f;    // how far the borrowed click is lowered (1 = as recorded)
 
     // The hum is streamed as Music, so it loops on its own without a gap
     private static Music holoHum;
@@ -94,7 +97,9 @@ public static class Sounds
         radioButton = Raylib.LoadSound(Assets.PathTo("sounds/radio_button.wav"));
         projectorStart = Raylib.LoadSound(Assets.PathTo("sounds/projector_start.wav"));
         projectorStop = Raylib.LoadSound(Assets.PathTo("sounds/projector_stop.wav"));
-        string rockerFile = Assets.PathTo("sounds/rocker_click.wav");
+        string rockerFile = Assets.PathTo("sounds/rocker_clack.wav");
+        rockerIsClack = File.Exists(rockerFile);
+        if (!rockerIsClack) rockerFile = Assets.PathTo("sounds/rocker_click.wav");
         hasRockerClick = File.Exists(rockerFile);
         if (hasRockerClick) rockerClick = Raylib.LoadSound(rockerFile);
         string powerFile = Assets.PathTo("sounds/power_click.wav");
@@ -115,6 +120,7 @@ public static class Sounds
         }
         Ambience.Load();
         CreekSound.Load();
+        SeedSounds.Load();
 
         // Calls are found by species key: call_emberwing_1.wav, call_emberwing_2.wav, and so on.
         foreach (Species type in Birds.All.Where(species => species.BuiltIn))
@@ -157,6 +163,7 @@ public static class Sounds
         if (hasRain) Raylib.UnloadMusicStream(rainLoop);
         Ambience.Unload();
         CreekSound.Unload();
+        SeedSounds.Unload();
 
         foreach (SoundPool[] pools in calls.Values)
         {
@@ -254,8 +261,9 @@ public static class Sounds
     // The rocker switch snapping over to the other scene
     public static void PlayRocker()
     {
-        if (hasRockerClick) PlayVaried(rockerClick, RockerVolume);
-        else PlayVaried(radioButton, 0.7f);
+        if (!hasRockerClick) PlayVaried(radioButton, RockerVolume, RockerPitch);
+        else if (rockerIsClack) PlayVaried(rockerClick, RockerVolume);
+        else PlayVaried(rockerClick, RockerVolume, RockerPitch);
     }
 
     // A bird's feather settling on the dirt, and the player collecting one.
@@ -263,9 +271,10 @@ public static class Sounds
     public static void PlayFeatherLand() => PlayVaried(featherLand, 0.4f);
     public static void PlayFeatherPickup() => PlayVaried(featherPickup, 0.6f);
 
-    private static void PlayVaried(Sound sound, float volume)
+    // pitch: 1 as recorded; lower is deeper. A small random shift is added on top.
+    private static void PlayVaried(Sound sound, float volume, float pitch = 1f)
     {
-        Raylib.SetSoundPitch(sound, Rng.Range(0.94f, 1.06f));
+        Raylib.SetSoundPitch(sound, pitch * Rng.Range(0.94f, 1.06f));
         Raylib.SetSoundVolume(sound, volume * EffectsLevel);
         Raylib.PlaySound(sound);
     }
@@ -345,6 +354,9 @@ public static class Sounds
         pools[Rng.Next(pools.Length)].Play(heard, pitch);
     }
 
+    // Any sound made in the garden (seed landing, see SeedSounds): heard like the birds, softer out in the fog.
+    public static void PlayInGarden(SoundPool pool, Vector3 position, float volume, float pitch) => PlayBird(pool, position, volume, pitch);
+
     private static void PlayBird(SoundPool pool, Vector3 position, float volume, float pitch)
     {
         float heard = volume * HeardShare(position) * birdVolume * BirdLevel;
@@ -370,21 +382,25 @@ public static class Sounds
 // and takes turns between them, so several birds can chirp at once.
 public class SoundPool
 {
-    private const int Voices = 4;
+    private const int DefaultVoices = 4;
     private readonly Sound source;
-    private readonly Sound[] aliases = new Sound[Voices];
+    private readonly Sound[] aliases;
     private int next = 0;
 
-    public SoundPool(string file)
+    public SoundPool(string file, int voices = DefaultVoices) : this(Raylib.LoadSound(Assets.PathTo(file)), voices) { }
+
+    // From a sound already loaded (or made in code, see SeedSounds). The pool owns it from here on.
+    public SoundPool(Sound loaded, int voices = DefaultVoices)
     {
-        source = Raylib.LoadSound(Assets.PathTo(file));
-        for (int i = 0; i < Voices; i++) aliases[i] = Raylib.LoadSoundAlias(source);
+        source = loaded;
+        aliases = new Sound[voices];
+        for (int i = 0; i < voices; i++) aliases[i] = Raylib.LoadSoundAlias(source);
     }
 
     public void Play(float volume, float pitch)
     {
         Sound voice = aliases[next];
-        next = (next + 1) % Voices;
+        next = (next + 1) % aliases.Length;
         Raylib.SetSoundVolume(voice, volume);
         Raylib.SetSoundPitch(voice, pitch);
         Raylib.PlaySound(voice);

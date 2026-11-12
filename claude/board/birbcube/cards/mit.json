@@ -1,0 +1,35 @@
+{
+  "archived": false,
+  "checklist": [
+    {
+      "completed": true,
+      "id": "mit-0",
+      "text": "Ask first: decided Nov 11. A hand-kept list in claude/mechanics.json; influence = an effect the player can see (code-only links don't count), direct effects only; 4 levels shown as a % (none 0, flavor 33, nudge 66, drives 100), each with a one-line reason; shown on a published page."
+    },
+    {
+      "completed": true,
+      "id": "mit-1",
+      "text": "Built Nov 11: 28 mechanics, 112 links checked against the code at 5.41. Page: https://claude.ai/artifact/XngwAv4GZbA4iouqQqF3oj (source claude/mechanics-page.html, data published beside it as mechanics.json; republish after editing the data). Ranked list (most isolated first), matrix, readout per mechanic and pair, toggles to leave out room and tools and to count ideas."
+    },
+    {
+      "completed": true,
+      "id": "mit-2",
+      "text": "First 28 ideas written (mostly sprouts and feeding, each tagged with the step it fits). Not one per zero pair: most zero pairs should stay zero."
+    },
+    {
+      "completed": false,
+      "id": "mit-3",
+      "text": "Keep it current: when a feature adds or removes a visible link, update claude/mechanics.json and republish (check at each wrap up). Standing rule now in session-log.md's header (Nov 11). Done for 5.42 and 5.43: feeders to pour (flavor), pour to needs (nudge, birds notice your seed), Nerve squabbles added to traits to needs; 114 links."
+    }
+  ],
+  "columnId": "test",
+  "createdAt": 1794423000000,
+  "description": "Mechanic Intersectionality Tool (the user's name for it, Nov 11, written down at the end of a session because tokens were nearly out). Purpose: analyze each game mechanic, weigh it against each other one, and decide a percentage of intersectionality. The goal: every mechanic influences the others in some way. Nothing is decided yet: scoring method, mechanic list source, and tool form (script in tools/, a doc, or an in-game Tab panel) are all open and need asking at the start of the next session. Pushback to raise then: a score for all N x N pairs will mostly be noise unless 'influence' is defined concretely, and forcing every pair to connect can make the game cluttered, so the tool should rank and suggest rather than demand 100%. It also touches the Core pass (vision.md), so check that before proposing links.",
+  "order": 1,
+  "priority": "High",
+  "tags": [
+    "Tool"
+  ],
+  "title": "Mechanic Intersectionality Tool",
+  "updatedAt": 1794423000000
+}

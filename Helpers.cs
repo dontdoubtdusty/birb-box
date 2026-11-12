@@ -11,6 +11,10 @@ public static class Palette
     public static readonly Color BrassLight = new Color(196, 158, 92, 255);
     public static readonly Color BrassPlinth = new Color(74, 56, 38, 255);    // the base both pedestals stand on
 
+    // Real materials in the room (lit by room.fs, which adds the grain, turning marks and tarnish)
+    public static readonly Color MetalBrass = new Color(222, 180, 110, 255);  // every brass part in the room
+    public static readonly Color Walnut = new Color(88, 55, 33, 255);         // the puck and the control deck
+
     public static readonly Color PanelFill = new Color(10, 14, 20, 200);
     public static readonly Color PanelDark = new Color(30, 38, 46, 255);     // behind bars, bags and text boxes
     public static readonly Color Text = new Color(220, 232, 236, 255);

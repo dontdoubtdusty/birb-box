@@ -28,6 +28,7 @@ public class UIHandler
         "Click feeder: pick up   Click dirt: set down",
         "Store: click Zoo Cam to go back",
         "Radio: click buttons, drag or scroll knobs",
+        "TV: click buttons, scroll over it for volume",
         "Tab: show/hide tools   F: fullscreen",
         "B: Birb Designer",
         "F9: screenshot   Esc: menu",
@@ -129,6 +130,8 @@ public class UIHandler
             Slider("Rock perch", ref t.PerchChance, d.PerchChance, 0f, 1f, "%.2f chance");
             Slider("Sit still", ref t.SitChance, d.SitChance, 0f, 1f, "%.2f of stops");
             Slider("Home radius", ref t.HomeRadius, d.HomeRadius, 2f, 20f, "%.1f");
+            Slider("Notice your seed", ref t.NoticeRange, d.NoticeRange, 0f, 40f, "%.0f away");
+            Slider("Squabble", ref t.SquabbleChance, d.SquabbleChance, 0f, 1f, "%.2f chance");
         }
 
         if (ImGui.CollapsingHeader("World"))

@@ -19,6 +19,9 @@ Thumbs.db
 # Your own music for the radio (also holds web-stations.txt and its cache)
 Radio/
 
+# The TV's lineup (channels.txt), your videos and the Internet Archive cache
+TV/
+
 # Your saved terrarium (and a save set aside because it couldn't be read)
 birbcube-save*.json
 birbcube-save*.json.tmp

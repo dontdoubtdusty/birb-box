@@ -22,11 +22,36 @@ public class Feeder : Entity
         perched = new Bird?[Info.Perches];
     }
 
+    // FOR DRAWING ONLY (not saved): the seed level as shown, which rises smoothly to Held as seed runs in instead of
+    // jumping, and a springy dip (a share of the full level) when a bird takes a bite, settling back with a small overshoot.
+    public float ShownHeld { get; private set; }
+    public float Slump { get; private set; }
+    private float slumpSpeed;
+    private bool shownSet;
+    private const float RiseShare = 0.8f;          // of the capacity per second, rising
+    private const float FallShare = 2f;            // and going down
+    private const float SlumpKick = 0.5f;          // how hard a bite pushes the level down
+    private const float SlumpSpring = 120f, SlumpDamping = 9f;
+
     public override void Update(float dt)
     {
         if (Seed != null && Seed.IsFullyEaten) Seed = null;
         FreeLeftPerches();
+        UpdateShownLevel(dt);
     }
+
+    // Eases the shown level toward the real one and lets a bite's dip spring back.
+    private void UpdateShownLevel(float dt)
+    {
+        if (!shownSet) { ShownHeld = Held; shownSet = true; }    // a loaded feeder starts full, not filling
+        float rate = (Held > ShownHeld ? RiseShare : FallShare) * Info.Capacity;
+        ShownHeld = MathEx.Approach(ShownHeld, Held, rate * dt);
+        slumpSpeed += (-SlumpSpring * Slump - SlumpDamping * slumpSpeed) * dt;
+        Slump += slumpSpeed * dt;
+    }
+
+    // A bird took a bite: the seed level dips.
+    public void Nudge() => slumpSpeed += SlumpKick;
 
     // ---------------- PERCHES ----------------
 
@@ -88,8 +113,8 @@ public class Feeder : Entity
     }
 
     // Takes as much of the falling seed as fits. Returns what didn't fit, to spill onto the dirt.
-    // impactSpeed: how fast it was falling (for the landing bounce in the tray).
-    public Dictionary<SeedType, float> Catch(Dictionary<SeedType, float> falling, float impactSpeed = 0f)
+    // impactSpeed: how fast it was falling (for the landing bounce in the tray). poured: the player poured it (SeedLayer.Poured).
+    public Dictionary<SeedType, float> Catch(Dictionary<SeedType, float> falling, float impactSpeed = 0f, bool poured = false)
     {
         float total = falling.Values.Sum();
         float share = total <= 0f ? 0f : MathF.Min(1f, (Info.Capacity - Held) / total);
@@ -106,12 +131,12 @@ public class Feeder : Entity
         {
             if (Seed == null || Seed.IsFullyEaten)
             {
-                Seed = new Food(SeedSpot, taken, this, impactSpeed);
+                Seed = new Food(SeedSpot, taken, this, impactSpeed, poured: poured);
                 World.Instance.AddEntity(Seed);
             }
             else
             {
-                Seed.AddSeed(taken, impactSpeed);
+                Seed.AddSeed(taken, impactSpeed, poured);
             }
         }
         return spilled;

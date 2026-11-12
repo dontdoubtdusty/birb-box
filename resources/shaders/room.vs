@@ -1,6 +1,8 @@
 #version 330
 
-// For the room and the things on the table: passes position and facing direction on to room.fs.
+// For the room and the things on the table: passes position, facing direction, and the spot in the part's own
+// space on to room.fs. The part's own space is the shape before it is turned or moved, but stretched to its real
+// size, so surface detail (wood grain, brushing) is the same size on every part and moves with it.
 
 in vec3 vertexPosition;
 in vec3 vertexNormal;
@@ -11,9 +13,12 @@ uniform mat4 matNormal;
 
 out vec3 fragPosition;
 out vec3 fragNormal;
+out vec3 objPosition;
 
 void main()
 {
+    vec3 stretch = vec3(length(matModel[0].xyz), length(matModel[1].xyz), length(matModel[2].xyz));
+    objPosition = vertexPosition * stretch;
     fragPosition = vec3(matModel * vec4(vertexPosition, 1.0));
     fragNormal = normalize(vec3(matNormal * vec4(vertexNormal, 0.0)));
     gl_Position = mvp * vec4(vertexPosition, 1.0);

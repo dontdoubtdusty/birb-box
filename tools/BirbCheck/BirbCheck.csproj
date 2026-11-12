@@ -7,5 +7,7 @@
     <Compile Include="../../MotionStyle.cs" />
     <Compile Include="../../Enums.cs" />
     <Compile Include="../../BirbRecipe.cs" />
+    <Compile Include="../../ShapeMesh.cs" />
+    <Compile Include="../../LatheMesh.cs" />
   </ItemGroup>
 </Project>

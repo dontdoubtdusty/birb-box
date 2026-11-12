@@ -399,6 +399,20 @@ public class BirbAnimator
                 m.TailPitch = MathF.Sin(time * 35f) * 8f;
                 break;
 
+            case BirdPose.Squabble:
+                // Squaring up over seed: puffed up and leaning in, wings half open and flicking, the head jabbing forward,
+                // and a little bounce on the spot
+                float jab = MathF.Max(0f, MathF.Sin(time * 13f));
+                m.Fluff = 0.1f;
+                m.BodyPitch = 10f;
+                m.HeadPitch = 5f + jab * 25f;
+                m.HeadForward = jab * style.HeadBob * 0.6f;
+                m.WingSpread = style.WingSpread * 0.5f;
+                m.WingFlap = MathF.Sin(time * 24f) * style.FlapAngle * 0.35f;
+                m.TailPitch = -10f + MathF.Sin(time * 11f) * 8f;
+                m.Bounce = MathF.Max(0f, MathF.Sin(time * 9f)) * style.HopHeight * 0.4f;
+                break;
+
             case BirdPose.Fly:
                 m.WingSpread = style.WingSpread;
                 m.WingFlap = MathF.Sin(time * style.FlapSpeed) * style.FlapAngle;

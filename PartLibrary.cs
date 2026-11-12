@@ -44,6 +44,17 @@ public static class PartLibrary
         AddMesh(Cone, Raylib.LoadModelFromMesh(Raylib.GenMeshCone(1f, 2f, ConeSlices)), Matrix4x4.Identity, primitiveBox, shader);
         AddMesh(Cube, Raylib.LoadModelFromMesh(Raylib.GenMeshCube(2f, 2f, 2f)), lift, primitiveBox, shader);
 
+        // Shaped body and head for the part kit (already built with their bottom on the joint)
+        AddMesh(ShapeMesh.BodyName, ShapeMesh.Body(shader), Matrix4x4.Identity, primitiveBox, shader);
+        AddMesh(ShapeMesh.HeadName, ShapeMesh.Head(shader), Matrix4x4.Identity, primitiveBox, shader);
+        foreach ((string name, Model model) in ShapeMesh.BladeModels(shader))
+        {
+            AddMesh(name, model, Matrix4x4.Identity, primitiveBox, shader);
+        }
+        // The foot lies flat and reaches forward and back from the ankle, so it has its own box
+        Model foot = ShapeMesh.Foot(shader);
+        AddMesh(ShapeMesh.FootName, foot, Matrix4x4.Identity, Raylib.GetModelBoundingBox(foot), shader);
+
         string folder = Assets.PathTo(PartsFolder);
         if (!Directory.Exists(folder)) return;
 

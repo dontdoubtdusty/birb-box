@@ -77,6 +77,8 @@ public class HologramRenderer
     };
 
     private readonly Pedestal pedestal = new Pedestal();
+    private readonly ControlDeck deck = new ControlDeck();
+    private readonly DayDial dayDial = new DayDial();
     private readonly StoreRenderer storeRenderer = new StoreRenderer();
     private readonly WorldDrawer worldDrawer = new WorldDrawer();
     private readonly FieldEdges fieldEdges = new FieldEdges();
@@ -115,9 +117,11 @@ public class HologramRenderer
         sky.Load();
         skyOrbs.Load();
         worldDrawer.Load(HoloShader, grainShader, view);
+        ChatMessages.LoadModels(HoloShader);
         storeRenderer.Load(HoloShader);
         Backdrop.Load();
-        pedestal.Load(Backdrop.RoomShader, view);    // after the Backdrop, whose room shader it uses
+        pedestal.Load(Backdrop.RoomShader);    // after the Backdrop, whose room shader it uses
+        deck.Load(Backdrop.RoomShader);
         FeedTexture = Raylib.LoadRenderTexture(FeedSize, FeedSize);
     }
 
@@ -128,6 +132,7 @@ public class HologramRenderer
         sky.Unload();
         skyOrbs.Unload();
         pedestal.Unload();
+        deck.Unload();
         storeRenderer.Unload();
         Backdrop.Unload();
         Raylib.UnloadRenderTexture(FeedTexture);
@@ -138,10 +143,15 @@ public class HologramRenderer
         if (sceneTarget.Id != 0) Raylib.UnloadRenderTexture(sceneTarget);
     }
 
+    // Which pass of the last Draw was slowest (for the slow-frame log). Times are on the CPU side: a pass that waits
+    // for the graphics card shows up as slow even when the card is what's busy.
+    public readonly FramePhases Phases = new();
+
     // While the Birb Designer is open, its birb is drawn in place of the world's food, feathers and birds.
     public void Draw(HoloCamera holoCamera, ViewWindow view, BoxMode mode, SeedStore store, Bird? selected, Bird? hovered,
-                     BirbDesigner designer, Radio radio, Projector projector, Hands hands, Rocker rocker)
+                     BirbDesigner designer, ITableSet tableSet, Projector projector, Hands hands, Rocker rocker)
     {
+        Phases.Begin();
         int width = Raylib.GetRenderWidth();
         int height = Raylib.GetRenderHeight();
         float scale = Quality;
@@ -172,11 +182,13 @@ public class HologramRenderer
         }
         light.Ambient += FlashColor * FlashLight * flash;    // after the sky's colors, which take their own glow in horizon.fs
         EnsureTargetSize((int)(width * scale), (int)(height * scale));
+        Phases.Mark("sky and target");
 
         // These draw into their own small textures, so they must happen before the scene pass.
-        if (ShowProjector) pedestal.RefreshReadouts(view, GameEngine.Instance.Feathers.Total);
         ChatMessages.PrepareTextures();
+        Phases.Mark("label textures");
         if (mode.InStore && projector.Showing) DrawZooCamera(view, selected);
+        Phases.Mark("zoo camera");
 
         float immersion = holoCamera.Immersion;
         SetHologramUniforms(camera, view, mode.Swallow, projector.Cube, edges: !mode.InStore, immersion, clouds: !mode.InStore);    // the store has no edge look, and a roof
@@ -211,20 +223,25 @@ public class HologramRenderer
                 Rlgl.SetLineWidth(1f);
             }
         Raylib.EndTextureMode();
+        Phases.Mark("hologram pass");
 
         // The box's light on the room: from the hologram (as far as the cube is up) and from the lens
-        Vector3 lens = Pedestal.LensSpot(view);
+        Vector3 lens = Pedestal.LensSpot();
         Vector3 holoLight = new Vector3(0f, holoCamera.HoloFloorY + HoloLightHeight * holoCamera.HoloScale, 0f);
-        Backdrop.SetProjectorLights(holoLight, HoloColor * projector.Cube, lens, HoloColor * projector.Beams, Pedestal.WellRadius(view));
+        Backdrop.SetProjectorLights(holoLight, HoloColor * projector.Cube, lens, HoloColor * projector.Beams, Pedestal.LightReach(view));
+        tableSet.LightRoom(Backdrop);    // the TV screen's light, or none
 
         // Standing in the garden the room has faded away completely, so only its haze is drawn
         if (immersion >= 0.999f) Raylib.ClearBackground(Color.Blank);
-        else Backdrop.Draw(roomCamera, view.HalfSize, radio);
+        else Backdrop.Draw(roomCamera, Pedestal.HalfSize, tableSet);
+        Phases.Mark("room");
         if (ShowProjector && immersion < 0.999f)
         {
             Raylib.BeginMode3D(roomCamera);
                 pedestal.Draw(Backdrop, view, ringYaw, Palette.ToColor(HoloColor), projector);
-                rocker.Draw(Backdrop, view, mode.Heading, projector.Lens);
+                deck.Draw(Backdrop, Palette.ToColor(HoloColor), projector);
+                rocker.Draw(Backdrop, mode.Heading, projector.Lens, Palette.ToColor(HoloColor));
+                dayDial.Draw(Backdrop, WorldClock.Instance, projector);
                 if (projector.Beams > 0f)
                 {
                     // The beams reach the cube's floor corners as it is right now, grown or on the pedestal
@@ -233,8 +250,10 @@ public class HologramRenderer
                 }
             Raylib.EndMode3D();
         }
+        Phases.Mark("puck, deck and beams");
 
         if (immersion > 0f) sky.Draw(camera, view.Yaw, HoloColor, immersion);
+        Phases.Mark("Hologram View sky");
 
         // The scene's colors are already multiplied by their alpha, so it's laid over the backdrop
         // with premultiplied blending. The post shader is given the screen size, not the scene texture's,
@@ -248,12 +267,15 @@ public class HologramRenderer
             Raylib.DrawTexturePro(sceneTarget.Texture, source, dest, Vector2.Zero, 0f, Color.White);
         Raylib.EndShaderMode();
         Raylib.EndBlendMode();
+        Phases.Mark("glow and scanlines");
 
         // 4. The hands, in front of the hologram. Laying the hologram over the room didn't touch the room's depth,
         //    so the radio and the pedestal still hide whatever part of a hand is behind them.
         Raylib.BeginMode3D(roomCamera);
             hands.Draw(Backdrop);
         Raylib.EndMode3D();
+        Phases.Mark("hands");
+        Phases.Finish();
     }
 
     // The bird world as seen by the fixed zoo camera, drawn into FeedTexture.

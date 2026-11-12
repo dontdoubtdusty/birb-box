@@ -57,6 +57,9 @@ public static class PartKit
     private const string Sphere = PartLibrary.Sphere;
     private const string Cone = PartLibrary.Cone;
     private const string Cube = PartLibrary.Cube;
+    private const string BodyMesh = ShapeMesh.BodyName;    // the shaped body and head (ShapeMesh.cs), used instead of a ball
+    private const string HeadMesh = ShapeMesh.HeadName;
+    private const float HipDepth = 0.35f;    // how deep inside the body a leg's top sits, as a share of the body's radius there
 
     // Builds the birb a plan describes.
     public static BirbShape Build(KitPlan plan, string name) => new Builder(plan, name).Shape;
@@ -93,22 +96,22 @@ public static class PartKit
     // A beak: its mesh, half-width, half-length, half-height (sized for the Emberwing's head) and how far it droops.
     private static (string mesh, float wide, float half, float tall, float droop) BeakSize(BeakKind beak) => beak switch
     {
-        BeakKind.Tiny => (Cone, 0.085f, 0.16f, 0.085f, 0f),
-        BeakKind.Short => (Cone, 0.12f, 0.17f, 0.12f, 0f),
-        BeakKind.Long => (Cone, 0.085f, 0.36f, 0.085f, 4f),
-        BeakKind.Probing => (Cone, 0.07f, 0.42f, 0.07f, 22f),
-        BeakKind.Hooked => (Cone, 0.14f, 0.2f, 0.14f, 10f),
-        BeakKind.Flat => (Sphere, 0.16f, 0.3f, 0.06f, 3f),
-        _ => (Cone, 0.17f, 0.21f, 0.17f, 0f),
+        BeakKind.Tiny => (ShapeMesh.BeakCone, 0.085f, 0.16f, 0.085f, 0f),
+        BeakKind.Short => (ShapeMesh.BeakCone, 0.12f, 0.17f, 0.12f, 0f),
+        BeakKind.Long => (ShapeMesh.BeakCone, 0.085f, 0.36f, 0.085f, 4f),
+        BeakKind.Probing => (ShapeMesh.BeakCone, 0.07f, 0.42f, 0.07f, 22f),
+        BeakKind.Hooked => (ShapeMesh.BeakHook, 0.14f, 0.3f, 0.14f, 6f),
+        BeakKind.Flat => (ShapeMesh.BeakFlat, 0.16f, 0.3f, 0.07f, 3f),
+        _ => (ShapeMesh.BeakCone, 0.17f, 0.21f, 0.17f, 0f),
     };
 
-    // A wing: its mesh, length (share of the body's length), height (share of the Emberwing's) and turn back.
+    // A wing: its blade mesh (ShapeMesh.cs), length (share of the body's length), height (share of the Emberwing's) and turn back.
     private static (string mesh, float length, float height, float back) WingSize(WingKind wing) => wing switch
     {
-        WingKind.Short => (Sphere, 0.66f, 0.5f, -104f),
-        WingKind.Long => (Sphere, 1.0f, 0.42f, -99f),
-        WingKind.Pointed => (Sphere, 0.62f, 0.46f, -100f),     // an egg with a long cone point added behind it (AddWingPoint)
-        _ => (Sphere, 0.8f, 0.48f, -102f),
+        WingKind.Short => (ShapeMesh.WingRound, 0.66f, 0.5f, -104f),
+        WingKind.Long => (ShapeMesh.WingRound, 1.0f, 0.42f, -99f),
+        WingKind.Pointed => (ShapeMesh.WingPoint, 0.9f, 0.46f, -100f),     // a long drawn-out tip (a falcon's or swift's)
+        _ => (ShapeMesh.WingRound, 0.8f, 0.48f, -102f),
     };
 
     // Leg length; long legs are a little thinner, with longer toes.
@@ -139,10 +142,8 @@ public static class PartKit
 
         // THE LEFT WING AND THE TAILS, kept for the markings that hang from them
         private Vector3 wingJoint, wingTurn;
-        private string wingMesh = Sphere;
+        private string wingMesh = ShapeMesh.WingRound;
         private float wingHalf, wingThick, wingHeight;
-        private Vector3 pointStart;                   // a pointed wing's cone: where it starts and its sizes
-        private float pointHalf, pointThick, pointHeight;
         private readonly List<(string name, BirbPart part, bool pair)> tails = new();
 
         public Builder(KitPlan plan, string name)
@@ -162,7 +163,7 @@ public static class PartKit
                 headMiddle += new Vector3(0f, 0.6f * H, 0.12f * L);
             }
             k = headRadii.X / 0.5f;
-            eyeMiddle = HeadPoint(0.6f, 0.2f, 0.7f);
+            eyeMiddle = headMiddle + headRadii * ShapeMesh.HeadSurface(new Vector3(0.6f, 0.2f, 0.7f)) * 0.94f;
             eyeRadius = 0.14f * headRadii.X;
 
             AddBody();
@@ -180,7 +181,7 @@ public static class PartKit
 
         private void AddBody()
         {
-            Add(new BirbPart("Body", Sphere, new(0f, -H, 0f), new(W, H, L), Vector3.Zero, colors.Body) { Role = PartRole.Body });
+            Add(new BirbPart("Body", BodyMesh, new(0f, -H, 0f), new(W, H, L), Vector3.Zero, colors.Body) { Role = PartRole.Body });
             if (plan.Neck != NeckKind.Long) return;
 
             // A long neck: a narrow egg from the shoulders up into the head's middle, leaning the way the head sits
@@ -193,7 +194,7 @@ public static class PartKit
         // The head grows up from its bottom, so its joint is under its middle. Eyes sit on its front sides.
         private void AddHead()
         {
-            Add(new BirbPart("Head", Sphere, headMiddle - new Vector3(0f, headRadii.Y, 0f), headRadii, Vector3.Zero, colors.Head)
+            Add(new BirbPart("Head", HeadMesh, headMiddle - new Vector3(0f, headRadii.Y, 0f), headRadii, Vector3.Zero, colors.Head)
                 { Role = PartRole.Head, Parent = "Body" });
             BirbPart eye = AtMiddle("Left Eye", Sphere, eyeMiddle, new(eyeRadius), Vector3.Zero, colors.Eye, "Head", pair: true);
             eye.Role = PartRole.Eye;
@@ -208,12 +209,6 @@ public static class PartKit
             // A flat bill is buried deeper and sits lower, so its widest part clears the face instead of showing a block
             Vector3 joint = plan.Beak == BeakKind.Flat ? HeadPoint(0f, -0.2f, 0.6f) : HeadPoint(0f, -0.12f, 0.76f);
             Add(new BirbPart("Beak", mesh, joint, new Vector3(wide, half, tall) * k, turn, colors.Beak) { Role = PartRole.Beak, Parent = "Head" });
-
-            if (plan.Beak != BeakKind.Hooked) return;
-            // A hook: a short cone near the tip, curling down
-            Vector3 tip = joint + Along(turn) * (2f * half * k * 0.8f);
-            Add(new BirbPart("Beak Hook", Cone, tip, new Vector3(wide * 0.3f, half * 0.32f, wide * 0.3f) * k,
-                new(turn.X + 80f, 0f, 0f), colors.Beak) { Parent = "Beak" });
         }
 
         private void AddCrest()
@@ -265,19 +260,6 @@ public static class PartKit
             wingHeight = height * H / 0.72f;
             Shape.AddPair(new BirbPart("Left Wing", mesh, wingJoint, new(wingThick, wingHalf, wingHeight), wingTurn, colors.Wing)
                 { Role = PartRole.Wing, Parent = "Body" }, "Right Wing");
-            if (plan.Wings == WingKind.Pointed) AddWingPoint();
-        }
-
-        // A pointed wing is the egg plus a long cone starting at its middle and narrowing to a point past its end,
-        // so the outline is a leaf drawn out into a tip (a falcon's or swift's) instead of a flat-faced blade.
-        private void AddWingPoint()
-        {
-            pointHalf = 0.95f * wingHalf;
-            pointThick = 0.95f * wingThick;
-            pointHeight = 0.9f * wingHeight;
-            pointStart = wingJoint + Along(wingTurn) * wingHalf;
-            Shape.AddPair(new BirbPart("Left Wing Point", Cone, pointStart, new(pointThick, pointHalf, pointHeight), wingTurn, colors.Wing)
-                { Parent = "Left Wing" }, "Right Wing Point", rightParent: "Right Wing");
         }
 
         // The tail leaves the back of the body a little above its middle.
@@ -288,24 +270,24 @@ public static class PartKit
             switch (plan.Tail)
             {
                 case TailKind.Long:
-                    AddTailPart(Cube, joint, new(0.2f * wide, 0.7f * L, 0.045f), new(-100f, 0f, 0f));
+                    AddTailPart(ShapeMesh.TailSquare, joint, new(0.2f * wide, 0.7f * L, 0.045f), new(-100f, 0f, 0f));
                     break;
                 case TailKind.Fan:
-                    AddTailPart(Sphere, joint, new(0.42f * wide, 0.6f * L, 0.05f), new(-106f, 0f, 0f));
+                    AddTailPart(ShapeMesh.TailFan, joint, new(0.42f * wide, 0.6f * L, 0.05f), new(-106f, 0f, 0f));
                     break;
                 case TailKind.Forked:
-                    // Two long thin blades, splayed apart
-                    BirbPart left = new("Left Tail", Cube, joint + new Vector3(0.06f * wide, 0f, 0f), new(0.075f * wide, 0.72f * L, 0.04f),
+                    // Two long streamers narrowing to points, splayed apart
+                    BirbPart left = new("Left Tail", ShapeMesh.TailPoint, joint + new Vector3(0.06f * wide, 0f, 0f), new(0.075f * wide, 0.72f * L, 0.04f),
                         new(-100f, 0f, -7f), colors.Tail) { Role = PartRole.Tail, Parent = "Body" };
                     Shape.AddPair(left, "Right Tail");
                     tails.Add(("Left Tail", left, true));
                     break;
                 case TailKind.Cocked:
                     // Held up high, a wren's
-                    AddTailPart(Cube, new(0f, 0.5f * H, -0.7f * L), new(0.17f * wide, 0.48f * L, 0.05f), new(-38f, 0f, 0f));
+                    AddTailPart(ShapeMesh.TailSquare, new(0f, 0.5f * H, -0.7f * L), new(0.17f * wide, 0.48f * L, 0.05f), new(-38f, 0f, 0f));
                     break;
                 default:
-                    AddTailPart(Cube, joint, new(0.22f * wide, 0.4f * L, 0.05f), new(-112f, 0f, 0f));
+                    AddTailPart(ShapeMesh.TailSquare, joint, new(0.22f * wide, 0.4f * L, 0.05f), new(-112f, 0f, 0f));
                     break;
             }
         }
@@ -317,16 +299,30 @@ public static class PartKit
             tails.Add(("Tail", tail, false));
         }
 
-        // Two thin legs from the hips, each with a flat foot pointing forward (as StarterBirbs.AddLegs).
+        // Two thin legs, each ending in a foot with toes.
+        // The leg's top is buried deep inside the body (HipDepth), so the body's tilting, squashing and breathing can never
+        // pull it out through the skin, and the foot's joint is exactly the leg's lower end, so a foot is always joined to
+        // its leg. The leg is longer than what shows; only the part below the belly is seen. BirbCheck's "attach" sheet
+        // checks all of this for every body and leg option.
         private void AddLegs()
         {
-            float length = LegLength(plan.Legs);
+            float length = LegLength(plan.Legs);                // how much leg shows below the belly
             bool tall = plan.Legs == LegKind.Long;
-            float x = 0.33f * W, hip = -0.89f * H, ankle = hip - length;
+            float x = 0.33f * W, z = 0.1f;
+            float ankle = -0.89f * H - length;                  // where the foot stands
+            float across = x / W;                               // how far out the leg is, in body widths
+            float bodyRadius = ShapeMesh.BodyRadius(z / L);
+            float hip = -H * MathF.Sqrt(MathF.Max(0f, MathF.Pow(HipDepth * bodyRadius, 2f) - across * across));
+            float legLength = hip - ankle;                      // hip down to ankle, always above zero
+
             float thick = tall ? 0.035f : 0.04f;
-            Shape.AddPair(new BirbPart("Left Leg", Cube, new(x, hip, 0.1f), new(thick, length / 2f, thick), new(180f, 0f, 0f), colors.Legs)
+            Shape.AddPair(new BirbPart("Left Leg", Cube, new(x, hip, z), new(thick, legLength / 2f, thick), new(180f, 0f, 0f), colors.Legs)
                 { Role = PartRole.Leg }, "Right Leg");
-            Shape.AddPair(new BirbPart("Left Foot", Cube, new(x, ankle, 0.08f), new(0.05f, tall ? 0.11f : 0.08f, 0.02f), new(90f, 0f, 0f), colors.Legs)
+
+            // The foot's joint is the leg's lower end: the hip plus the leg's own length straight down
+            Vector3 legEnd = new(x, hip - legLength, z);
+            float toe = tall ? 0.11f : 0.08f;                   // the size of one foot unit (the center toe is 2 units long)
+            Shape.AddPair(new BirbPart("Left Foot", ShapeMesh.FootName, legEnd, new(toe), Vector3.Zero, colors.Legs)
                 { Parent = "Left Leg" }, "Right Foot", rightParent: "Right Leg");
         }
 
@@ -341,20 +337,20 @@ public static class PartKit
             switch (marking.Kind)
             {
                 case MarkingKind.Cap:
-                    AtMiddle("Cap", Sphere, HeadPoint(0f, 0.6f, 0.1f), r * new Vector3(0.88f, 0.45f, 0.86f), Vector3.Zero, c, "Head");
+                    AtMiddle("Cap", HeadMesh, HeadPoint(0f, 0.6f, 0.1f), r * new Vector3(0.88f, 0.45f, 0.86f), Vector3.Zero, c, "Head");
                     break;
                 case MarkingKind.Mask:
-                    AtMiddle("Mask", Sphere, HeadPoint(0f, 0.02f, 0.5f), r * new Vector3(0.8f, 0.38f, 0.55f), Vector3.Zero, c, "Head");
+                    AtMiddle("Mask", HeadMesh, HeadPoint(0f, 0.02f, 0.5f), r * new Vector3(0.8f, 0.38f, 0.55f), Vector3.Zero, c, "Head");
                     break;
                 case MarkingKind.Bib:
                     // Chin and throat: the head's egg, shrunk and lowered, pokes out under the beak
-                    AtMiddle("Bib", Sphere, HeadPoint(0f, -0.3f, 0.12f), r * new Vector3(0.88f, 0.78f, 0.9f), Vector3.Zero, c, "Head");
+                    AtMiddle("Bib", HeadMesh, HeadPoint(0f, -0.3f, 0.12f), r * new Vector3(0.88f, 0.78f, 0.9f), Vector3.Zero, c, "Head");
                     break;
                 case MarkingKind.Breast:
-                    AtMiddle("Breast", Sphere, new(0f, 0.04f * H, 0.13f * L), new(0.93f * W, 0.9f * H, 0.92f * L), Vector3.Zero, c, "Body");
+                    AtMiddle("Breast", BodyMesh, new(0f, 0.04f * H, 0.13f * L), new(0.93f * W, 0.9f * H, 0.92f * L), Vector3.Zero, c, "Body");
                     break;
                 case MarkingKind.Belly:
-                    AtMiddle("Belly", Sphere, new(0f, -0.24f * H, 0.14f * L), new(0.9f * W, 0.8f * H, 0.88f * L), Vector3.Zero, c, "Body");
+                    AtMiddle("Belly", BodyMesh, new(0f, -0.24f * H, 0.14f * L), new(0.9f * W, 0.8f * H, 0.88f * L), Vector3.Zero, c, "Body");
                     break;
                 case MarkingKind.EyeRing:
                     // A pale ball sunk behind each eye, so it shows as a ring around it
@@ -390,7 +386,7 @@ public static class PartKit
         // where: a direction from the head's middle, in head radii (it is pushed out to the surface).
         private BirbPart SidePatch(string name, Vector3 where, Vector3 size, Color color)
         {
-            Vector3 onSurface = headMiddle + headRadii * Vector3.Normalize(where) * 0.95f;     // sunk a little so its ends do not stick out
+            Vector3 onSurface = headMiddle + headRadii * ShapeMesh.HeadSurface(where) * 0.95f;     // sunk a little so its ends do not stick out
             Vector3 facing = Vector3.Normalize(where / headRadii);
             float yaw = -MathF.Atan2(facing.Z, facing.X) * Raylib.RAD2DEG;
             return AtMiddle(name, Sphere, onSurface, size, new(0f, yaw, 0f), color, "Head", pair: true);
@@ -408,7 +404,7 @@ public static class PartKit
             }
             // Where the body's top passes under the head's middle, and how wide the head is at that height
             float z = headMiddle.Z;
-            float y = H * MathF.Sqrt(MathF.Max(0f, 1f - z * z / (L * L))) + 0.03f;
+            float y = H * ShapeMesh.BodyRadius(z / L) + 0.03f;
             float across = MathF.Sqrt(MathF.Max(0.1f, 1f - MathF.Pow((y - headMiddle.Y) / headRadii.Y, 2f)));
             Vector3 size = new(1.06f * across * headRadii.X, 0.22f * headRadii.Y, 1.06f * across * headRadii.Z);
             AtMiddle("Collar", Sphere, new(0f, y, z - 0.04f), size, Vector3.Zero, color, "Body");
@@ -426,36 +422,34 @@ public static class PartKit
             float dot = 0.045f * W / 0.75f;
             for (int i = 0; i < SpeckleSpots.Length; i++)
             {
-                Vector3 u = Vector3.Normalize(SpeckleSpots[i]);
-                AtMiddle($"Speckle {i + 1}", Sphere, new Vector3(W, H, L) * u * 0.97f, new(dot), Vector3.Zero, color, "Body");
+                Vector3 u = ShapeMesh.BodySurface(SpeckleSpots[i]);
+                AtMiddle($"Speckle {i + 1}", Sphere, new Vector3(W, H, L) * u * 0.95f, new(dot), Vector3.Zero, color, "Body");
             }
         }
 
-        // A pale bar across each wing (the Gildfinch's): a thin slice of egg a touch fatter than the wing, so it shows
-        // as a stripe wrapped round the wing's surface and never sticks out as a tab.
+        // A piece of a blade (a wing or tail) in another color: the same outline cut between two shares of its length,
+        // a touch fatter than the blade so it shows as a stripe wrapped round it and never sticks out as a tab.
+        // joint, turn and half-sizes are the whole blade's; the piece starts `from` of the way along it.
+        // grow: how much fatter than the blade it is across X and Z (a tail is thin across Z, so it needs a bigger share).
+        private BirbPart BladePiece(string name, string blade, string kind, Vector3 joint, Vector3 turn, Vector3 size, Vector2 grow, Color color, string parent)
+        {
+            ShapeMesh.Slice slice = ShapeMesh.SliceOf(blade, kind);
+            Vector3 start = joint + Along(turn) * (2f * size.Y * slice.From);
+            Vector3 pieceSize = new(size.X * grow.X, size.Y * (slice.To - slice.From), size.Z * grow.Y);
+            return new BirbPart(name, slice.Mesh, start, pieceSize, turn, color) { Parent = parent };
+        }
+
+        // A pale bar across each wing (the Gildfinch's).
         private void AddWingBars(Color color)
         {
-            Vector3 middle = wingJoint + Along(wingTurn) * (wingHalf * 1.2f);
-            BirbPart bar = AtMiddle("Left Wing Bar", Sphere, middle, new(1.05f * wingThick, 0.17f * wingHalf, 1.05f * wingHeight), wingTurn, color, "Left Wing", pair: true);
+            BirbPart bar = BladePiece("Left Wing Bar", wingMesh, "bar", wingJoint, wingTurn, new(wingThick, wingHalf, wingHeight), new(1.05f, 1.05f), color, "Left Wing");
             Shape.AddPair(bar, "Right Wing Bar", rightParent: "Right Wing");
         }
 
-        // Each wing's last third in another color.
+        // Each wing's last third (a pointed wing's last half) in another color.
         private void AddWingTips(Color color)
         {
-            Vector3 along = Along(wingTurn);
-            BirbPart tip;
-            if (plan.Wings == WingKind.Pointed)
-            {
-                // The point narrows evenly, so a slightly fatter cone over its last 55 percent fits it
-                tip = new BirbPart("Left Wing Tip", Cone, pointStart + along * (2f * pointHalf * 0.45f),
-                    new(0.58f * pointThick, 0.56f * pointHalf, 0.58f * pointHeight), wingTurn, color) { Parent = "Left Wing" };
-            }
-            else
-            {
-                tip = AtMiddle("Left Wing Tip", Sphere, wingJoint + along * (2f * wingHalf * 0.82f),
-                    new(0.82f * wingThick, 0.36f * wingHalf, 0.6f * wingHeight), wingTurn, color, "Left Wing", pair: true);
-            }
+            BirbPart tip = BladePiece("Left Wing Tip", wingMesh, "tip", wingJoint, wingTurn, new(wingThick, wingHalf, wingHeight), new(1.05f, 1.05f), color, "Left Wing");
             Shape.AddPair(tip, "Right Wing Tip", rightParent: "Right Wing");
         }
 
@@ -464,15 +458,9 @@ public static class PartKit
         {
             foreach ((string name, BirbPart tail, bool pair) in tails)
             {
-                Vector3 along = Along(tail.Rotation);
-                bool round = tail.Mesh == Sphere;
-                Vector3 middle = tail.Offset + along * (2f * tail.Scale.Y * (round ? 0.86f : 0.88f));
-                Vector3 size = round
-                    ? new(tail.Scale.X * 0.72f, tail.Scale.Y * 0.18f, tail.Scale.Z * 1.4f)
-                    : new(tail.Scale.X * 1.06f, tail.Scale.Y * 0.12f, tail.Scale.Z * 1.5f);
-                string bandName = pair ? "Left Tail Band" : "Tail Band";
-                BirbPart band = AtMiddle(bandName, tail.Mesh, middle, size, tail.Rotation, color, name, pair: pair);
+                BirbPart band = BladePiece(pair ? "Left Tail Band" : "Tail Band", tail.Mesh, "band", tail.Offset, tail.Rotation, tail.Scale, new(1.04f, 1.6f), color, name);
                 if (pair) Shape.AddPair(band, "Right Tail Band", rightParent: "Right Tail");
+                else Add(band);
             }
         }
 

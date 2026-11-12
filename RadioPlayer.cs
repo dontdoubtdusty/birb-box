@@ -263,14 +263,18 @@ public class RadioPlayer
     // observer: 0 in the room view, 1 standing in the garden, where it steps back to ObserverShare.
     public void Update(float dt, bool ducked, float observer)
     {
+        Phases.Begin();
         float warmTarget = On ? 1f : 0f;
         float warmRate = On ? WarmUpRate : CoolDownRate;
         Warmth = Math.Clamp(Warmth + MathF.Sign(warmTarget - Warmth) * warmRate * dt, 0f, 1f);
         float duckTarget = ducked ? DuckedShare : 1f - (1f - ObserverShare) * observer;
         duck += (duckTarget - duck) * MathF.Min(1f, DuckRate * dt);
 
+        Phases.Mark("warm and duck");
         Web.Update();
+        Phases.Mark("web results");
         if (Web.Version != webVersionShown) RebuildWebStations();
+        Phases.Mark("rebuild web stations");
 
         // A preview takes the dial's place, always clear
         RadioStation? nearest = NearestStation(out float clarity);
@@ -284,6 +288,7 @@ public class RadioPlayer
             StopDecoder();
             current = nearest;
         }
+        Phases.Mark("nearest station and decoder swap");
 
         if (On && current != null)
         {
@@ -301,14 +306,22 @@ public class RadioPlayer
         bool receiving = On && current != null &&
             (current.IsWeb ? decoder != null && decoder.HasSound && !decoder.Failed : !current.Dead);
         Signal = receiving ? clarity : 0f;
+        Phases.Mark("keep playing");
         FeedOutput();
+        Phases.Mark("feed output");
 
         // Squaring the knob's value makes the low end of the dial finer, which matches how loudness is heard
         float level = Volume * Volume * Warmth * duck;
         Raylib.SetAudioStreamVolume(output, level * Signal);
         Raylib.SetMusicVolume(staticHiss, level * (1f - Signal) * StaticLevel);
+        Phases.Mark("stream volumes");
         Raylib.UpdateMusicStream(staticHiss);
+        Phases.Mark("static hiss stream");
+        Phases.Finish();
     }
+
+    // Which step of the last Update was slowest (for the slow-frame log).
+    public readonly FramePhases Phases = new();
 
     // A folder station: start whatever is on air now, and move on when a song ends or won't play.
     private void KeepFolderPlaying(RadioStation station)

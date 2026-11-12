@@ -25,6 +25,8 @@ public class SimTuning
     public float PerchChance = 0.3f;               // chance a pause near a rock becomes a sit on top of it
     public float SitChance = 0.2f;                 // chance a standing pause (not a peck) becomes a long sit (BirdMover.SitMin-SitMax)
     public float HomeRadius = 7f;                  // a wandering bird roams this far from home before turning back
+    public float NoticeRange = 14f;                // hungry birds this close look up when your seed lands, then come for it (see Noticing)
+    public float SquabbleChance = 0.35f;           // chance a bird reaching fresh seed with another bird already at it squabbles (times both birds' Boldness)
 
     // FEATHERS
     public float FeatherDropChance = 0.22f;        // chance to drop a feather after a full meal (about 1 in 4.5; regulars and named birds 1.5x)
@@ -100,6 +102,8 @@ public class SimTuning
         PerchChance = Math.Clamp(PerchChance, 0f, 1f);
         SitChance = Math.Clamp(SitChance, 0f, 1f);
         HomeRadius = MathF.Max(1f, HomeRadius);
+        NoticeRange = MathF.Max(0f, NoticeRange);
+        SquabbleChance = Math.Clamp(SquabbleChance, 0f, 1f);
         FeatherDropChance = Math.Clamp(FeatherDropChance, 0f, 1f);
         FeatherLifetime = MathF.Max(1f, FeatherLifetime);
         DropsPerMinute = MathF.Max(0f, DropsPerMinute);

@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Raylib_cs;
 
-public class Bird : Entity
+public partial class Bird : Entity
 {
     // IDENTITY
     public string Name { get; private set; }
@@ -326,6 +326,7 @@ public class Bird : Entity
     {
         Age += dt;
         TickDownNeeds(dt);
+        TickReactions(dt);
 
         if (State != BirdState.Leaving)
         {
@@ -353,12 +354,15 @@ public class Bird : Entity
         }
 
         // Frozen under the hawk's shadow: it keeps dead still where it is, head up, then carries on with what it was doing
-        if (frozenTimer > 0f && State is not (BirdState.Arriving or BirdState.Leaving))
+        if (frozenTimer > 0f && !Mover.Flitting && State is not (BirdState.Arriving or BirdState.Leaving))
         {
             frozenTimer -= dt;
             Pose = BirdPose.LookAround;
             return;
         }
+
+        // Squaring up to another bird over fresh seed (Bird.Reactions.cs)
+        if (UpdateSquabble(dt)) return;
 
         switch (State)
         {
@@ -368,8 +372,9 @@ public class Bird : Entity
 
             case BirdState.Wandering:
                 if (Napping) UpdateNap();
-                // Not while up on a feeder or a rock (it gets down first, see BirdMover), asleep, or on its way to the water
-                if (!IsFlying && !Asleep && !Mover.OnWaterTrip)
+                if (UpdateNoticing(dt)) break;    // looking up at seed you just poured (Bird.Reactions.cs)
+                // Not while up on a feeder or a rock (it gets down first, see BirdMover), asleep, on its way to the water or mid-flit
+                if (!IsFlying && !Asleep && !Mover.OnWaterTrip && !Mover.Flitting)
                 {
                     needTimer -= dt;
                     if (needTimer <= 0f)
@@ -677,10 +682,16 @@ public class Bird : Entity
             return;
         }
 
+        // Still flying over to seed it noticed: it lands first
+        if (Mover.Flitting)
+        {
+            Mover.UpdateWalking(dt);
+            return;
+        }
+
         // Close enough to a feeder to flutter up onto it, or to a pile to start pecking (just outside a big heap)
         Feeder? feeder = TargetFood.Feeder;
-        float reach = feeder != null ? feeder.Info.PerchRadius + 0.5f : MathF.Max(0.6f, TargetFood.HeapRadius + 0.3f);
-        if (Mover.IsCloseTo(TargetFood.Position, reach))
+        if (Mover.IsCloseTo(TargetFood.Position, EatReach(TargetFood)))
         {
             perchSpot = feeder?.TakePerch(this);
             if (feeder != null && perchSpot == null)
@@ -690,6 +701,8 @@ public class Bird : Entity
             }
             State = BirdState.Eating;
             eatTimer = 0f;
+            markedThisMeal = false;
+            if (feeder == null) TryStartSquabble();    // a bird already at fresh seed may square up to it (Bird.Reactions.cs)
             return;
         }
 
@@ -714,9 +727,11 @@ public class Bird : Entity
         if (eatTimer >= BiteInterval * Nature.BiteTime)
         {
             eatTimer = 0f;
-            if (TargetFood.TakeBite(Species, FavoriteSeed))
+            if (TargetFood.TakeBite(Species, FavoriteSeed, out SeedType eaten, out bool poured))
             {
                 Hunger = MathF.Min(1f, Hunger + Food.NutritionPerBite * Nature.Nourish);
+                if (poured && !markedThisMeal) ShowMark(eaten == FavoriteSeed ? BirdMark.Heart : BirdMark.Seed);    // your seed: a mark over it
+                markedThisMeal = true;    // only a meal's first bite can show one
             }
 
             if (Hunger >= Nature.FullAt)
@@ -736,6 +751,9 @@ public class Bird : Entity
             }
         }
     }
+
+    // How close it gets before it starts eating: near enough a feeder to flutter up onto it, or just outside a pile's heap.
+    private static float EatReach(Food food) => food.Feeder != null ? food.Feeder.Info.PerchRadius + 0.5f : MathF.Max(0.6f, food.HeapRadius + 0.3f);
 
     // Stops going for its food, e.g. when the feeder it was eating from gets picked up.
     public void ForgetFood()

@@ -8,6 +8,7 @@ public class SeedLayer
     public SeedType Seed { get; }
     public float Amount { get; set; }
     public float Age { get; set; }               // seconds since it landed; it spoils by this
+    public bool Poured { get; set; }             // the player poured it from the bucket (birds notice it, a mark shows when one eats it); not saved
 
     // For drawing only (not saved): tells its grains apart from every other layer's (kept when it joins another pile),
     // and where and how hard it hit, for the landing bounce.

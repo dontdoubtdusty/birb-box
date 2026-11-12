@@ -13,8 +13,10 @@ public static class FeederModel
     // basePos: the middle of the feeder's foot, in the scene. fill: 0 empty to 1 full (the Tube shows its seed level;
     // the Tray's seed is drawn as grains by HologramRenderer). tint is multiplied onto every part;
     // lighten moves every part toward white (for a hovered item in the store).
+    // bands: the Tube's seed as stripes, bottom first, each a color and its share of the seed (adding up to 1);
+    // null or empty draws one seedColor column.
     public static void Draw(UnitShapes shapes, Vector3 basePos, float scale, float yawDegrees, FeederStyle style,
-                            float fill, Color seedColor, Color tint, float lighten = 0f)
+                            float fill, Color seedColor, Color tint, float lighten = 0f, IReadOnlyList<(Color Color, float Share)>? bands = null)
     {
         // Each part's offset is turned with the feeder, then scaled, then placed.
         void Box(Vector3 offset, Vector3 size, Color color) =>
@@ -51,7 +53,17 @@ public static class FeederModel
             Cylinder(new Vector3(0f, 0f, 0f), 0.025f, 0.53f, WoodDark);
             Cylinder(new Vector3(0f, 0.53f, 0f), 0.11f, 0.03f, Palette.Brass);
             Box(new Vector3(0f, 0.6f, 0f), new Vector3(0.6f, 0.016f, 0.016f), WoodLight);
-            if (fill > 0f) Cylinder(new Vector3(0f, 0.56f, 0f), 0.075f, 0.38f * fill, seedColor);
+            if (fill > 0f && bands != null && bands.Count > 0)
+            {
+                float y = 0.56f;
+                foreach ((Color color, float share) in bands)
+                {
+                    float h = 0.38f * fill * share;
+                    if (h > 0.001f) Cylinder(new Vector3(0f, y, 0f), 0.075f, h, color);
+                    y += h;
+                }
+            }
+            else if (fill > 0f) Cylinder(new Vector3(0f, 0.56f, 0f), 0.075f, 0.38f * fill, seedColor);
             Cylinder(new Vector3(0f, 0.56f, 0f), 0.085f, 0.38f, Glass);
             foreach (float side in new[] { -1f, 1f })
             {

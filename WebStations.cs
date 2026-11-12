@@ -82,6 +82,7 @@ public class WebStations
 
     private readonly ConcurrentQueue<Action> finished = new();    // results from the background, run on the main thread
     private static readonly HttpClient http = MakeClient();
+    public static HttpClient Http => http;    // also used by the TV's channels (TvChannels), same user agent
     private static readonly object serverGate = new();
     private static Task<List<string>>? serverList;
     private static volatile string? server;                        // the server that last answered, tried first
@@ -118,8 +119,17 @@ public class WebStations
     // Called every frame on the main thread: applies whatever the background has finished.
     public void Update()
     {
-        while (finished.TryDequeue(out Action? apply)) apply();
+        Phases.Begin();
+        while (finished.TryDequeue(out Action? apply))
+        {
+            apply();
+            Phases.Mark("an applied result (whole)");
+        }
+        Phases.Finish();
     }
+
+    // Which part of the last Update was slowest (for the slow-frame log).
+    public readonly FramePhases Phases = new();
 
     // Everything that goes on the dial: your stations first (in your order), then each tag's top stations,
     // skipping any station that's already on.
@@ -338,6 +348,7 @@ public class WebStations
     // A tag's search came back. Null (unreachable) keeps the cached stations it already had.
     private void ApplyTag(string tag, List<Info>? found, bool reportEmpty)
     {
+        Phases.Mark("start of a tag result");
         tagsSearching.Remove(tag);
         if (found == null)
         {
@@ -489,15 +500,29 @@ public class WebStations
         SaveDial();
     }
 
+    // The text is made here, on the main thread, and written in the background (see BackgroundWriter), because a slow
+    // disk here used to freeze the first seconds of the game when the radio's lookups came back.
     private void SaveDial()
     {
-        try { File.WriteAllText(DialPath, JsonSerializer.Serialize(dial, Indented)); }
+        try
+        {
+            string text = JsonSerializer.Serialize(dial, Indented);
+            Phases.Mark("dial: make the JSON");
+            BackgroundWriter.Write(DialPath, text);
+            Phases.Mark("dial: hand to the writer");
+        }
         catch (Exception) { }
     }
 
     private void SaveCache()
     {
-        try { File.WriteAllText(cachePath, JsonSerializer.Serialize(tagStations)); }
+        try
+        {
+            string text = JsonSerializer.Serialize(tagStations);
+            Phases.Mark("cache: make the JSON");
+            BackgroundWriter.Write(cachePath, text);
+            Phases.Mark("cache: hand to the writer");
+        }
         catch (Exception) { }
     }
 

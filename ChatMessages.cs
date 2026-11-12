@@ -7,6 +7,8 @@ using Raylib_cs;
 //  - "<name> has rejoined the chat" instead, for a regular coming back.
 //  - name tags: just the name, floating over a bird for as long as it's in view (which birds: NameLabels setting).
 //  - sleeping z's: little z's drifting up from every roosting bird, in a pale hologram tint, so sleepers read in the dark.
+//  - marks: a small sparkle (pale hologram tint) or a pink heart that pops up over a bird as it starts eating seed you poured
+//    (the heart when it's its favorite seed), rises a little and fades (Bird.Mark, Bird.Reactions.cs).
 //  - event labels ("A hawk's shadow passes over"): a Storyteller event happening in view, in plain text, where it centers.
 // Quiet birds (a passing flock, birds the hawk scattered) get no entered / left labels; flock birds get no name tags.
 // Labels fade out, and dim near the hologram's edge like everything else in the fog.
@@ -73,6 +75,22 @@ public class ChatMessages
     private const float SleepLighten = 0.55f;     // how far the hologram color is mixed toward white
     private const float SleepFadeTime = 0.8f;     // seconds for a bird's z's to fade in as it settles, and out as it wakes
     private const int ZTextureSize = 64 * TexScale;
+
+    // MARKS (a bird starting on your seed; sizes in box units, before the distance growth)
+    private const float MarkRise = 0.3f;          // how far it climbs over its life
+    private const float MarkSize = 0.1f;          // half its height once it has popped up
+    private const float MarkPop = 0.18f;          // seconds to pop up from 60% to full size
+    private const float MarkGap = 0.06f;          // it starts this far above the head (or above its name tag)
+    private const float MarkAlpha = 0.95f;
+    private const int MarkTextureSize = 64 * TexScale;
+    private RenderTexture2D sparkTexture;                            // drawn once in white with a dark outline, tinted when shown
+    // The heart is a solid (HeartMesh) lit by the hologram shader, turning as it rises, so it reads as part of the hologram
+    private static readonly Color HeartColor = new Color(255, 110, 145, 255);
+    private const float HeartSize = 0.26f;        // its width in box units, before the distance growth
+    private const float HeartSpin = 3.2f;         // radians a second it turns about its upright
+    private const float HeartPop = 0.25f;         // how far past full size it springs as it appears
+    private Model heartModel;
+    private bool heartLoaded;
 
     private RenderTexture2D zTexture;                                // one z, drawn once in white and tinted when shown
     private readonly Dictionary<int, float> sleepFade = new();      // by bird EntityID: 0 awake, 1 fully asleep
@@ -225,10 +243,14 @@ public class ChatMessages
 
     // ---------------- DRAW (no simulation changes) ----------------
 
+    // How many label and name-tag textures the last PrepareTextures drew (for the slow-frame log).
+    public int LabelsMade { get; private set; }
+
     // Draws any new labels into their textures and frees old ones.
     // Must be called outside any other BeginTextureMode, since Raylib can't nest them.
     public void PrepareTextures()
     {
+        LabelsMade = 0;
         foreach (Message msg in finished)
         {
             if (msg.Texture.Id != 0) Raylib.UnloadRenderTexture(msg.Texture);
@@ -242,10 +264,62 @@ public class ChatMessages
             Raylib.SetTextureFilter(msg.Texture.Texture, TextureFilter.Trilinear);
             if (msg.Bird != null) RenderLabel(msg.Texture, msg.Bird.Name, msg.Bird.Species.Color, msg.Leaving, msg.Bird.Visits > 1);
             else RenderEventLabel(msg.Texture, msg.Text ?? "");
+            LabelsMade++;
         }
 
         PrepareNameTags();
         if (zTexture.Id == 0) RenderZ();
+        if (sparkTexture.Id == 0) sparkTexture = RenderMark(SparkOutline());
+    }
+
+    // Builds the 3D heart with the hologram shader (HologramRenderer.Load), so it is lit and fogged like the birds.
+    public void LoadModels(Shader holo)
+    {
+        heartModel = HeartMesh.Build(holo);
+        heartLoaded = true;
+    }
+
+    // A mark's shape (points around its edge, as shares of the texture's size) filled in white over a dark outline.
+    // The outline is the same shape drawn a little bigger behind it.
+    private static RenderTexture2D RenderMark(Vector2[] shape)
+    {
+        RenderTexture2D texture = Raylib.LoadRenderTexture(MarkTextureSize, MarkTextureSize);
+        Raylib.SetTextureFilter(texture.Texture, TextureFilter.Trilinear);
+        float s = MarkTextureSize;
+        float outline = 1f + OutlineWidth * 2f / (s * 0.4f);
+        Raylib.BeginTextureMode(texture);
+            Raylib.ClearBackground(Color.Blank);
+            FillFan(shape, s, outline, OutlineColor);
+            FillFan(shape, s, 1f, Color.White);
+        Raylib.EndTextureMode();
+        BuildMipmaps(texture);
+        return texture;
+    }
+
+    // Fills a shape that can be seen whole from the texture's middle as a fan of triangles, scaled about the middle.
+    // Each triangle is drawn both ways round so its winding never culls it.
+    private static void FillFan(Vector2[] shape, float size, float scale, Color color)
+    {
+        Vector2 middle = new Vector2(0.5f, 0.5f);
+        Vector2 Point(int i) => (middle + (shape[i % shape.Length] - middle) * scale) * size;
+        for (int i = 0; i < shape.Length; i++)
+        {
+            Raylib.DrawTriangle(middle * size, Point(i), Point(i + 1), color);
+            Raylib.DrawTriangle(middle * size, Point(i + 1), Point(i), color);
+        }
+    }
+
+    // A four-pointed sparkle: long points up, down and to the sides, pinched in between.
+    private static Vector2[] SparkOutline()
+    {
+        Vector2[] points = new Vector2[8];
+        for (int i = 0; i < 8; i++)
+        {
+            float angle = i * MathF.PI / 4f;
+            float reach = i % 2 == 0 ? 0.38f : 0.1f;
+            points[i] = new Vector2(0.5f + MathF.Sin(angle) * reach, 0.5f - MathF.Cos(angle) * reach);
+        }
+        return points;
     }
 
     // Fills in the smaller copies of a finished label texture, so it stays clean when drawn small (needs the Trilinear filter).
@@ -304,6 +378,7 @@ public class ChatMessages
             }
             tag.Name = bird.Name;
             RenderName(tag.Texture, bird.Name, bird.Species.Color);
+            LabelsMade++;
         }
     }
 
@@ -406,9 +481,11 @@ public class ChatMessages
         float halfWidth = LabelWidth / 2f;
         float halfHeight = halfWidth * TextureHeight / TextureWidth;
 
+        DrawHearts(camera, view);    // solid, so they draw before depth writes go off
         Rlgl.DrawRenderBatchActive();
         Rlgl.DisableDepthMask();
         DrawSleepers(camera, view, right, up, holoColor);
+        DrawMarks(camera, view, right, up, holoColor);
         DrawNameTags(camera, view, right, up);
         foreach (Message msg in messages)
         {
@@ -490,6 +567,71 @@ public class ChatMessages
         }
     }
 
+    // Where a bird's mark floats, in box units: just above its head (above its name tag, if one is showing),
+    // rising quickly at first and then easing. half: the mark's half height. Also how much it grows with distance
+    // and how far through its life it is (0 to 1).
+    private (Vector3 Local, float Grow, float Life) MarkSpot(Bird bird, Camera3D camera, ViewWindow view, float half)
+    {
+        float life = Math.Clamp(bird.MarkAge / Bird.MarkLife, 0f, 1f);
+        float tagHeight = NameLabelWidth * TextureHeight / NameTextureWidth;
+        Vector3 head = new Vector3(bird.Position.X, bird.Position.Y + bird.Bounds.Max.Y * bird.Size, bird.Position.Z);
+        Vector3 headLocal = view.ToLocal(head);
+        float grow = DistanceScale(camera, view.BoxToScene(headLocal));
+        float above = labeledBirds.Contains(bird) ? NameLift + tagHeight * grow : 0f;
+        float rise = (1f - (1f - life) * (1f - life)) * MarkRise;
+        return (headLocal + new Vector3(0, above + (MarkGap + rise + half) * grow, 0), grow, life);
+    }
+
+    // Fades a mark in quickly and out over the last part of its life, and in the fog.
+    private static float MarkFade(float life, ViewWindow view, Vector3 local) =>
+        MarkAlpha * MathEx.Smooth(0f, 0.06f, life) * (1f - MathEx.Smooth(0.6f, 1f, life)) * view.FogFade(local);
+
+    // The sparkle marks: flat, always facing the camera, popping up from 60% size.
+    private void DrawMarks(Camera3D camera, ViewWindow view, Vector3 right, Vector3 up, Vector3 holoColor)
+    {
+        if (sparkTexture.Id == 0) return;
+        Color sparkTint = Palette.Mix(Palette.ToColor(holoColor), Color.White, SleepLighten);
+
+        foreach (Bird bird in World.Instance.GetAllEntities<Bird>())
+        {
+            if (bird.Mark != BirdMark.Seed) continue;
+
+            float pop = 0.6f + 0.4f * MathEx.Smooth(0f, MarkPop, bird.MarkAge);
+            (Vector3 local, float grow, float life) = MarkSpot(bird, camera, view, MarkSize * pop);
+            float alpha = MarkFade(life, view, local);
+            if (alpha <= 0.01f) continue;
+
+            float half = MarkSize * pop * grow;
+            DrawFacingQuad(sparkTexture.Texture, view.BoxToScene(local), right * half, up * half, alpha, sparkTint);
+        }
+    }
+
+    // The heart marks: a solid heart that springs up to size, a touch past it and back, turning steadily about its
+    // upright as it rises, starting face-on to the camera.
+    private void DrawHearts(Camera3D camera, ViewWindow view)
+    {
+        if (!heartLoaded) return;
+
+        foreach (Bird bird in World.Instance.GetAllEntities<Bird>())
+        {
+            if (bird.Mark != BirdMark.Heart) continue;
+
+            float t = bird.MarkAge;
+            float pop = 1f - MathF.Exp(-t * 9f) * MathF.Cos(t * 14f) + HeartPop * MathF.Exp(-t * 6f) * MathF.Sin(t * 14f);
+            float size = HeartSize * MathF.Max(0f, pop);
+            (Vector3 local, float grow, float life) = MarkSpot(bird, camera, view, size * 0.45f);
+            float alpha = MarkFade(life, view, local);
+            if (alpha <= 0.01f || size <= 0.001f) continue;
+
+            Vector3 at = view.BoxToScene(local);
+            Vector3 toEye = camera.Position - at;
+            float facing = MathF.Atan2(toEye.X, toEye.Z);
+            heartModel.Transform = Raymath.MatrixRotateY(facing + t * HeartSpin);
+            Raylib.DrawModel(heartModel, at, size * grow, new Color(HeartColor.R, HeartColor.G, HeartColor.B, (byte)(alpha * 255)));
+            DrawStats.CountModel();
+        }
+    }
+
     // How much bigger a label is drawn at this distance from the camera: 1 up close, growing as the
     // camera pulls back so labels shrink on screen more slowly than the birds do.
     private static float DistanceScale(Camera3D camera, Vector3 center)
@@ -531,6 +673,10 @@ public class ChatMessages
         nameTags.Clear();
         if (zTexture.Id != 0) Raylib.UnloadRenderTexture(zTexture);
         zTexture = default;
+        if (sparkTexture.Id != 0) Raylib.UnloadRenderTexture(sparkTexture);
+        sparkTexture = default;
+        if (heartLoaded) Raylib.UnloadModel(heartModel);
+        heartLoaded = false;
         sleepFade.Clear();
     }
 }

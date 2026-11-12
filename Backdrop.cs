@@ -4,7 +4,7 @@ using Raylib_cs;
 // The room the Birb Cube sits in: a cabin on a space station during the night cycle.
 // A dark dining table with a woven runner, a chair at each end, and a panelled back wall
 // with a wide window, two warm lamps and the Royal Guild of Fowlers' crest.
-// The things sitting on the table (mug, books, candle holder...) are in TableProps; the radio is in Radio.
+// The things sitting on the table (mug, books, candle holder...) are in TableProps; the radio or TV beside the pedestal is in Radio and Tv (see ITableSet).
 //
 // It's drawn straight to the screen first; the hologram scene is laid over it afterward,
 // so nothing in here can appear in front of the pedestals. It never turns with the hologram.
@@ -53,8 +53,9 @@ public class Backdrop
     // Everything in the room is lit by room.fs: a dim fixed light from above plus the two warm wall lamps.
     private Shader roomShader;
     public Shader RoomShader => roomShader;
-    private int locViewPos, locShine, locDissolve;
+    private int locViewPos, locMaterial, locDissolve;
     private int locHoloLight, locHoloLightColor, locLensLight, locLensLightColor, locWellRadius;
+    private int locScreenLight, locScreenFacing, locScreenLightColor;
     public UnitShapes Shapes { get; } = new UnitShapes();
     public TableProps Props { get; } = new TableProps();
     private Texture2D starfield, planet;
@@ -68,14 +69,20 @@ public class Backdrop
         SetRoomUniform("lampB", LampRight);
         SetRoomUniform("roomCenter", TableCenter);
         locViewPos = Raylib.GetShaderLocation(roomShader, "viewPos");
-        locShine = Raylib.GetShaderLocation(roomShader, "shine");
+        locMaterial = Raylib.GetShaderLocation(roomShader, "material");
         locDissolve = Raylib.GetShaderLocation(roomShader, "dissolve");
         locHoloLight = Raylib.GetShaderLocation(roomShader, "holoLight");
         locHoloLightColor = Raylib.GetShaderLocation(roomShader, "holoLightColor");
         locLensLight = Raylib.GetShaderLocation(roomShader, "lensLight");
         locLensLightColor = Raylib.GetShaderLocation(roomShader, "lensLightColor");
         locWellRadius = Raylib.GetShaderLocation(roomShader, "wellRadius");
-        SetShine(0f);
+        locScreenLight = Raylib.GetShaderLocation(roomShader, "screenLight");
+        locScreenFacing = Raylib.GetShaderLocation(roomShader, "screenFacing");
+        locScreenLightColor = Raylib.GetShaderLocation(roomShader, "screenLightColor");
+        SetScreenLight(Vector3.Zero, Vector3.UnitZ, Vector3.Zero);
+        Raylib.SetShaderValue(roomShader, Raylib.GetShaderLocation(roomShader, "tableY"), TableY, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(roomShader, Raylib.GetShaderLocation(roomShader, "floorY"), FloorY, ShaderUniformDataType.Float);
+        SetMaterial(RoomMaterial.Paint);
         SetDissolve(0f);
 
         Shapes.Load(roomShader);
@@ -98,11 +105,11 @@ public class Backdrop
         Raylib.SetShaderValue(roomShader, Raylib.GetShaderLocation(roomShader, name), value, ShaderUniformDataType.Vec3);
     }
 
-    // How polished the next things drawn with the room shader are: 0 is matte, the default for the room.
-    // Whoever turns it up turns it back to 0 when done.
-    public void SetShine(float shine)
+    // What the next things drawn with the room shader are made of. Paint is the default for the room;
+    // whoever sets another material sets Paint back when done.
+    public void SetMaterial(RoomMaterial material)
     {
-        Raylib.SetShaderValue(roomShader, locShine, shine, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(roomShader, locMaterial, (int)material, ShaderUniformDataType.Int);
     }
 
     // How much of the next things drawn are dithered away: 0 solid (the default), 1 gone. Used to fade the hands.
@@ -114,6 +121,15 @@ public class Backdrop
 
     // The Birb Cube's own light on the room: where it comes from and how bright (color times power; black when off).
     // Set once a frame, before the room and the pedestal are drawn (see room.fs).
+    // A TV screen's light on the room: where it comes from, which way the screen faces (no light behind it),
+    // and how bright (black for none). Set once a frame by the set on the table, before the room is drawn.
+    public void SetScreenLight(Vector3 light, Vector3 facing, Vector3 color)
+    {
+        Raylib.SetShaderValue(roomShader, locScreenLight, light, ShaderUniformDataType.Vec3);
+        Raylib.SetShaderValue(roomShader, locScreenFacing, facing, ShaderUniformDataType.Vec3);
+        Raylib.SetShaderValue(roomShader, locScreenLightColor, color, ShaderUniformDataType.Vec3);
+    }
+
     public void SetProjectorLights(Vector3 holoLight, Vector3 holoColor, Vector3 lensLight, Vector3 lensColor, float wellRadius)
     {
         Raylib.SetShaderValue(roomShader, locHoloLight, holoLight, ShaderUniformDataType.Vec3);
@@ -123,7 +139,7 @@ public class Backdrop
         Raylib.SetShaderValue(roomShader, locWellRadius, wellRadius, ShaderUniformDataType.Float);
     }
 
-    public void Draw(Camera3D camera, float pedestalRadius, Radio radio)
+    public void Draw(Camera3D camera, float pedestalRadius, ITableSet tableSet)
     {
         Raylib.ClearBackground(new Color(8, 10, 16, 255));    // also clears depth, so the room sorts itself correctly
         Raylib.SetShaderValue(roomShader, locViewPos, camera.Position, ShaderUniformDataType.Vec3);
@@ -135,22 +151,22 @@ public class Backdrop
             DrawTable();
             DrawRunner();
             DrawChairs();
-            Props.Draw(Shapes);
-            radio.Draw(Shapes);
+            Props.Draw(this);
+            tableSet.Draw(this);
 
-            // Soft shadows on the table under the pedestal and the radio
+            // Soft shadows on the table under the pedestal and the radio or TV
             Rlgl.DrawRenderBatchActive();
             Rlgl.DisableDepthMask();
             Rlgl.DisableBackfaceCulling();
             Color shadow = new Color(0, 0, 0, 255);
             DrawSoftDisc(new Vector3(0, TableY + 0.02f, 0), pedestalRadius * 1.1f, pedestalRadius * 1.6f, shadow, 0.55f);
-            DrawSoftDisc(Radio.Spot + new Vector3(0, 0.02f, 0), 1.5f, 2.6f, shadow, 0.4f);
+            DrawSoftDisc(tableSet.ShadowCenter, tableSet.ShadowRadius, tableSet.ShadowRadius * 1.73f, shadow, 0.4f);
 
-            // Warm glow on the wall around each lamp, and around the radio's dial
+            // Warm glow on the wall around each lamp, and around the radio's dial or the TV's glass
             Raylib.BeginBlendMode(BlendMode.Additive);
                 DrawWallGlow(LampLeft, 5f, LampGlow);
                 DrawWallGlow(LampRight, 5f, LampGlow);
-                radio.DrawGlow();
+                tableSet.DrawGlow();
             Raylib.EndBlendMode();
             Rlgl.DrawRenderBatchActive();
             Rlgl.EnableBackfaceCulling();
@@ -208,21 +224,25 @@ public class Backdrop
         }
     }
 
-    // The Royal Guild of Fowlers' crest: a blue shield with a gold rim and a gold bird.
+    // The Royal Guild of Fowlers' crest: a blue enamel shield with a gilt rim and a gilt bird.
     // The shield's point is a square turned 45 degrees and half hidden behind the shield.
     private void DrawCrest()
     {
         Vector3 c = new Vector3(21f, 3f, BackWallZ + 0.1f);
-        Shapes.Box(c, new Vector3(3.4f, 3.2f, 0.1f), RunnerGold);
-        Shapes.Box(c + new Vector3(0, -1.6f, 0), new Vector3(2.4f, 2.4f, 0.1f), RunnerGold, Vector3.UnitZ, 45f);
-        Shapes.Box(c + new Vector3(0, 0, 0.06f), new Vector3(3f, 2.8f, 0.1f), CrestBlue);
-        Shapes.Box(c + new Vector3(0, -1.5f, 0.06f), new Vector3(2.1f, 2.1f, 0.1f), CrestBlue, Vector3.UnitZ, 45f);
+        SetMaterial(RoomMaterial.Brass);
+            Shapes.Box(c, new Vector3(3.4f, 3.2f, 0.1f), RunnerGold);
+            Shapes.Box(c + new Vector3(0, -1.6f, 0), new Vector3(2.4f, 2.4f, 0.1f), RunnerGold, Vector3.UnitZ, 45f);
+        SetMaterial(RoomMaterial.Glaze);
+            Shapes.Box(c + new Vector3(0, 0, 0.06f), new Vector3(3f, 2.8f, 0.1f), CrestBlue);
+            Shapes.Box(c + new Vector3(0, -1.5f, 0.06f), new Vector3(2.1f, 2.1f, 0.1f), CrestBlue, Vector3.UnitZ, 45f);
+        SetMaterial(RoomMaterial.Brass);
 
         Vector3 bird = c + new Vector3(0, -0.3f, 0.15f);
         Shapes.Ball(bird, new Vector3(0.75f, 0.5f, 0.08f), RunnerGold);                                // body
         Shapes.Ball(bird + new Vector3(0.65f, 0.45f, 0), new Vector3(0.3f, 0.3f, 0.08f), RunnerGold);   // head
         Shapes.Box(bird + new Vector3(1.0f, 0.45f, 0), new Vector3(0.25f, 0.12f, 0.08f), RunnerGold);   // beak
         Shapes.Box(bird + new Vector3(-0.85f, 0.2f, 0), new Vector3(0.6f, 0.2f, 0.08f), RunnerGold, Vector3.UnitZ, 30f);  // tail
+        SetMaterial(RoomMaterial.Paint);
     }
 
     // ---------------- TABLE AND CHAIRS ----------------
@@ -251,6 +271,7 @@ public class Backdrop
         const float Width = 7f, Hang = 3f;
         float back = TableCenter.Z - TableDepth / 2f, front = TableCenter.Z + TableDepth / 2f;
         float y = TableY + 0.02f;
+        SetMaterial(RoomMaterial.Cloth);
 
         Shapes.Box(new Vector3(0, y, (back + front) / 2f), new Vector3(Width, 0.04f, front - back), Runner);
         Shapes.Box(new Vector3(0, TableY - Hang / 2f, front + 0.04f), new Vector3(Width, Hang, 0.06f), Runner);
@@ -271,6 +292,7 @@ public class Backdrop
         {
             Shapes.Box(new Vector3(x, TableY - Hang - 0.2f, front + 0.04f), new Vector3(0.06f, 0.4f, 0.06f), RunnerGold);
         }
+        SetMaterial(RoomMaterial.Paint);
     }
 
     // One chair at each end of the table, facing in.
@@ -429,4 +451,19 @@ public class Backdrop
         Rlgl.Color4ub(c.R, c.G, c.B, c.A);
         Rlgl.Vertex3f(p.X, p.Y, p.Z);
     }
+}
+
+// What a part drawn with the room shader is made of (Backdrop.SetMaterial). The numbers match the material
+// constants at the top of room.fs; change both together.
+public enum RoomMaterial
+{
+    Paint = 0,       // matte painted metal, plaster, paper: the default
+    Walnut = 1,      // oiled walnut with grain
+    Brass = 2,       // satin, lathe-turned, slightly tarnished brass (all brass in the room)
+    Bakelite = 3,    // glossy phenolic plastic: switch housings, caps, the tablet
+    Cloth = 4,       // woven cloth and felt: the runner, the radio's speaker cloth, book covers, the cord
+    Glaze = 5,       // glazed pottery, enamel and liquids: the mug, the coffee, the crest's field
+    Wax = 6,         // candle wax
+    Skin = 7,        // the hands
+    Pearl = 8,       // mother-of-pearl and abalone: the inlay on the puck
 }

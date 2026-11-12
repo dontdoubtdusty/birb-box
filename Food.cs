@@ -62,6 +62,7 @@ public class Food : Entity
     public float Total { get; private set; }
     public bool IsFullyEaten => Total <= 0.01f;
     public bool IsGone => removed;
+    public bool IsPoured => Layers.Any(layer => layer.Poured);    // holds seed the player poured
 
     // How wide the heap is, in world units (birds stand just outside it to peck)
     public float HeapRadius { get; private set; }
@@ -71,14 +72,15 @@ public class Food : Entity
 
     // impactSpeed: how fast the seed was falling when it landed (for the landing bounce in WorldDrawer).
     // age: how long ago it landed (SettledAge for seed loaded from a save).
-    public Food(Vector3 position, Dictionary<SeedType, float> contents, Feeder? feeder = null, float impactSpeed = 0f, float age = 0f)
+    // poured: the player poured it from the bucket (see SeedLayer.Poured).
+    public Food(Vector3 position, Dictionary<SeedType, float> contents, Feeder? feeder = null, float impactSpeed = 0f, float age = 0f, bool poured = false)
     {
         float ground = Terrain.SurfaceAt(position);    // over the pool, seed lands on the water's top and sinks (see Land)
         Position = feeder == null && position.Y <= ground ? new Vector3(position.X, ground, position.Z) : position;    // dirt seed rests on the ground
         Feeder = feeder;
         IsLanded = feeder != null || position.Y <= ground;
         needsLanding = feeder == null && IsLanded;
-        foreach ((SeedType seed, float amount) in contents) AddLayer(new SeedLayer(seed, amount, age) { ImpactSpeed = impactSpeed });
+        foreach ((SeedType seed, float amount) in contents) AddLayer(new SeedLayer(seed, amount, age) { ImpactSpeed = impactSpeed, Poured = poured });
         RecountContents();
     }
 
@@ -121,6 +123,7 @@ public class Food : Entity
             if (rock != null && y <= rock.HeightAt(Position))
             {
                 Position = new Vector3(Position.X, rock.HeightAt(Position), Position.Z);
+                SeedSounds.Landed(Position, SeedSounds.Surface.Rock, Total);
                 rollingOff = rock;
                 rollSpeed = RollStartSpeed;
                 fallSpeed = 0f;
@@ -131,7 +134,11 @@ public class Food : Entity
             {
                 IsLanded = true;
                 if (caught) DropInto(LandOn!);
-                else if (!TryStartSlide()) Land(fallSpeed);
+                else
+                {
+                    if (Pool.Current is not Pool pool || pool.DistanceAt(Position) >= 0f) SeedSounds.Landed(Position, SeedSounds.Surface.Dirt, Total);    // water plips instead (Land)
+                    if (!TryStartSlide()) Land(fallSpeed);
+                }
                 if (removed) return;
             }
         }
@@ -199,10 +206,12 @@ public class Food : Entity
             return;
         }
 
+        bool poured = IsPoured;
         Food? heap = PileToJoin();
         if (heap == null)
         {
             foreach (SeedLayer layer in Layers) layer.ImpactSpeed = speed;
+            if (poured) Noticing.SeedLanded(this);
             return;
         }
 
@@ -218,6 +227,7 @@ public class Food : Entity
         RecountContents();
         removed = true;
         World.Instance.RemoveEntity(this);
+        if (poured) Noticing.SeedLanded(heap);
     }
 
     // The seed goes under: a ripple and a plip, and the pile is gone.
@@ -334,17 +344,31 @@ public class Food : Entity
         Land(0f);
     }
 
-    // Hands this seed to the feeder. Whatever doesn't fit carries on falling to the dirt beside it.
+    // Hands this seed to the feeder, with a patter in its voice (higher the fuller it is). Whatever doesn't fit
+    // overflows: it tips off the rim in two small spills on random sides and falls to the dirt, with a spill sound.
     private void DropInto(Feeder feeder)
     {
-        Dictionary<SeedType, float> spilled = feeder.Catch(Contents, fallSpeed);
+        float before = Total;
+        bool poured = IsPoured;
+        Dictionary<SeedType, float> spilled = feeder.Catch(Contents, fallSpeed, poured);
+        float caughtAmount = before - spilled.Values.Sum();
+        SeedSounds.Surface surface = feeder.Style == FeederStyle.Tube ? SeedSounds.Surface.Tube : SeedSounds.Surface.Tray;
+        if (caughtAmount > 0.01f) SeedSounds.Landed(Position, surface, caughtAmount, feeder.Held / feeder.Info.Capacity);
         if (spilled.Count > 0)
         {
-            Vector3 beside = feeder.Position + new Vector3(feeder.Info.FootRadius + 0.1f, feeder.Info.CatchHeight, 0f);
-            World.Instance.AddEntity(new Food(beside, spilled));
+            float angle = Rng.Range(0f, MathF.PI * 2f);
+            for (int side = 0; side < 2; side++)
+            {
+                float a = angle + side * Rng.Range(1.6f, 3.2f);
+                float reach = feeder.Info.FootRadius + 0.1f;
+                Vector3 over = feeder.Position + new Vector3(MathF.Cos(a) * reach, feeder.Info.CatchHeight, MathF.Sin(a) * reach);
+                World.Instance.AddEntity(new Food(over, spilled.ToDictionary(pair => pair.Key, pair => pair.Value * 0.5f), poured: poured));
+            }
+            SeedSounds.Spill(feeder.Position);
         }
         removed = true;
         World.Instance.RemoveEntity(this);
+        if (poured && caughtAmount > 0.01f && feeder.Seed != null) Noticing.SeedLanded(feeder.Seed);
     }
 
     // ---------------- SAVING (see SaveGame.cs) ----------------
@@ -382,9 +406,9 @@ public class Food : Entity
     }
 
     // Seed added on top of a feeder's pile.
-    public void AddSeed(Dictionary<SeedType, float> more, float impactSpeed = 0f)
+    public void AddSeed(Dictionary<SeedType, float> more, float impactSpeed = 0f, bool poured = false)
     {
-        foreach ((SeedType seed, float amount) in more) AddLayer(new SeedLayer(seed, amount, 0f) { ImpactSpeed = impactSpeed });
+        foreach ((SeedType seed, float amount) in more) AddLayer(new SeedLayer(seed, amount, 0f) { ImpactSpeed = impactSpeed, Poured = poured });
         RecountContents();
     }
 
@@ -404,6 +428,7 @@ public class Food : Entity
             float amount = lower.Amount + upper.Amount;
             lower.Age = (lower.Age * lower.Amount + upper.Age * upper.Amount) / amount;
             lower.Amount = amount;
+            lower.Poured |= upper.Poured;
             Layers.RemoveAt(i + 1);
             i--;
         }
@@ -509,12 +534,15 @@ public class Food : Entity
 
     // Eats one bite of seed here: the bird's own favorite seed (see Bird.FavoriteSeed) if the pile has some,
     // otherwise the seed here its kind likes most. The bite comes off the topmost fresh layers of that seed.
-    // Returns false if there was nothing it wanted.
-    public bool TakeBite(Species bird, SeedType? ownFavorite = null)
+    // Returns false if there was nothing it wanted. eaten: the seed it ate; poured: some of the bite was seed the player poured.
+    public bool TakeBite(Species bird, SeedType? ownFavorite, out SeedType eaten, out bool poured)
     {
+        eaten = SeedType.Wild;
+        poured = false;
         SeedType? seed = FavoriteFor(bird);
         if (seed == null) return false;
         if (ownFavorite is SeedType own && HasFresh(own) && bird.Eats(own)) seed = own;
+        eaten = seed.Value;
 
         float bite = BiteSize;
         for (int i = Layers.Count - 1; i >= 0 && bite > 0.0001f; i--)
@@ -525,9 +553,11 @@ public class Food : Entity
             float taken = MathF.Min(layer.Amount, bite);
             layer.Amount -= taken;
             bite -= taken;
+            if (layer.Poured) poured = true;
             if (layer.Amount <= 0.01f) Layers.RemoveAt(i);
         }
         RecountContents();
+        Feeder?.Nudge();    // the tube's seed dips a little and settles
         return true;
     }
 

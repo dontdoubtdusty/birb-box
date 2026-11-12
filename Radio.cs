@@ -12,7 +12,7 @@ using Raylib_cs;
 // It's part of the room (drawn in Backdrop's pass, lit by room.fs), so it never picks up the hologram's glow.
 // Positions inside the radio are "local": X across the front, Y up from the tabletop, Z out toward the viewer.
 // Scale: 1 unit is about 7.5 cm, so the radio is about 25 cm wide and 26 cm tall.
-public class Radio
+public class Radio : ITableSet
 {
     public RadioPlayer Player { get; } = new RadioPlayer();
     public StationFinder Finder { get; }
@@ -57,7 +57,7 @@ public class Radio
     private static readonly Color Walnut = new Color(96, 58, 36, 255);
     private static readonly Color WalnutDark = new Color(58, 36, 24, 255);
     private static readonly Color Cloth = new Color(70, 56, 46, 255);
-    private static readonly Color Brass = new Color(190, 150, 80, 255);
+    private static readonly Color Brass = Palette.MetalBrass;
     private static readonly Color BrassDark = new Color(120, 90, 50, 255);
     private static readonly Color DialOff = new Color(38, 32, 26, 255);
     private static readonly Color DialLit = new Color(255, 196, 120, 255);
@@ -81,6 +81,22 @@ public class Radio
 
     // True while the mouse is over the radio or holding one of its controls, so it doesn't reach the hologram.
     public bool UsingMouse => hovered != Part.None || held != Part.None;
+    public float Heard => Player.On ? Player.Volume * Player.Volume * Player.Warmth : 0f;
+    public Vector3 ShadowCenter => Spot + new Vector3(0, 0.02f, 0);
+    public float ShadowRadius => 1.5f;
+
+    // Put away for the TV: off, station finder closed, hands off.
+    public void SwitchOff()
+    {
+        Player.SetOn(false);
+        Finder.Close();
+        held = Part.None;
+        hovered = Part.None;
+    }
+
+    // The radio paints nothing ahead of time, and its dial's glow doesn't light the room.
+    public void PrepareDraw() { }
+    public void LightRoom(Backdrop backdrop) => backdrop.SetScreenLight(Vector3.Zero, Vector3.UnitZ, Vector3.Zero);
 
     public void Load() => Player.Load();
     public void Unload() => Player.Unload();
@@ -263,16 +279,24 @@ public class Radio
 
     // ---------------- DRAW (no changes) ----------------
 
-    // The solid parts, lit by the room. Called from Backdrop.Draw with the room's shapes.
-    public void Draw(UnitShapes shapes)
+    // The solid parts, lit by the room. Called from Backdrop.Draw. Walnut and cloth first, then all the brass;
+    // leaves Paint set when done.
+    public void Draw(Backdrop backdrop)
     {
-        DrawCabinet(shapes);
-        DrawGrille(shapes);
-        DrawDial(shapes);
-        DrawKnob(shapes, -KnobX, VolumeAngle(), hovered == Part.Volume || held == Part.Volume);
-        DrawKnob(shapes, KnobX, KnobAngle(Part.Tuning), hovered == Part.Tuning || held == Part.Tuning);
-        DrawButton(shapes, -ButtonX, powerPush, hovered == Part.Power, isPower: true);
-        DrawButton(shapes, ButtonX, nextPush, hovered == Part.Next, isPower: false);
+        UnitShapes shapes = backdrop.Shapes;
+        backdrop.SetMaterial(RoomMaterial.Walnut);
+            DrawCabinet(shapes);
+        backdrop.SetMaterial(RoomMaterial.Cloth);
+            shapes.CylinderAlong(ToScene(0f, BoxTop, Front - 0.01f), Forward, ClothRadius, 0.02f, Cloth);
+        backdrop.SetMaterial(RoomMaterial.Brass);
+            DrawBrassTrim(shapes);
+            DrawGrilleBars(shapes);
+            DrawDial(shapes);
+            DrawKnob(shapes, -KnobX, VolumeAngle(), hovered == Part.Volume || held == Part.Volume);
+            DrawKnob(shapes, KnobX, KnobAngle(Part.Tuning), hovered == Part.Tuning || held == Part.Tuning);
+            DrawButton(shapes, -ButtonX, powerPush, hovered == Part.Power, isPower: true);
+            DrawButton(shapes, ButtonX, nextPush, hovered == Part.Next, isPower: false);
+        backdrop.SetMaterial(RoomMaterial.Paint);
     }
 
     // The soft light around the tuning window while it's on. Called from Backdrop's see-through, additive pass.
@@ -284,22 +308,25 @@ public class Radio
         FaceQuad(0f, DialY, DialFront + 0.01f, DialHalfWidth + 0.1f, DialHalfHeight + 0.08f, glow);
     }
 
-    // Walnut base, square body with an arched top, the lower front panel, and a brass finial.
+    // Walnut base, square body with an arched top, and the lower front panel.
     private void DrawCabinet(UnitShapes shapes)
     {
         Box(shapes, new Vector3(0f, PlinthHeight / 2f, 0f), new Vector3(Width + 0.2f, PlinthHeight, Depth + 0.2f), WalnutDark);
         Box(shapes, new Vector3(0f, (PlinthHeight + BoxTop) / 2f, 0f), new Vector3(Width, BoxTop - PlinthHeight, Depth), Walnut);
         shapes.CylinderAlong(ToScene(0f, BoxTop, -Depth / 2f), Forward, ArchRadius, Depth, Walnut);
-
         Box(shapes, new Vector3(0f, (PlinthHeight + PlateTop) / 2f, Front + 0.04f), new Vector3(Width, PlateTop - PlinthHeight, 0.08f), WalnutDark);
+    }
+
+    // The brass strip along the top of the front panel, and the finial on top.
+    private void DrawBrassTrim(UnitShapes shapes)
+    {
         Box(shapes, new Vector3(0f, PlateTop + 0.01f, Front + 0.05f), new Vector3(Width, 0.05f, 0.1f), Brass);
         shapes.Ball(ToScene(0f, TopY - 0.14f, 0f), new Vector3(0.14f, 0.14f, 0.14f), Brass);
     }
 
-    // The speaker: cloth filling the arch, behind upright brass bars that follow its curve, like a chapel window.
-    private void DrawGrille(UnitShapes shapes)
+    // The speaker's upright brass bars, in front of the cloth filling the arch, following its curve like a chapel window.
+    private void DrawGrilleBars(UnitShapes shapes)
     {
-        shapes.CylinderAlong(ToScene(0f, BoxTop, Front - 0.01f), Forward, ClothRadius, 0.02f, Cloth);
         for (float x = -1.2f; x <= 1.21f; x += 0.3f)
         {
             float top = BoxTop + MathF.Sqrt(ClothRadius * ClothRadius - x * x) - 0.05f;

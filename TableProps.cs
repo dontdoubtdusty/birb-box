@@ -5,19 +5,19 @@ using Raylib_cs;
 // They're there to show how big the toys are, so they're kept to real sizes (1 unit is about 7.5 cm).
 //
 // Nothing can sit in front of the pedestals (the hologram scene is drawn over the room),
-// so the mug takes the front-left corner, the books sit just behind it, the candle takes the front-right
-// (the radio sits beside the pedestal; see Radio), and the rest sits along the sides and back.
+// so the mug takes the front-left corner, the books sit just behind it, the candle stands right behind the books
+// (the radio or TV sits beside the pedestal on the right; see Radio and Tv), and the rest sits along the sides and back.
 // Only the steam and the candle's LED flame move; the room's light never changes.
 public class TableProps
 {
     private const float T = Backdrop.TableY;
 
     // WHERE THINGS SIT (on the tabletop)
-    private static readonly Vector3 MugSpot = new Vector3(-9.3f, T, 6.6f);
+    private static readonly Vector3 MugSpot = new Vector3(9.2f, T, 6.6f);
     private static readonly Vector3 DrawingSpot = new Vector3(-11.8f, T, -4.8f);
-    private static readonly Vector3 TabletSpot = new Vector3(-11.3f, T, -1.2f);
+    private static readonly Vector3 TabletSpot = new Vector3(-11.3f, T, -1.7f);
     private static readonly Vector3 BooksSpot = new Vector3(-11.4f, T, 2.8f);
-    private static readonly Vector3 CandleSpot = new Vector3(8.8f, T, 6.4f);
+    private static readonly Vector3 CandleSpot = new Vector3(-11.4f, T, 0.8f);    // right behind the books (their back edge is at z 1.7)
 
     // COLORS
     private static readonly Color MugRed = new Color(123, 23, 27, 255);    // #7B171B
@@ -28,7 +28,6 @@ public class TableProps
     private static readonly Color TabletText = new Color(110, 205, 215, 255);
     private static readonly Color Pages = new Color(214, 204, 180, 255);
     private static readonly Color Paper = new Color(168, 163, 152, 255);    // unlit, so already dimmed for night
-    private static readonly Color Brass = new Color(190, 150, 80, 255);
     private static readonly Color Wax = new Color(225, 215, 190, 255);
     private static readonly Color Flame = new Color(255, 210, 120, 255);
 
@@ -46,15 +45,21 @@ public class TableProps
         Raylib.UnloadTexture(logo);
     }
 
-    public void Draw(UnitShapes shapes)
+    // Each prop sets its material (room.fs) and leaves Paint set when done.
+    public void Draw(Backdrop backdrop)
     {
+        UnitShapes shapes = backdrop.Shapes;
         float time = (float)Raylib.GetTime();
 
-        DrawMug(shapes);
-        DrawDrawing();
-        DrawTablet(shapes);
-        DrawBooks(shapes);
-        DrawCandleHolder(shapes, time);
+        backdrop.SetMaterial(RoomMaterial.Glaze);
+            DrawMug(shapes);
+        backdrop.SetMaterial(RoomMaterial.Paint);
+            DrawDrawing();
+        backdrop.SetMaterial(RoomMaterial.Bakelite);
+            DrawTablet(shapes);
+        DrawBooks(backdrop);
+        DrawCandleHolder(backdrop, time);
+        backdrop.SetMaterial(RoomMaterial.Paint);
 
         // See-through things last, without writing depth, so they don't hide what's behind them
         Rlgl.DrawRenderBatchActive();
@@ -183,19 +188,22 @@ public class TableProps
     }
 
     // Two books, the top one turned a little.
-    private void DrawBooks(UnitShapes shapes)
+    private void DrawBooks(Backdrop backdrop)
     {
-        DrawBook(shapes, BooksSpot, 0f, new Color(110, 40, 35, 255));
-        DrawBook(shapes, BooksSpot + new Vector3(0, 0.46f, 0), 12f, new Color(40, 70, 100, 255));
+        DrawBook(backdrop, BooksSpot, 0f, new Color(110, 40, 35, 255));
+        DrawBook(backdrop, BooksSpot + new Vector3(0, 0.46f, 0), 12f, new Color(40, 70, 100, 255));
     }
 
-    // A block of pages between two covers, with the spine on the left. bottom: middle of the book's underside.
-    private void DrawBook(UnitShapes shapes, Vector3 bottom, float yaw, Color cover)
+    // A block of paper pages between two cloth covers, with the spine on the left. bottom: middle of the book's underside.
+    private void DrawBook(Backdrop backdrop, Vector3 bottom, float yaw, Color cover)
     {
-        shapes.Box(bottom + new Vector3(0, 0.03f, 0), new Vector3(3f, 0.06f, 2.2f), cover, Vector3.UnitY, yaw);
-        shapes.Box(bottom + new Vector3(0, 0.23f, 0) + Turn(new Vector3(0.05f, 0, 0), yaw), new Vector3(2.85f, 0.34f, 2.05f), Pages, Vector3.UnitY, yaw);
-        shapes.Box(bottom + new Vector3(0, 0.43f, 0), new Vector3(3f, 0.06f, 2.2f), cover, Vector3.UnitY, yaw);
-        shapes.Box(bottom + new Vector3(0, 0.23f, 0) + Turn(new Vector3(-1.47f, 0, 0), yaw), new Vector3(0.06f, 0.46f, 2.2f), cover, Vector3.UnitY, yaw);
+        UnitShapes shapes = backdrop.Shapes;
+        backdrop.SetMaterial(RoomMaterial.Cloth);
+            shapes.Box(bottom + new Vector3(0, 0.03f, 0), new Vector3(3f, 0.06f, 2.2f), cover, Vector3.UnitY, yaw);
+            shapes.Box(bottom + new Vector3(0, 0.43f, 0), new Vector3(3f, 0.06f, 2.2f), cover, Vector3.UnitY, yaw);
+            shapes.Box(bottom + new Vector3(0, 0.23f, 0) + Turn(new Vector3(-1.47f, 0, 0), yaw), new Vector3(0.06f, 0.46f, 2.2f), cover, Vector3.UnitY, yaw);
+        backdrop.SetMaterial(RoomMaterial.Paint);
+            shapes.Box(bottom + new Vector3(0, 0.23f, 0) + Turn(new Vector3(0.05f, 0, 0), yaw), new Vector3(2.85f, 0.34f, 2.05f), Pages, Vector3.UnitY, yaw);
     }
 
     // ---------------- MEDIEVAL-REVIVAL DECOR ----------------
@@ -203,15 +211,19 @@ public class TableProps
     // A printed brass candle holder: base, stem with a knob, drip pan, a wax candle, and an LED flame.
     private const float CandleTop = 3.32f;    // height of the candle's top above the table
 
-    private void DrawCandleHolder(UnitShapes shapes, float time)
+    private void DrawCandleHolder(Backdrop backdrop, float time)
     {
+        UnitShapes shapes = backdrop.Shapes;
         Vector3 c = CandleSpot;
-        shapes.Cylinder(c, 0.85f, 0.2f, Brass);
-        shapes.Cylinder(c + new Vector3(0, 0.2f, 0), 0.2f, 1.5f, Brass);
-        shapes.Ball(c + new Vector3(0, 0.9f, 0), new Vector3(0.32f, 0.32f, 0.32f), Brass);
-        shapes.Cylinder(c + new Vector3(0, 1.7f, 0), 0.7f, 0.12f, Brass);
-        shapes.Cylinder(c + new Vector3(0, 1.82f, 0), 0.32f, CandleTop - 1.82f, Wax);
-        shapes.Box(c + new Vector3(0, CandleTop + 0.06f, 0), new Vector3(0.04f, 0.12f, 0.04f), new Color(40, 30, 25, 255));
+        backdrop.SetMaterial(RoomMaterial.Brass);
+            shapes.Cylinder(c, 0.85f, 0.2f, Palette.MetalBrass);
+            shapes.Cylinder(c + new Vector3(0, 0.2f, 0), 0.2f, 1.5f, Palette.MetalBrass);
+            shapes.Ball(c + new Vector3(0, 0.9f, 0), new Vector3(0.32f, 0.32f, 0.32f), Palette.MetalBrass);
+            shapes.Cylinder(c + new Vector3(0, 1.7f, 0), 0.7f, 0.12f, Palette.MetalBrass);
+        backdrop.SetMaterial(RoomMaterial.Wax);
+            shapes.Cylinder(c + new Vector3(0, 1.82f, 0), 0.32f, CandleTop - 1.82f, Wax);
+        backdrop.SetMaterial(RoomMaterial.Paint);
+            shapes.Box(c + new Vector3(0, CandleTop + 0.06f, 0), new Vector3(0.04f, 0.12f, 0.04f), new Color(40, 30, 25, 255));
 
         // The flame is unlit so it always looks bright. Its size wobbles a little, like a cheap LED candle.
         float flicker = 1f + 0.08f * MathF.Sin(time * 13f) + 0.05f * MathF.Sin(time * 7.3f);

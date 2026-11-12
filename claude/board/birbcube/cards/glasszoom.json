@@ -1,0 +1,36 @@
+{
+  "archived": false,
+  "checklist": [
+    {
+      "completed": false,
+      "id": "glasszoom-0",
+      "text": "Lower the room camera's closest zoom (HoloCamera.MinDistance, now 18) so you can zoom past the deck up to the glass; tilt and aim as it comes in"
+    },
+    {
+      "completed": false,
+      "id": "glasszoom-1",
+      "text": "Check close range: near clip, cube edges and beams, label sizes, hologram render scale, wheel zoom with the minimap, pouring and the box's turn"
+    },
+    {
+      "completed": false,
+      "id": "glasszoom-2",
+      "text": "The Hologram View stays the closest, most immersive step: its dive starts cleanly from the closest zoom"
+    },
+    {
+      "completed": false,
+      "id": "glasszoom-3",
+      "text": "Decide how the deck is reached from up close (zoom out, or a key) and whether hands show"
+    }
+  ],
+  "columnId": "next",
+  "createdAt": 1794500000000,
+  "description": "Now that the device is smaller, zoom the room camera in up to the glass: you don't have to keep the control deck in view, you can zoom past it for a close look at the cube. The Hologram View stays as the closest, most immersive step, so there are three distances (framed room view, close look at the glass, standing in the garden). Design and open questions: `vision.md` (Camera and controls); sketch, checks and questions: `next-session-plan.md`, Zoom up to the glass.",
+  "order": 5000,
+  "priority": "Medium",
+  "tags": [
+    "Camera",
+    "Room"
+  ],
+  "title": "Zoom up to the glass",
+  "updatedAt": 1794500000000
+}

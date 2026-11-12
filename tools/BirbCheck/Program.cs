@@ -27,9 +27,13 @@ Model sphere = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(1f, 5, 8));
 Model cone = Raylib.LoadModelFromMesh(Raylib.GenMeshCone(1f, 2f, 6));
 Model cube = Raylib.LoadModelFromMesh(Raylib.GenMeshCube(2f, 2f, 2f));
 foreach (Model m in new[] { sphere, cone, cube }) { Model mm = m; Raylib.SetMaterialShader(ref mm, 0, ref shader); }
+Model bodyEgg = ShapeMesh.Body(shader), headEgg = ShapeMesh.Head(shader);
+Dictionary<string, Model> bladeModels = ShapeMesh.BladeModels(shader).ToDictionary(b => b.name, b => b.model);
+bladeModels[ShapeMesh.FootName] = ShapeMesh.Foot(shader);
 Matrix4x4 lift = Raymath.MatrixTranslate(0, 1, 0);
 
 float Zoom = float.Parse(Environment.GetEnvironmentVariable("BIRB_ZOOM") ?? "1");
+float Lower = float.Parse(Environment.GetEnvironmentVariable("BIRB_LOWER") ?? "0");
 RenderTexture2D cell = Raylib.LoadRenderTexture(CellW, CellH);
 
 KitColors Colors(Color body, Color wing) => new KitColors
@@ -103,6 +107,9 @@ foreach (string sheet in args.Length > 0 ? args : new[] { "slots" })
                     cells.Add((r.Name + " " + n, MiniRecipes.Build(r.Looks, r.Name), v, false));
             }
             break;
+        case "attach":
+            CheckAttach();
+            continue;    // prints a report; there is no picture sheet for this one
         case "plans":
             foreach (string line in File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "../../../plans.txt")))
             {
@@ -116,6 +123,79 @@ foreach (string sheet in args.Length > 0 ? args : new[] { "slots" })
     RenderSheet(sheet, cells);
 }
 Raylib.CloseWindow();
+
+// Proves the legs are attached, for every body, leg and neck option and every recipe bird:
+//  1. each foot is parented to its leg;
+//  2. each foot's joint is exactly the leg's lower end (leg joint plus its own length turned the way it points);
+//  3. the leg's top stays inside the body's skin under the worst body motion the animator applies
+//     (pitch, squash, fluff and lift; legs are not scaled or tilted with the body, so the body moves around the hip).
+// "Inside" means within 90 percent of the body's radius (the body is an 8-sided solid, whose flat faces are at 92 percent).
+void CheckAttach()
+{
+    var birds = new List<(string label, BirbShape shape)>();
+    foreach (BodyKind b in Enum.GetValues<BodyKind>())
+        foreach (LegKind l in Enum.GetValues<LegKind>())
+            foreach (NeckKind n in Enum.GetValues<NeckKind>())
+            {
+                var p = Base(); p.Body = b; p.Legs = l; p.Neck = n;
+                birds.Add(($"{b}/{l}/{n}", PartKit.Build(p, "")));
+            }
+    foreach (string key in RecipeFiles.List())
+    {
+        BirbRecipe? r = RecipeFiles.Load(key, out string? _);
+        if (r == null) continue;
+        birds.Add((r.Name, MiniRecipes.Build(r.Looks, r.Name)));
+        foreach (var v in r.Variants) birds.Add((v.Name, MiniRecipes.Build(v.Over(r.Looks), v.Name)));
+    }
+
+    int legs = 0, failures = 0;
+    float tightest = float.MaxValue;
+    string tightestWhere = "";
+    void Fail(string label, string what) { failures++; Console.WriteLine($"FAIL {label}: {what}"); }
+
+    foreach ((string label, BirbShape shape) in birds)
+    {
+        BirbPart? body = shape.Find("Body");
+        foreach (string side in new[] { "Left", "Right" })
+        {
+            BirbPart? leg = shape.Find($"{side} Leg"), foot = shape.Find($"{side} Foot");
+            legs++;
+            if (body == null || leg == null || foot == null) { Fail(label, $"{side} body, leg or foot is missing"); continue; }
+            if (foot.Parent != leg.Name) Fail(label, $"{side} foot is parented to \"{foot.Parent}\", not its leg");
+            if (leg.Scale.Y <= 0f) Fail(label, $"{side} leg has no length");
+
+            Vector3 end = leg.Offset + Raymath.Vector3Transform(new Vector3(0f, 2f * leg.Scale.Y, 0f), Raymath.MatrixRotateXYZ(leg.Rotation * Raylib.DEG2RAD));
+            float gap = Vector3.Distance(end, foot.Offset);
+            if (gap > 1e-3f) Fail(label, $"{side} foot is {gap:0.0000} away from the end of its leg");
+
+            // The hip against the moved body: bring the hip into the body's own frame and test it against the body's shape
+            Vector3 j = body.Offset, size = body.Scale;
+            // The ranges are the animator's own limits (BirbAnimator.cs: pitch -8 to 30 plus 6 for a preen, squash -0.2 to +0.08
+            // with rain and roost on top, fluff up to about 0.13, lift 0.02), padded so a future tweak has room
+            for (float pitch = -12f; pitch <= 38f; pitch += 2f)
+            for (float squash = -0.3f; squash <= 0.12f; squash += 0.03f)
+            foreach (float fluff in new[] { 0f, 0.13f, 0.25f })
+            foreach (float lift in new[] { -0.03f, 0.03f })
+            {
+                float tall = (1f + squash) * (1f + fluff), wide = (1f - squash * 0.5f) * (1f + fluff);
+                Matrix4x4 turn = Raymath.MatrixMultiply(Raymath.MatrixScale(wide, tall, wide), Raymath.MatrixRotateX(pitch * Raylib.DEG2RAD));
+                Matrix4x4 moved = Raymath.MatrixMultiply(Raymath.MatrixMultiply(Raymath.MatrixTranslate(-j.X, -j.Y, -j.Z), turn), Raymath.MatrixTranslate(j.X, j.Y + lift, j.Z));
+                Vector3 p = Raymath.Vector3Transform(leg.Offset, Raymath.MatrixInvert(moved));
+                float u = p.Z / size.Z;
+                float margin = 0.9f * ShapeMesh.BodyRadius(u) - MathF.Sqrt((p.X / size.X) * (p.X / size.X) + (p.Y / size.Y) * (p.Y / size.Y));
+                if (MathF.Abs(u) >= 1f) margin = -1f;
+                if (margin < tightest) { tightest = margin; tightestWhere = $"{label}, {side}, pitch {pitch}, squash {squash:0.00}, fluff {fluff}, lift {lift}"; }
+                if (margin < 0f)
+                {
+                    Fail(label, $"{side} hip leaves the body at pitch {pitch}, squash {squash:0.00}, fluff {fluff}, lift {lift}");
+                    goto nextLeg;
+                }
+            }
+            nextLeg:;
+        }
+    }
+    Console.WriteLine($"attach: {birds.Count} birds, {legs} legs checked, {failures} failures, tightest hip margin {tightest:0.000} of the body's radius ({tightestWhere})");
+}
 
 void RenderSheet(string name, List<(string label, BirbShape shape, Vector3 view, bool fly)> cells)
 {
@@ -131,6 +211,7 @@ void RenderSheet(string name, List<(string label, BirbShape shape, Vector3 view,
         BoundingBox b = shape.GetBounds();
         Vector3 lifted = new(0, -b.Min.Y, 0);
         Vector3 middle = (b.Min + b.Max) / 2f + lifted;
+        middle.Y *= 1f - Lower;    // BIRB_LOWER (0 to 1) looks lower down, toward the feet
         Camera3D cam = new()
         {
             Target = middle, Position = middle + Vector3.Normalize(view) * reach * 1.45f * Zoom,
@@ -160,8 +241,12 @@ void DrawShape(BirbShape shape, Vector3 at, bool fly)
 {
     foreach (BirbPart part in shape.Parts)
     {
-        Model model = part.Mesh == "cone" ? cone : part.Mesh == "cube" ? cube : sphere;
-        Matrix4x4 baseM = part.Mesh == "cone" ? Matrix4x4.Identity : lift;
+        Model model = part.Mesh == "cone" ? cone : part.Mesh == "cube" ? cube
+            : part.Mesh == ShapeMesh.BodyName ? bodyEgg : part.Mesh == ShapeMesh.HeadName ? headEgg
+            : bladeModels.TryGetValue(part.Mesh, out Model blade) ? blade : sphere;
+        // The cone and the shaped meshes already have their bottom on the joint; the ball and cube are lifted
+        bool needsLift = part.Mesh == "sphere" || part.Mesh == "cube";
+        Matrix4x4 baseM = needsLift ? lift : Matrix4x4.Identity;
         Matrix4x4 rest = Raymath.MatrixMultiply(baseM, part.LocalMatrix());
         Matrix4x4 motion = fly ? Total(shape, part, 0) : Matrix4x4.Identity;
         model.Transform = Raymath.MatrixMultiply(Raymath.MatrixMultiply(rest, motion), Raymath.MatrixTranslate(at.X, at.Y, at.Z));

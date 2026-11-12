@@ -2,35 +2,35 @@
   "archived": false,
   "checklist": [
     {
-      "completed": false,
+      "completed": true,
       "id": "halopuck-0",
       "text": "1a: give the pedestal its own size, separate from the cube's (no visible change)"
     },
     {
       "completed": false,
       "id": "halopuck-1",
-      "text": "1b: the walnut puck (logo power button, emitter on top) and the floating compass ring; cabinet, LEDs and FEATHERS window removed"
+      "text": "1b (5.34, built, needs testing): the walnut puck (logo power button, emitter on top) and the floating compass ring; cabinet, LEDs, BIRBS and FEATHERS windows removed. Check by eye: cube size and position unchanged at default and both ends of the Width slider; ring inside the cube's edges at every width; beams meet the floor corners from the emitter; logo powers on/off and the hand presses it; rocker (small, above the logo) clicks over and the hand presses it; hand rests on the ring and slides both ways; letters and build name read and turn; Hologram View grows out and back; Projector base checkbox hides it all; table shadow fits; tuning: PuckTop, Rocker.Fit and CenterY, LightReachPast (table glow), LensRise"
     },
     {
       "completed": false,
       "id": "halopuck-2",
-      "text": "2: the control deck in front of the puck (ControlDeck.cs) with the rocker and the BIRBS window"
+      "text": "2 (5.35, built, needs testing): the control deck in front of the cube (ControlDeck.cs) with the rocker and a brass power button with the logo on its cap (BIRBS window dropped; the puck's plaque now has a small inlaid bird, decoration only). Check: deck visible at several turn angles and zoom levels, not hidden by the cube's turned corners; the deck button switches on and off, hand presses it, logo dim when off and hologram-colored when on; bird inlay reads on the plaque; rocker (full size again) clicks over, hand presses it, hover glow; sloped face lit and not inside out; cord reads; ring no longer burns out to flat yellow (RingBrass, RingShine). Tuning: ControlDeck BackZ, Depth, heights, PowerX, RockerX"
     },
     {
-      "completed": false,
+      "completed": true,
       "id": "halopuck-3",
       "text": "3: the day dial on the deck (card dial)"
     }
   ],
-  "columnId": "next",
+  "columnId": "done",
   "createdAt": 1794150000000,
   "description": "Replace the wood cabinet with a small walnut puck (about 3 across) and a brass compass ring floating at today's rim height, then a low control deck in front for the rocker, BIRBS window and day dial. The cube keeps its size and height. Design and decision: `vision.md` (The hologram volume). Build plan, questions and checks: `next-session-plan.md`, Halo Puck and control deck. Concept sheets: https://claude.ai/artifact/3s61gbdBi4Gbco1XsHyeFE (C2).",
-  "order": 4000,
+  "order": 30200,
   "priority": "Medium",
   "tags": [
     "Pedestal",
     "Room"
   ],
   "title": "Halo Puck and control deck",
-  "updatedAt": 1794150000000
+  "updatedAt": 1794412839183
 }

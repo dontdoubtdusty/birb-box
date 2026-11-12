@@ -51,9 +51,6 @@ public class Hands
     };
     public Color SkinColor => Yellow ? GroeningYellow : ToneColor(Tone);
 
-    private static readonly Color CuffBrass = new Color(224, 180, 108, 255);
-    private const float SkinShine = 0.12f;
-    private const float CuffShine = 0.6f;
 
     // FINGERS: index, middle, ring, pinky. Knuckle X is for the right hand; the left hand mirrors it.
     private const float KnuckleZ = 1.0f;
@@ -140,7 +137,7 @@ public class Hands
         // A spot on the ring moves backward in angle as the ring turns (see Pedestal.DrawBezelMarkings)
         hand.RingSlide = Math.Clamp(hand.RingSlide - turned, -RingSlideMax, RingSlideMax);
         float angle = MathF.PI / 2f - hand.Side * RingGripAngle + hand.RingSlide;
-        Vector3 spot = Pedestal.RingTop(view, angle, out Vector3 outward);
+        Vector3 spot = Pedestal.RingTopSpot(view, angle, out Vector3 outward);
         Ask(hand, Reach.Ring, spot, outward, 0f, 0f);
     }
 
@@ -408,7 +405,7 @@ public class Hands
         Color skin = SkinColor;
         if (left.Visible) DrawHand(backdrop, left, skin);
         if (right.Visible) DrawHand(backdrop, right, skin);
-        backdrop.SetShine(0f);
+        backdrop.SetMaterial(RoomMaterial.Paint);
         backdrop.SetDissolve(0f);
     }
 
@@ -420,11 +417,11 @@ public class Hands
         float s = HandScale;
 
         backdrop.SetDissolve(1f - hand.Fade);
-        backdrop.SetShine(CuffShine);
+        backdrop.SetMaterial(RoomMaterial.Brass);
             Vector3 cuffBack = hand.Wrist - arm * 1.25f * s;
-            shapes.CylinderAlong(cuffBack, arm, 0.4f * s, 0.85f * s, CuffBrass);
-            shapes.Ball(cuffBack, new Vector3(0.4f * s), CuffBrass);
-        backdrop.SetShine(SkinShine);
+            shapes.CylinderAlong(cuffBack, arm, 0.4f * s, 0.85f * s, Palette.MetalBrass);
+            shapes.Ball(cuffBack, new Vector3(0.4f * s), Palette.MetalBrass);
+        backdrop.SetMaterial(RoomMaterial.Skin);
             shapes.CylinderAlong(hand.Wrist - arm * 0.5f * s, arm, 0.27f * s, 0.5f * s, skin);
             shapes.Ball(hand.Wrist, new Vector3(0.29f * s), skin);
             shapes.BallTurned(hand.Wrist + ToRoom(new Vector3(0f, 0f, 0.55f), hand.Turn), new Vector3(0.5f, 0.19f, 0.6f) * s, skin, hand.Turn);

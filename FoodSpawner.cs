@@ -23,7 +23,7 @@ public class FoodSpawner
     // Poured from the bucket: the pile drops in from the top of the hologram.
     public void ThrowFood(Vector3 groundPoint, float dropHeight, Dictionary<SeedType, float> contents)
     {
-        SpawnFood(new Vector3(groundPoint.X, dropHeight, groundPoint.Z), contents);
+        SpawnFood(new Vector3(groundPoint.X, dropHeight, groundPoint.Z), contents, poured: true);
     }
 
     public void ScatterAcrossWorld(int count)
@@ -56,15 +56,15 @@ public class FoodSpawner
     }
 
     // Natural drops and scatter buttons always make wild seed. Bagged seed only comes from the bucket.
-    // Seed dropped from above a feeder lands in it.
-    private void SpawnFood(Vector3 position, Dictionary<SeedType, float>? contents = null)
+    // Seed dropped from above a feeder lands in it. poured: from the player's bucket (birds notice it, see Noticing).
+    private void SpawnFood(Vector3 position, Dictionary<SeedType, float>? contents = null, bool poured = false)
     {
         if (!HasRoom) return;
 
         contents ??= new() { [SeedType.Wild] = WildPileAmount };
         if (position.Y <= Terrain.SurfaceAt(position)) position = Terrain.OnGround(Obstacles.PushOut(position));    // seed placed straight on the ground lands beside a rock or the pool, not in it
         Feeder? below = position.Y > Terrain.SurfaceAt(position) ? FeederBelow(position) : null;
-        World.Instance.AddEntity(new Food(position, contents) { LandOn = below });
+        World.Instance.AddEntity(new Food(position, contents, poured: poured) { LandOn = below });
     }
 
     public static Feeder? FeederBelow(Vector3 position)

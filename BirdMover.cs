@@ -15,6 +15,12 @@ public partial class BirdMover
     private float sitLookTimer;          // seconds until a sitting bird looks somewhere else
     private Vector3? landingSpot;        // where it's fluttering down to after eating up on a feeder or sitting on a rock
 
+    // FLITTING: a short low flight to a spot on the ground (flying over to seed it noticed, flapping off after losing a squabble)
+    private bool flitting;
+    private Vector3 flitFrom, flitTo;
+    private float flitSpeed;
+    public bool Flitting => flitting;
+
     // The water state (visits to the pool and to rain puddles) and its code are in BirdMover.Water.cs.
     // The perching state (sitting on a rock, roosting) and the steering around rocks are in BirdMover.Rocks.cs.
 
@@ -66,6 +72,13 @@ public partial class BirdMover
         if (waterFlight)
         {
             if (FlyArc(flightFrom, flightLanding, dt)) waterFlight = false;
+            return;
+        }
+
+        // Flying over to seed it noticed, or flapping off after a squabble
+        if (flitting)
+        {
+            if (FlyArc(flitFrom, flitTo, dt, flitSpeed)) flitting = false;
             return;
         }
 
@@ -426,6 +439,7 @@ public partial class BirdMover
     {
         // Fly off in roughly the direction the bird is already facing, up and out of the world.
         perchRock = null;
+        flitting = false;
         EndWaterVisit();
         float angle = ParentBird.Heading + Rng.Range(-0.8f, 0.8f);
         Vector2 dir = HeadingVector(angle);
@@ -485,6 +499,7 @@ public partial class BirdMover
         foreach (Food food in World.Instance.GetAllEntities<Food>())
         {
             if (!food.IsLanded || food.IsFullyEaten) continue;
+            if (food == ParentBird.ShunnedFood) continue;    // it just lost a squabble there
             if (food.Feeder != null && !food.Feeder.HasRoomFor(ParentBird)) continue;    // every perch taken
 
             SeedType? favorite = food.FavoriteFor(type);
@@ -512,6 +527,19 @@ public partial class BirdMover
         if (ParentBird.Nature.Particular && bestWithFavorite != null && !ParentBird.IsStarving()) return bestWithFavorite;
         return best;
     }
+
+    // A short low flight to a spot on the ground beside this one, kept off the rocks and out of the water.
+    // UpdateWalking flies it; Flitting is true until it lands.
+    public void FlitTo(Vector3 spot, float speed = FlySpeed)
+    {
+        flitFrom = ParentBird.Position;
+        flitTo = GroundedAt(Obstacles.PushOut(new Vector3(spot.X, 0f, spot.Z), RockRoom, PoolRoom));
+        flitSpeed = speed;
+        flitting = true;
+    }
+
+    // Turns on the spot toward a point (looking up at seed it noticed, squaring up to a rival).
+    public void FaceToward(Vector3 point, float dt) => TurnToward(DirectionTo(point), dt);
 
     public bool IsCloseTo(Vector3 point, float distance)
     {

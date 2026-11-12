@@ -27,5 +27,6 @@ public enum BirdPose
     Roost,        // asleep for the night: fluffed up, head tucked, eyes shut
     Sip,          // drinking at the pool's edge: head down to scoop, then up to swallow
     Bathe,        // crouched in the shallows, wings fluttering
-    ShakeOff      // just out of a bath: fluffed up and shivering the water off
+    ShakeOff,     // just out of a bath: fluffed up and shivering the water off
+    Squabble      // squaring up to another bird over fresh seed: puffed up, wings half open and flicking, head jabbing
 }

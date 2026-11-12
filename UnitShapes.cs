@@ -31,6 +31,14 @@ public class UnitShapes
         DrawStats.CountModel();
     }
 
+    // A box centered on center, turned any which way by a quaternion (used for things on the control deck's sloped face).
+    public void BoxTurned(Vector3 center, Vector3 size, Color color, Quaternion turn)
+    {
+        ToAxisAngle(turn, out Vector3 axis, out float degrees);
+        Raylib.DrawModelEx(cube, center, axis, degrees, size, color);
+        DrawStats.CountModel();
+    }
+
     // An upright cylinder standing on basePoint, turned around the up axis by yawDegrees.
     public void Cylinder(Vector3 basePoint, float radius, float height, Color color, float yawDegrees = 0f)
     {
@@ -71,6 +79,14 @@ public class UnitShapes
     {
         ToAxisAngle(turn, out Vector3 axis, out float degrees);
         Raylib.DrawModelEx(sphere, center, axis, degrees, radii, color);
+        DrawStats.CountModel();
+    }
+
+    // Any prebuilt model (not one of the unit shapes), turned by a quaternion around its own origin and placed at position.
+    public static void ModelTurned(Model model, Vector3 position, Quaternion turn, Color color)
+    {
+        ToAxisAngle(turn, out Vector3 axis, out float degrees);
+        Raylib.DrawModelEx(model, position, axis, degrees, Vector3.One, color);
         DrawStats.CountModel();
     }
 

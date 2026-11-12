@@ -6,7 +6,7 @@ using Raylib_cs;
 public class PauseMenu
 {
     private enum Page { Main, Settings, Controls, ConfirmQuit, ConfirmNewWorld }
-    private enum Choice { Resume, Designer, Fullscreen, Settings, FullscreenType, NameTags, HandYellow, Quality, Lightning, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
+    private enum Choice { Resume, Designer, Fullscreen, Settings, FullscreenType, NameTags, HandYellow, Quality, Lightning, TableSet, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
 
     public bool IsOpen { get; private set; }
     public bool QuitRequested { get; private set; }
@@ -135,6 +135,7 @@ public class PauseMenu
             case Choice.HandYellow: engine.Hands.Yellow = !engine.Hands.Yellow; break;
             case Choice.Quality: CycleQuality(engine.Renderer); break;
             case Choice.Lightning: CycleLightning(engine.Renderer); break;
+            case Choice.TableSet: engine.PutOnTable(engine.OnTable == TableSetKind.Radio ? TableSetKind.Tv : TableSetKind.Radio); break;
             case Choice.Controls: page = Page.Controls; break;
             case Choice.NewWorld: page = Page.ConfirmNewWorld; break;
             case Choice.YesNewWorld:
@@ -165,6 +166,7 @@ public class PauseMenu
                     (Choice.HandYellow, engine.Hands.Yellow ? "Hands: Groening yellow (on)" : "Hands: Groening yellow"),
                     (Choice.Quality, QualityLabel(engine.Renderer.Quality)),
                     (Choice.Lightning, LightningLabel(engine.Renderer.LightningGlow)),
+                    (Choice.TableSet, engine.OnTable == TableSetKind.Tv ? "On the table: TV" : "On the table: Radio"),
                     (Choice.Back, "Back"),
                 };
             case Page.ConfirmQuit:

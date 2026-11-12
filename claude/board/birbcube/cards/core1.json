@@ -1,0 +1,40 @@
+{
+  "archived": false,
+  "checklist": [
+    {
+      "completed": true,
+      "id": "core1-0",
+      "text": "5.41: in-hologram bucket over the garden (faint on hover, full while pouring, glides after the mouse), tilt to pour faster (tap = pinch), seed falls from its lip, landing ring (around the feeder when it'll land in one) and dotted drop line"
+    },
+    {
+      "completed": true,
+      "id": "core1-2",
+      "text": "5.42 (built Nov 11, needs testing): sounds made in code (SeedSounds.cs): pour rattle with a hologram shimmer that follows the tip, thins as the bucket empties and rises in pitch as the target feeder fills; landing patter by surface (dirt, tray wood, tube glass, rock; water keeps its plip) with voice limits; overflow spill sound. Recordings replace them: sounds/pour.wav, seed_dirt_N / seed_tray_N / seed_tube_N / seed_rock_N / seed_spill_N.wav. Feeders: tube shows a stripe per run of seed, rising smoothly, dipping and springing back on each bite; a full feeder visibly overflows off the rim on two sides; the landing ring turns amber from 85% full and pulses when full. Checks: rattle starts and stops with the tip, never clicks or crackles; a long pour patters instead of one loud crack; pouring into a nearly full tube climbs in pitch; levels feel right against the birds and the hum (PourVolume, TickVolume, ShimmerLevel in SeedSounds.cs)."
+    },
+    {
+      "completed": true,
+      "id": "core1-1",
+      "text": "5.43 (built Nov 11, needs testing): birds notice and come: when your seed lands, every hungry bird within 14 (Tab: Notice your seed, times its food range) stops, turns and looks toward it (nearest set off first), then hops over, or flies a low arc if more than 6 away; a feeder you just filled also draws up to 3 birds that are only peckish (a rush). Squabbles: a bird reaching seed on the ground that landed under 30 s ago, with another bird already eating it, may square up (Tab: Squabble, 0.35 times both birds' Boldness: Faint-hearted 0.4, Wary 0.7, Stout-hearted 1.8); both puff up and face off about a second (new Squabble pose), the bolder one (Boldness times size, a little luck) calls and keeps eating, the other flaps 1.6 away and keeps off that pile 12 s. Feeders never squabble. A mark over a bird on the first bite of a meal that is your seed: a pale flat sparkle, or a solid 3D pink heart when it's its own favorite seed (HeartMesh, lit and fogged by the hologram shader, springs up a touch past full size and turns about its upright); rises and fades over 2.4 s; no log line, none for flock birds. Your seed is tracked per layer (SeedLayer.Poured), not saved, so seed from before a reload counts as wild. Checks: pour near a hungry group and heads come up together, then they set off nearest first; a far bird flies over and lands beside the pile, not on a rock or in the water; fill a feeder and a few not-hungry birds come; a squabble reads as two birds facing off, not jitter, and the loser does not come straight back; marks sit above name tags and read at the default zoom; the heart reads as a solid in the hologram (lit side, rim glow, scanlines), not too dark at dusk or night; no marks for natural drops or Scatter. Tuning: Bird.Reactions.cs (LookMin, FlyOverReach, FreshAge, SquabbleTime, ShunTime), Noticing.RushBirds, ChatMessages MarkSize / MarkRise / HeartColor / HeartSize / HeartSpin / HeartPop."
+    },
+    {
+      "completed": false,
+      "id": "core1-3",
+      "text": "5.44: learned feeding spots (regulars go where you usually feed first), a good pour can pull an arrival in from the mist"
+    },
+    {
+      "completed": false,
+      "id": "core1-4",
+      "text": "5.45 feel pass (picked Nov 11): seed materializes as it leaves the lip with a glowing dust puff where it lands; flick to scatter (a quick drag while pouring flings seed wide, a third way next to tap and hold); eating leaves traces (pecking sounds, husks and shells that fade); spoilage shows (old seed darkens and dulls before fading); ground feeders kick seed out of heaps. Plus plants: sowing on purpose and making sprouts more satisfying; ask a question round first, candidates are the sprout ideas in claude/mechanics.json. Not picked: seed behaving by kind, a refill ritual, a rake (a chore), hand-feeding (Core 2), treats (Core 3)."
+    }
+  ],
+  "columnId": "doing",
+  "createdAt": 1794421000000,
+  "description": "Core pass step 1 of 6 (vision.md, Core pass, decided Nov 11). Feeding is the thing you do every session and it feels flat: birds ignore it, it lacks weight and sound, and you can't see what it did. Answers (Nov 11): bucket follows the cursor, left-panel bucket stays for mixing; all four reactions; all four feel items; payoff is the mark only (no log line); build one version at a time with a check-in after each; sounds made in code for now. 5.41 checks: the bucket shows faintly over the floor and not over panels, the store, the Esc menu or the Designer; a right-click tap drops a small pinch; holding tips it over about a second and pours faster; seed comes from the lip, not from above the bucket; the ring snaps around a feeder when the bucket is over it and seed lands in it; the seed shown inside matches the top layer (or the stirred mix) and drops as the bucket empties; it glides, not lags badly. Note: the bucket already pours unstirred layers top first (SeedBucket.Take), so Core 3's stirring rule partly exists.",
+  "order": 1,
+  "priority": "High",
+  "tags": [
+    "Core"
+  ],
+  "title": "Core 1: Feeding comes alive",
+  "updatedAt": 1794422000000
+}

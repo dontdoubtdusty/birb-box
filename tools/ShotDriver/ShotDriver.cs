@@ -65,6 +65,7 @@ public static partial class ShotDriver
 
         Sounds.Load();
         engine.Radio.Load();
+        engine.Tv.Load();
         engine.Renderer.Load(engine.View);
         engine.Rocker.Load();
         BirbBuilder.Load(engine.Renderer.HoloShader);

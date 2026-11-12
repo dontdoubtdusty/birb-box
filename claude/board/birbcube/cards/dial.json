@@ -2,20 +2,25 @@
   "archived": false,
   "checklist": [
     {
-      "completed": false,
+      "completed": true,
       "id": "dial-0",
-      "text": "The day dial on the control deck's right: a drum dial (night blue, dawn rose, day gold, dusk amber, sun and moon) past a fixed pointer"
+      "text": "The day dial on the control deck's right: a drum dial (night blue, dawn rose, day gold, dusk amber, sun and moon) past a fixed pointer (5.36, built)"
+    },
+    {
+      "completed": false,
+      "id": "dial-1",
+      "text": "Check by eye: band scrolls smoothly and the pointer sits on the right color at dawn, noon, dusk and night (use the Tab panel hour slider); sun at noon and moon at midnight appear at the window edges and clip cleanly; moon phase looks right (try NextDay); gold stretches in summer, shrinks in winter; band dim with the box off; frame and glass layers do not flicker or z-fight at several angles; fits right of the rocker. Tuning: top of DayDial.cs"
     }
   ],
-  "columnId": "ideas",
+  "columnId": "done",
   "createdAt": 1793549370513,
   "description": "Step 3 of card `halopuck`: built after the puck and the control deck, since the dial now lives on the deck. Design: `vision.md` (The hologram volume). Questions and sketch: `next-session-plan.md`, Halo Puck and control deck, Step 3.",
-  "order": 1000,
+  "order": 30300,
   "priority": "Medium",
   "tags": [
     "Pedestal",
     "UI"
   ],
   "title": "Day dial (on the control deck)",
-  "updatedAt": 1794150000000
+  "updatedAt": 1794412839183
 }

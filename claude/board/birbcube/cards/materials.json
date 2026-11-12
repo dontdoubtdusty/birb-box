@@ -1,0 +1,41 @@
+{
+  "archived": false,
+  "checklist": [
+    {
+      "completed": false,
+      "id": "materials-0",
+      "text": "Room reads as one place: walnut grain, satin brass, cloth, glaze, Bakelite all look lit by the same light; nothing flat or plastic-shiny"
+    },
+    {
+      "completed": false,
+      "id": "materials-1",
+      "text": "Brass never burns to flat yellow (ring, foot band under the lens light, cuffs); tarnish reads as age, not spots"
+    },
+    {
+      "completed": false,
+      "id": "materials-2",
+      "text": "No shimmer on grain, weave or brushing when the camera moves or zooms out"
+    },
+    {
+      "completed": false,
+      "id": "materials-3",
+      "text": "Pearl bird on the puck: shimmer shifts with the camera angle; no gaps or flicker against the walnut"
+    },
+    {
+      "completed": false,
+      "id": "materials-4",
+      "text": "Overall brightness OK (sides a little darker than before); tune the fill and finish constants at the top of room.fs if not"
+    }
+  ],
+  "columnId": "test",
+  "createdAt": 1794412839183,
+  "description": "5.37 (Nov 11): room.fs became a shared material model (RoomMaterial: Paint, Walnut, Brass, Bakelite, Cloth, Glaze, Wax, Skin, Pearl; Backdrop.SetMaterial replaces SetShine), with surface detail made in the shader, contact darkening, soft highlight roll-off and a shared warm tint. All brass is satin (Palette.MetalBrass). The puck plaque is replaced by a mother-of-pearl bird inlay with an abalone wing (InlayMesh).",
+  "order": 1500,
+  "priority": "Medium",
+  "tags": [
+    "Room",
+    "Pedestal"
+  ],
+  "title": "5.37 Room materials and pearl inlay",
+  "updatedAt": 1794412839183
+}

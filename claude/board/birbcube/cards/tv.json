@@ -1,0 +1,40 @@
+{
+  "archived": false,
+  "checklist": [
+    {
+      "completed": true,
+      "id": "tv-0",
+      "text": "Step 1 (5.39): the TV model (black 13-inch portable at true size, rounded bezel, tapered tube back, curved glass), Esc menu 'On the table: Radio / TV', snow with hiss, warm-up line, green CH / VOLUME readout, screen light on the room"
+    },
+    {
+      "completed": true,
+      "id": "tv-1",
+      "text": "Step 2 (5.40, asked for Nov 11): LibVLCSharp playback onto the screen texture (sound through VLC's own output, not RadioSpeaker yet); local video folders as channels with their own clock"
+    },
+    {
+      "completed": true,
+      "id": "tv-2",
+      "text": "Step 3 (5.40): Internet Archive public-domain channels 3 Classic TV, 5 Cartoons, 7 Commercials (licenseurl publicdomain filter), editable in TV/channels.txt"
+    },
+    {
+      "completed": false,
+      "id": "tv-4",
+      "text": "Maybe later: TV sound through RadioSpeaker (small-speaker tone); trim the 18 MB access plugin folder"
+    },
+    {
+      "completed": false,
+      "id": "tv-3",
+      "text": "Maybe later: a lean-in camera for watching; YouTube was dropped (YouTube's player rules and yt-dlp's terms; decided Nov 11)"
+    }
+  ],
+  "columnId": "test",
+  "createdAt": 1794420000000,
+  "description": "A little CRT TV that replaces the radio beside the pedestal (Esc menu > Settings > On the table). Tv.cs; both sets share ITableSet (TableSet.cs). Built 5.39 (Nov 11). Checks: switching in the Esc menu swaps the set and the old one goes quiet; power opens the picture from a bright line and collapses it; vol and ch buttons repeat while held; the wheel over the TV changes volume; the green readout shows; the snow's light flickers on the table in front of it but not behind; the hand lands on each button; the TV sits clear of the pedestal and stays in frame at the closest zoom; settings remember the set, TV volume and channel. 5.40: channel 3, 5 and 7 tune in mid-show after a moment of snow; the hover tag shows the title; changing channel and back finds the show further along; the picture's colors light the table; a video in TV/<folder> shows up on the next free channel after switching the TV off and on. FOCUS: the TV is finished as the last extra; nothing more on it until the core-game pass is done.",
+  "order": 3000,
+  "priority": "Low",
+  "tags": [
+    "Room"
+  ],
+  "title": "5.39-5.40 Mini TV (model, swap, snow; channels and video)",
+  "updatedAt": 1794420000000
+}

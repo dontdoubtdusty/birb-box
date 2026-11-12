@@ -290,6 +290,83 @@ public partial class WorldDrawer
         DrawFood(view, eye);
         DrawFeathers(view);
         DrawBirds(view, selected, hovered, ringColor);
+        DrawPourBucket(view, ringColor);
+    }
+
+    private const float NearlyFull = 0.85f;        // the landing ring starts turning amber at this share of a feeder's capacity
+    private static readonly Color WarnAmber = new Color(255, 170, 60, 255);
+
+    // The seed bucket hanging over the garden (Pouring): see-through so its seed shows, tipping about its lip as it
+    // pours, with a dotted drop line and a ring where the seed will land (around the feeder if it'll land in one).
+    private void DrawPourBucket(ViewWindow view, Color ringColor)
+    {
+        GameEngine engine = GameEngine.Instance;
+        Pouring pour = engine.Pour;
+        if (pour.Shown < 0.02f) return;
+        SeedBucket bucket = engine.Bucket.Bucket;
+        float shown = pour.Shown;
+
+        // The lip over the landing spot stays put; the bucket swings around it as it tips toward screen left
+        float angle = pour.Tip * 105f * Raylib.DEG2RAD;
+        Vector3 up = new Vector3(-MathF.Sin(angle), MathF.Cos(angle), 0f);
+        Vector3 side = new Vector3(MathF.Cos(angle), MathF.Sin(angle), 0f);
+        Vector3 lip = view.BoxToScene(new Vector3(pour.Spot.X, pour.Lip(view), pour.Spot.Z));
+        Vector3 mouth = lip + side * Pouring.BucketRadius;
+        Vector3 bottom = mouth - up * Pouring.BucketHeight;
+
+        float fill = bucket.Total / SeedBucket.Capacity;
+        if (fill > 0.01f)
+        {
+            Color seed = bucket.NextColor();
+            shapes.CylinderAlong(bottom + up * 0.02f, up, Pouring.BucketRadius * 0.9f, Pouring.BucketHeight * 0.95f * fill,
+                                 new Color(seed.R, seed.G, seed.B, (byte)(200 * shown)));
+        }
+        Color shell = new Color((byte)200, (byte)245, (byte)240, (byte)(90 * shown));
+        shapes.CylinderAlong(bottom, up, Pouring.BucketRadius, Pouring.BucketHeight, shell);
+        shapes.CylinderAlong(mouth - up * 0.06f, up, Pouring.BucketRadius * 1.08f, 0.06f, new Color((byte)220, (byte)255, (byte)250, (byte)(170 * shown)));
+
+        // The wire handle, an arc over the mouth from one side to the other
+        Vector3 across = new Vector3(0f, 0f, Pouring.BucketRadius);
+        for (int i = 0; i <= 10; i++)
+        {
+            float t = i / 10f * MathF.PI;
+            Vector3 p = mouth + across * MathF.Cos(t) + up * (Pouring.BucketRadius * 0.85f * MathF.Sin(t));
+            shapes.Ball(p, new Vector3(0.028f), new Color((byte)220, (byte)255, (byte)250, (byte)(160 * shown)));
+        }
+
+        // Where it lands: a dotted line down from the lip, and a ring on the ground or around the feeder
+        Color ring = new Color(ringColor.R, ringColor.G, ringColor.B, (byte)(220 * shown));
+        Vector3 ground;
+        float ringRadius;
+        if (pour.Target is Feeder feeder)
+        {
+            ground = view.BoxToScene(view.ToLocal(feeder.Position + new Vector3(0f, feeder.Info.CatchHeight, 0f)));
+            ringRadius = feeder.Info.CatchRadius * view.Zoom;
+
+            // A feeder that's nearly full turns the ring amber; a full one pulses it
+            float full = feeder.Held / feeder.Info.Capacity;
+            if (full >= NearlyFull)
+            {
+                float warn = MathEx.Smooth(NearlyFull, 1f, full);
+                if (full >= 0.99f) warn *= 0.65f + 0.35f * MathF.Sin((float)Raylib.GetTime() * 8f);
+                ring = Palette.Mix(ring, new Color(WarnAmber.R, WarnAmber.G, WarnAmber.B, ring.A), warn);
+            }
+        }
+        else
+        {
+            ground = view.BoxToScene(pour.Spot);
+            ringRadius = 0.3f * view.Zoom;
+        }
+        ground.Y += 0.03f;
+        Raylib.DrawCircle3D(ground, ringRadius, Vector3.UnitX, 90f, ring);
+        Raylib.DrawCircle3D(ground, ringRadius * 0.55f, Vector3.UnitX, 90f, new Color(ring.R, ring.G, ring.B, (byte)(ring.A / 2)));
+        Vector3 dropTop = view.BoxToScene(new Vector3(pour.Spot.X, pour.Lip(view), pour.Spot.Z));
+        float drop = dropTop.Y - ground.Y;
+        for (float d = 0.1f; d < drop - 0.1f; d += 0.3f)
+        {
+            Raylib.DrawLine3D(new Vector3(dropTop.X, dropTop.Y - d, dropTop.Z), new Vector3(dropTop.X, dropTop.Y - d - 0.14f, dropTop.Z),
+                              new Color(ring.R, ring.G, ring.B, (byte)(ring.A / 2)));
+        }
     }
 
     // A rock is one squashed dome (its true shape, see Rock.HeightAt) with a few lower lumps around its sides,
@@ -371,6 +448,24 @@ public partial class WorldDrawer
     }
 
     // Feeders standing in view (a ring under the selected one), plus the see-through one following the mouse while placing.
+    // The tube's stripes, one per run of the same seed, bottom first (layers are bottom first). Reused, never reallocated.
+    private readonly List<(Color Color, float Share)> tubeBands = new();
+
+    private void FillTubeBands(Feeder feeder)
+    {
+        tubeBands.Clear();
+        float held = feeder.Held;
+        if (feeder.Seed == null || held <= 0.001f) return;
+        SeedType? last = null;
+        foreach (SeedLayer layer in feeder.Seed.Layers)
+        {
+            float share = layer.Amount / held;
+            if (layer.Seed == last) tubeBands[^1] = (tubeBands[^1].Color, tubeBands[^1].Share + share);
+            else tubeBands.Add((Seeds.Get(layer.Seed).Color, share));
+            last = layer.Seed;
+        }
+    }
+
     private void DrawFeeders(ViewWindow view, Color ringColor)
     {
         GameEngine engine = GameEngine.Instance;
@@ -378,11 +473,12 @@ public partial class WorldDrawer
         {
             if (!view.IsShown(feeder.Position, feeder.Info.FootRadius + 0.5f)) continue;
 
-            float fill = feeder.Held / feeder.Info.Capacity;
+            float fill = Math.Clamp(feeder.ShownHeld / feeder.Info.Capacity - feeder.Slump, 0f, 1f);
             Color seedColor = feeder.Seed != null ? Seeds.Get(feeder.Seed.MainSeed).Color : Color.Blank;
             Vector3 scenePos = view.BoxToScene(view.ToLocal(feeder.Position));
+            if (feeder.Style == FeederStyle.Tube) FillTubeBands(feeder);
             FeederModel.Draw(shapes, scenePos, view.Zoom * Feeders.WorldScale, view.YawDegrees,
-                             feeder.Style, fill, seedColor, Color.White);
+                             feeder.Style, fill, seedColor, Color.White, bands: feeder.Style == FeederStyle.Tube ? tubeBands : null);
 
             if (feeder == engine.SelectedFeeder)
             {

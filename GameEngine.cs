@@ -8,7 +8,7 @@ public class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.33 Alpha";
+    public const string Version = "Birb Cube 5.43 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -32,6 +32,9 @@ public class GameEngine
     public BirbDesigner Designer { get; private set; }
     public FeederPlacer Placer { get; private set; }
     public Radio Radio { get; private set; }
+    public Tv Tv { get; private set; }
+    public TableSetKind OnTable { get; private set; } = TableSetKind.Radio;    // which one stands beside the pedestal (Esc menu)
+    public ITableSet TableSet => OnTable == TableSetKind.Tv ? Tv : Radio;
     public Projector Projector { get; private set; }
     public SaveGame Saves { get; private set; }
     public Hands Hands { get; private set; }
@@ -144,6 +147,7 @@ public class GameEngine
         Designer = new BirbDesigner();
         Placer = new FeederPlacer();
         Radio = new Radio();
+        Tv = new Tv();
         Projector = new Projector();
         Saves = new SaveGame();
         Hands = new Hands();
@@ -165,8 +169,9 @@ public class GameEngine
 
         Sounds.Load();
         Radio.Load();
+        Tv.Load();
         Renderer.Load(View);
-        Rocker.Load();
+        Rocker.Load(Renderer.Backdrop.RoomShader);    // after the Renderer, whose room shader it uses
         BirbBuilder.Load(Renderer.HoloShader);
         Birds.LoadAll();    // Designer species and saves join the list before the world (and its birds) loads
 
@@ -192,6 +197,7 @@ public class GameEngine
 
         Saves.Save(this);    // closing the window or quitting from the menu both end up here
         Settings.Save(this);
+        BackgroundWriter.Flush();    // the radio's station files are written in the background
         rlImGui.Shutdown();
         Bucket.Unload();
         Renderer.Unload();
@@ -199,6 +205,7 @@ public class GameEngine
         BirbBuilder.Unload();
         UiText.Unload();
         Radio.Unload();
+        Tv.Unload();
         Sounds.Unload();
         Raylib.CloseWindow();
     }
@@ -221,16 +228,31 @@ public class GameEngine
     private int slowLines;
     private int framesRun;
     private float rawUpdateMs, rawDrawMs;
+    private readonly FramePhases phases = new();        // which update step was slowest, for the slow-frame log
+    private readonly FramePhases drawPhases = new();    // and which draw step
+    private readonly int[] gcCountSeen = new int[3];    // garbage collections per generation, as of the last check
+    private TimeSpan gcPauseSeen;                       // total time the garbage collector has paused the game, as of the last check
 
     private void LogSlowFrame(float dt)
     {
+        // Garbage collections during the previous frame (checked every frame, so the numbers belong to that frame)
+        int gen0 = GC.CollectionCount(0) - gcCountSeen[0];
+        int gen1 = GC.CollectionCount(1) - gcCountSeen[1];
+        int gen2 = GC.CollectionCount(2) - gcCountSeen[2];
+        for (int g = 0; g < 3; g++) gcCountSeen[g] = GC.CollectionCount(g);
+        TimeSpan pauseNow = GC.GetTotalPauseDuration();
+        double gcPauseMs = (pauseNow - gcPauseSeen).TotalMilliseconds;
+        gcPauseSeen = pauseNow;
+
         framesRun++;
         if (framesRun < 5 || dt < SlowFrameSeconds || slowLines >= MaxSlowLines) return;    // the first frames are start-up
         slowLines++;
         try
         {
             string line = $"{DateTime.Now:HH:mm:ss} {Version} frame {dt * 1000f:0} ms (previous frame: update {rawUpdateMs:0}, draw {rawDrawMs:0}) " +
-                          $"on={Projector.IsOn} cube={Projector.Cube:0.00} scene={Mode.Showing}{Environment.NewLine}";
+                          $"on={Projector.IsOn} cube={Projector.Cube:0.00} scene={Mode.Showing} slowest update step: {phases.Worst}; slowest radio step: {Radio.Player.Phases.Worst}; slowest web step: {Radio.Player.Web.Phases.Worst}; " +
+                          $"slowest draw step: {drawPhases.Worst}; slowest renderer step: {Renderer.Phases.Worst}; labels made: {Renderer.ChatMessages.LabelsMade}; " +
+                          $"GC gen0/1/2: {gen0}/{gen1}/{gen2}, paused {gcPauseMs:0} ms{Environment.NewLine}";
             File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "slowframes.txt"), line);
         }
         catch (IOException) { }    // a log that can't be written is not worth a crash
@@ -251,9 +273,13 @@ public class GameEngine
     private void Update(float dt)
     {
         updateClock.Restart();
+        phases.Begin();
 
         UpdateSystems(dt);
+        phases.Mark("the rest of the update");
         Hands.Update(dt, Camera.Camera, showColor: Menu.ShowingSettings);
+        phases.Mark("Hands");
+        phases.Finish();
 
         // Smoothed so the number is readable instead of flickering
         float ms = (float)updateClock.Elapsed.TotalMilliseconds;
@@ -266,11 +292,16 @@ public class GameEngine
     {
         UpdateBackground(dt);
         FrameInput input = ReadInput();
+        phases.Mark("ReadInput");
 
         // While the menu is open it takes all input and the rest of the box waits.
         // (Skipped while typing a name, so the Esc that cancels the name doesn't also open the menu.)
         if (!input.TypingName) Menu.Update(this);
-        if (Menu.IsOpen) return;
+        if (Menu.IsOpen)
+        {
+            Pour.Hide();    // the bucket isn't updated behind the menu, so it goes
+            return;
+        }
 
         UpdateRoomControls(ref input);
 
@@ -282,6 +313,7 @@ public class GameEngine
         }
         if (Designer.IsOpen)
         {
+            Pour.Hide();
             UpdateDesigning(dt, input.MouseBlocked);
             return;
         }
@@ -293,11 +325,17 @@ public class GameEngine
             UI.ShowTools = !UI.ShowTools;
         }
 
+        phases.Mark("menu, room controls, keys");
         UpdateScene(dt, ref input);
+        phases.Mark("scene");
         UpdateCameraAndRing(dt, ref input);
+        phases.Mark("camera and ring");
         UpdateBoxClicks(dt, input);
+        phases.Mark("box clicks");
         UpdateSimulation(dt, input.BirdsShowing);
+        phases.Mark("simulation");
         UpdatePanels(dt, input);
+        phases.Mark("panels");
     }
 
     // The time keys: P or Space pause, 1 / 2 / 3 pick 1x / 2x / 4x, - and + step one speed slower or faster.
@@ -348,14 +386,21 @@ public class GameEngine
     // Bird sounds fade out while the store is showing or the box is off.
     private void UpdateBackground(float dt)
     {
-        var radio = Radio.Player;
-        float radioHeard = radio.On ? radio.Volume * radio.Volume * radio.Warmth : 0f;    // how loud the radio is now
+        float radioHeard = MathF.Max(Radio.Heard, Tv.Heard);    // how loud the radio or TV is now
         float creekNear = CreekSound.Nearness(Pool.Current?.CreekDistance(View.Center) ?? float.MaxValue);    // how near the view is to the creek
+        phases.Mark("start of update");
         Sounds.Update(dt, Menu.IsOpen || Designer.IsOpen, Mode.Showing == BoxScene.Birds && Projector.IsOn, Projector.Lens, Weather.Rain,
                       Camera.Immersion, 1f - Clock.Light.Darkness, radioHeard, creekNear);
+        SeedSounds.Update(Pour, Bucket.Bucket, Menu.IsOpen || Designer.IsOpen);
+        phases.Mark("Sounds");
         Radio.Update(dt, ducked: Menu.IsOpen, Camera.Immersion);    // keeps playing, quieter, behind the Esc menu and in the Hologram View
+        phases.Mark("Radio");
+        Tv.Update(dt, ducked: Menu.IsOpen, Camera.Immersion);       // the one put away is off, but still cools down
+        phases.Mark("Tv");
         Projector.Update(dt);                     // keeps starting up or shutting down behind the menu too
+        phases.Mark("Projector");
         Saves.Update(dt, this);                   // autosave, on real time
+        phases.Mark("Saves");
     }
 
     // Who has the mouse and keyboard this frame, plus the keys that work everywhere (F fullscreen, F9 screenshot).
@@ -396,27 +441,32 @@ public class GameEngine
         // In the Hologram View the room has faded away, so the radio and the power button can't be reached
         bool roomHidden = Camera.RoomHidden;
 
-        // The radio has the mouse while it's over the radio or turning one of its knobs
-        Radio.HandleInput(Mouse.RayInRoom(), input.MouseBlocked || roomHidden);
-        input.MouseBlocked |= Radio.UsingMouse;
-        if (input.HandsFree && !roomHidden) ReachForRadio();
+        // The radio or TV has the mouse while it's over it or holding one of its controls
+        TableSet.HandleInput(Mouse.RayInRoom(), input.MouseBlocked || roomHidden);
+        input.MouseBlocked |= TableSet.UsingMouse;
+        if (input.HandsFree && !roomHidden) ReachForTableSet();
 
-        input.MouseOverLogo = !input.MouseBlocked && !roomHidden && Pedestal.RayHitsLogo(Mouse.RayInRoom(), View);
+        // The power button is the logo button on the control deck
+        input.MouseOverLogo = !input.MouseBlocked && !roomHidden && ControlDeck.RayHitsPower(Mouse.RayInRoom());
         Projector.LogoHovered = input.MouseOverLogo;
-        if (input.MouseOverLogo && input.HandsFree) Hands.Press(HandSide.Right, Pedestal.LogoFace(View), Vector3.UnitZ, pushed: Camera.IsHolding);
+        if (input.MouseOverLogo && input.HandsFree)
+        {
+            Vector3 face = ControlDeck.PowerFace(out Vector3 facing);
+            Hands.Press(HandSide.Right, face, facing, pushed: Camera.IsHolding);
+        }
     }
 
-    // The box shows either the bird world or the store; the rocker on the pedestal's front switches.
+    // The box shows either the bird world or the store; the rocker on the control deck switches.
     // The right hand comes up to press whichever half the mouse is on.
     // While the store is showing, the birds ignore the mouse and WASD (see ClickInStore for its clicks).
     // Nothing in the box takes the mouse or WASD until the projector is fully on (the rocker won't budge either).
     private void UpdateScene(float dt, ref FrameInput input)
     {
         input.BoxReady = Projector.Ready;
-        if (!input.MouseBlocked && !Camera.RoomHidden && Rocker.RayHits(Mouse.RayInRoom(), View, out BoxScene half)) input.RockerHalf = half;
+        if (!input.MouseBlocked && !Camera.RoomHidden && Rocker.RayHits(Mouse.RayInRoom(), out BoxScene half)) input.RockerHalf = half;
         if (input.RockerHalf != null && input.HandsFree)
         {
-            Vector3 face = Rocker.FacePoint(View, input.RockerHalf.Value, out Vector3 facing);
+            Vector3 face = Rocker.FacePoint(input.RockerHalf.Value, out Vector3 facing);
             Hands.Press(HandSide.Right, face, facing, pushed: Camera.IsHolding);
         }
         if (Mode.Update(dt)) OnSceneSwapped();
@@ -500,26 +550,25 @@ public class GameEngine
         Pour.Update(dt, pourBlocked, Mouse, Bucket.Bucket, FoodSpawner, View);
     }
 
+    // SIM STEPS: a slow frame never becomes one big leap. A frame counts for at most MaxSimFrame of real time (the rest
+    // of a hitch is dropped, not caught up), and its sim time is cut into equal steps no longer than MaxSimStep, each a
+    // full pass of the world. So a hitch at 4x can't carry a bird through a rock or across the creek in one jump.
+    private const float MaxSimFrame = 0.1f;
+    private const float MaxSimStep = 1f / 30f;
+
     // The bird world, its clock, its weather and the Storyteller's events move on (unless paused), then birds that left
     // are forgotten by the selection. birdsShowing: you're watching the garden, so events may center on the view.
     private void UpdateSimulation(float dt, bool birdsShowing)
     {
         if (!Paused)
         {
-            float simDt = dt * SimSpeed;
-            SimTime += simDt;
-            Clock.Advance(simDt);
-            Clock.Refresh();
-            Weather.Update(simDt, Clock, World, Wear);
+            float simDt = MathF.Min(dt, MaxSimFrame) * SimSpeed;
+            int steps = Math.Max(1, (int)MathF.Ceiling(simDt / MaxSimStep));
+            for (int i = 0; i < steps; i++) StepWorld(simDt / steps, birdsShowing);
+
             Weather.UpdateLightning(dt);    // real seconds, so the glow never quickens at higher speeds
             Sky.Update(dt);
-
-            UpdateEntities(simDt);
             BirdSpawner.CheckRareSeen(View);
-            BirdSpawner.Update(simDt);
-            Story.Update(simDt, birdsShowing);
-            FoodSpawner.Update(simDt);
-            Wear.Update(simDt, World);
         }
 
         World.FlushChanges();
@@ -529,6 +578,21 @@ public class GameEngine
         if (FollowedBird != null && !World.Contains(FollowedBird)) FollowedBird = null;
         if (SelectedFeeder != null && !SelectedFeeder.InWorld) SelectedFeeder = null;
         if (HoveredBird != null && !World.Contains(HoveredBird)) HoveredBird = null;
+    }
+
+    // One sim step of the whole world. Adds and removes are applied after each step, so the next step sees them.
+    private void StepWorld(float simDt, bool birdsShowing)
+    {
+        SimTime += simDt;
+        Clock.Advance(simDt);
+        Clock.Refresh();
+        Weather.Update(simDt, Clock, World, Wear);
+        UpdateEntities(simDt);
+        BirdSpawner.Update(simDt);
+        Story.Update(simDt, birdsShowing);
+        FoodSpawner.Update(simDt);
+        Wear.Update(simDt, World);
+        World.FlushChanges();
     }
 
     // The screen panels and labels, and the view following its bird.
@@ -590,10 +654,18 @@ public class GameEngine
     // The hand that turns the ring: the right one for a drag that started toward the right, else the left.
     private HandSide RingHand() => Camera.TurnStartedRight ? HandSide.Right : HandSide.Left;
 
-    // The right hand reaches for whichever radio control the mouse is on: a finger for the buttons, a grip for the knobs.
-    private void ReachForRadio()
+    // Puts the radio or the TV beside the pedestal; the other is switched off and put away.
+    public void PutOnTable(TableSetKind kind)
     {
-        if (!Radio.HandTarget(out Vector3 point, out Vector3 facing, out bool isKnob, out bool holding, out float twist)) return;
+        if (kind == OnTable) return;
+        TableSet.SwitchOff();
+        OnTable = kind;
+    }
+
+    // The right hand reaches for whichever radio or TV control the mouse is on: a finger for the buttons, a grip for the knobs.
+    private void ReachForTableSet()
+    {
+        if (!TableSet.HandTarget(out Vector3 point, out Vector3 facing, out bool isKnob, out bool holding, out float twist)) return;
         if (isKnob) Hands.GripKnob(HandSide.Right, point, facing, holding, twist);
         else Hands.Press(HandSide.Right, point, facing, holding);
     }
@@ -721,23 +793,31 @@ public class GameEngine
     private void Draw()
     {
         drawClock.Restart();
+        drawPhases.Begin();
         Raylib.BeginDrawing();
             Color accent = Palette.ToColor(Renderer.HoloColor);
-            Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Designer, Radio, Projector, Hands, Rocker);
+            TableSet.PrepareDraw();    // the TV paints its screen before the 3D passes
+            drawPhases.Mark("TV screen");
+            Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Designer, TableSet, Projector, Hands, Rocker);
+            drawPhases.Mark("renderer");
             Sides.Draw(this, accent);
             Hud.Draw(this, accent);
             Map.Draw(this, accent);
             Bucket.Draw(accent);
             Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
             Ledger.Draw(Store, Camera.HologramCamera, accent);    // and the ledger's to the book
-            Radio.DrawLabel(Camera.Camera, accent);
+            TableSet.DrawLabel(Camera.Camera, accent);
+            drawPhases.Mark("panels");
 
             rlImGui.Begin();
                 if (!Menu.IsOpen && !Designer.IsOpen) UI.Draw(this);
-                if (!Menu.IsOpen && !Designer.IsOpen) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
+                if (!Menu.IsOpen && !Designer.IsOpen && OnTable == TableSetKind.Radio) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
                 if (!Menu.IsOpen) Designer.DrawWindow(this);
             rlImGui.End();
+            drawPhases.Mark("ImGui");
             Menu.Draw(this, accent);
+            drawPhases.Mark("menu");
+            drawPhases.Finish();
 
             // Measured before EndDrawing, which waits for the screen to be ready.
             float ms = (float)drawClock.Elapsed.TotalMilliseconds;

@@ -53,6 +53,7 @@ public class TraitEffects
     public float PerchChance = 1f;        // times: how often a pause near a rock becomes a sit on top
     public float PerchStay = 1f;          // times: how long it sits on a rock before hopping down
     public Company Company = Company.Anyone;    // who it minds: it won't share a rock with them, and food they're at counts as farther
+    public float Boldness = 1f;           // times: how it fares in a squabble over fresh food (the bolder bird keeps the pile)
 
     // APPETITE
     public float HungerSpeed = 1f;        // times: how fast it gets hungry
@@ -166,15 +167,15 @@ public static class Traits
         // NERVE
         [Trait.FaintHearted] = new TraitInfo("Faint-hearted", TraitScale.Nerve, 1f,
             "Startles at its own shadow. Keeps well clear of other birds, eats where no one else is, and only sits on an empty rock.",
-            e => { e.PersonalSpace = 2.2f; e.PerchChance = 0.6f; e.Company = Company.Alone; }),
+            e => { e.PersonalSpace = 2.2f; e.PerchChance = 0.6f; e.Company = Company.Alone; e.Boldness = 0.4f; }),
 
         [Trait.Wary] = new TraitInfo("Wary", TraitScale.Nerve, 1.5f,
             "Trusts its own kind and few others. Keeps a little room around itself, and would rather not eat beside a stranger.",
-            e => { e.PersonalSpace = 1.5f; e.Company = Company.KinOnly; }),
+            e => { e.PersonalSpace = 1.5f; e.Company = Company.KinOnly; e.Boldness = 0.7f; }),
 
         [Trait.StoutHearted] = new TraitInfo("Stout-hearted", TraitScale.Nerve, 1f,
             "Fears nothing smaller than a hawk. Shoulders in close and claims the high rocks.",
-            e => { e.PersonalSpace = 0.5f; e.PerchChance = 1.8f; }),
+            e => { e.PersonalSpace = 0.5f; e.PerchChance = 1.8f; e.Boldness = 1.8f; }),
 
         // APPETITE
         [Trait.Dainty] = new TraitInfo("Dainty", TraitScale.Appetite, 1f,
@@ -395,6 +396,7 @@ public static class Traits
         ("Space kept from others", e => e.PersonalSpace, Times),
         ("How often it perches", e => e.PerchChance, Times),
         ("How long it perches", e => e.PerchStay, Times),
+        ("Holds its ground at fresh seed", e => e.Boldness, Times),
         ("Hunger speed", e => e.HungerSpeed, Times),
         ("Looks for food below", e => e.HungryAt, Fed),
         ("Stops eating at", e => e.FullAt, Fed),
