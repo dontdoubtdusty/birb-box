@@ -24,8 +24,10 @@
 # Rule for writing pages: plain words, for players. Say what things are, what tends to cause what, and what to do.
 # Numbers only where the game shows them too (prices, the ledger's rate, counts on screen) or where they are part of
 # the design (five days to a season). No odds, thresholds or tuning numbers: those change and live in the code.
-# Flavor goes in names, not in the instructions (vision.md, Readability rule). Keep it current: a feature that changes
-# anything a player sees changes its page in the same change. The first page is the main page.
+# Flavor goes in names, not in the instructions (vision.md, Readability rule). Describe how something looks only when
+# it helps the player find or recognize it ("the red power button" yes, "a rose glow into warm gold" no). Keep it
+# current: a feature that changes anything a player sees changes its page in the same change. The first page is the
+# main page.
 
 == main | Main page | Getting started
 @portal Getting started | shot:room
@@ -46,7 +48,7 @@
 @fact ...that the Hawk's Shadow is the only danger in the garden, and nobody gets hurt? See [[hawk]].
 @fact ...that a rainbow shows only when the sun is low and rain is still falling opposite it? See [[rainbows]].
 @fact ...that Night Owls keep the opposite hours, and Dusk Doves are the night crowd? See [[daynight]].
-Welcome to the Birb Cube wiki, the guide to the little holographic bird garden on the table of a spaceship cabin. You scatter seed, birds come, and over time you get to know them: who comes back, who is bold, who naps on the warm rock.
+This is the guide to Birb Cube, a holographic bird garden on a table in a spaceship cabin. You scatter seed, birds come, and you get to know them: who comes back, who is bold, who naps on the rock.
 
 New here? Read [[firststeps]] first, then [[controls]].
 
@@ -58,11 +60,11 @@ New here? Read [[firststeps]] first, then [[controls]].
 @info Inside: A patch of a living bird world
 @cat Getting started
 @see firststeps, cabin, garden
-Birb Cube is a toy on a table in a small cabin aboard a spaceship. On top of the [[puck|Halo Puck]] floats a glowing cube, and inside the cube is a patch of a living bird world: grass, rocks, a pond, a creek, and birds going about their day.
+Birb Cube is a toy on a table in a cabin aboard a spaceship. A glowing cube floats over the [[puck|Halo Puck]], and inside it is a patch of a bird world: grass, rocks, a pond, a creek and birds.
 
-The cube is a window onto a bigger land. The birds keep living outside it, wandering into the fog at its walls and back out again. You can move the window around, step inside it, and switch it to a seed store, the [[granary]].
+The cube shows only part of a bigger land. Birds come and go through the fog at its walls. You can move the view around, step inside it, and switch the cube to a seed store, the [[granary]].
 
-The company that makes Birb Cube built its whole brand on a cheerful, half-remembered idea of the Middle Ages. That is why the birds are called Emberwings and Gildfinches, the store is a granary and you pay in feathers.
+Its maker loves the Middle Ages, which is why the birds are called Emberwings and Gildfinches, the store is a granary and you pay in feathers.
 
 ## What you do
 - Scatter seed and fill feeders, so birds come and stay. See [[feeding]].
@@ -71,7 +73,7 @@ The company that makes Birb Cube built its whole brand on a cheerful, half-remem
 - Design your own birds in the [[designer]].
 
 ## The cozy rule
-Nothing in Birb Cube punishes you. Birds never die of neglect: a hungry bird simply leaves, and might come back. Time only passes while the game is running. Paying attention gets you more, but looking away costs nothing.
+Nothing in Birb Cube punishes you. Birds never die of neglect: a hungry bird leaves, and may come back. Time passes only while the game is running. Paying attention gets you more, but looking away costs nothing.
 
 == firststeps | First steps | Getting started
 @info Time: A few minutes
@@ -79,21 +81,21 @@ Nothing in Birb Cube punishes you. Birds never die of neglect: a hungry bird sim
 @see controls, pouring, feathers
 > For every key and click, see [[controls]].
 ## Switch it on
-The box starts off. Click the red power button with the Birb Cube logo on the [[deck|control deck]] in front of the cube. The projector whirs up and the cube rises out of the light.
+The box starts off. Click the red power button with the Birb Cube logo on the [[deck|control deck]] in front of the cube.
 
 ## Scatter some seed
-Click a seed bag in the left column to put a scoop in the [[bucket|seed bucket]]. Then hold the right mouse button over the garden: the bucket tips and seed pours out where it hangs. A tap pours a pinch; holding pours more. See [[pouring]].
+Click a seed bag in the left column to put a scoop in the [[bucket|seed bucket]]. Then hold the right mouse button over the garden to pour where the bucket hangs. A tap pours a pinch; holding pours more. See [[pouring]].
 
 A new world already has a little wild seed lying about, so the first birds may arrive before you pour anything.
 
 ## Wait for birds
-Birds fly in out of the fog, drawn by seed they like. Each arrival says so over its head ("has entered the chat"). Click a bird to see its [[card|bird card]].
+Birds fly in through the fog to seed they like. A line over each new bird's head says it "has entered the chat". Click a bird to see its [[card|bird card]].
 
 ## Pick up feathers
 A bird that finishes a good meal sometimes drops a feather. Click it before it fades. Feathers are the money of the [[granary]], where you buy more seed and feeders.
 
 ## Visit the store
-Flip the BIRB / SHOP rocker on the control deck to SHOP. The garden fogs over and the store appears. Its shelves fill as you collect feathers. Flip back to BIRB to return.
+Flip the BIRB / SHOP rocker on the control deck to SHOP to show the store in the cube. More shelves open as you collect new kinds of feathers. Flip back to BIRB to return.
 
 == controls | Controls | Getting started
 @info Menu: Esc
@@ -133,16 +135,16 @@ These are also listed in the game: Esc, then Controls.
 @info Leave: Double-click again
 @cat Getting started, Views
 @see daynight, rainbows
-Double-click the cube while it shows the birds, and your hands push the cube apart while the camera dives through its wall. You land standing low in the garden, looking across it, as if you were a bird yourself.
+Double-click the cube while it shows the birds to step inside. You stand low in the garden and look across it at bird height.
 
-Inside, the garden carries on past where the cube's walls would be, fading into mist and a misty treeline. The cabin is gone and a sky takes its place, with the sun, moon and stars at the right places for the time of day. Birds and rain come forward in the sound, and the forest can be heard by day.
+Inside, the garden carries on past the cube's walls into mist and a treeline. The cabin is replaced by a sky, with the sun, moon and stars where they should be for the time of day. Birds and rain sound louder, and you hear the forest by day.
 
-- Drag sideways to turn the garden around you, up and down to look lower or higher.
+- Drag sideways to turn, up and down to look lower or higher.
 - The mouse wheel zooms the bird world.
 - The side columns slide away; move the mouse to a screen edge to bring them back.
 - The cabin's controls don't work from inside. Double-click again to come back out.
 
-Some things show only from inside: [[rainbows]], far lightning over the treeline in a [[storms|thunderstorm]], and the misty land beyond the walls.
+Some things show only from inside: [[rainbows]], far lightning over the treeline in a [[storms|thunderstorm]], and the land beyond the walls.
 
 The Hologram View is for the birds only, not the store.
 
@@ -165,9 +167,9 @@ Esc opens the menu and pauses the garden; closing it puts things back as they we
 @info While closed: Time stands still
 @cat Getting started
 @see menu, regulars
-The garden saves itself every couple of minutes and when you quit: the birds, the regulars who are away, the seed, your feathers, the weather and the time of day. Settings are kept apart from the world, so a New world keeps them.
+The garden saves every couple of minutes and when you quit: the birds, the regulars who are away, the seed, your feathers, the weather and the time of day. Settings are saved separately, so a New world keeps them.
 
-Time does not pass while the game is closed. You come back to the same hour you left. Inside the game, the birds keep living even while the box is switched off or you are in the store.
+Time does not pass while the game is closed; you come back to the hour you left. While the game is running, the birds keep living even with the box switched off or the store showing.
 
 == cabin | The cabin | The cabin
 @image shot:room
@@ -175,21 +177,21 @@ Time does not pass while the game is closed. You come back to the same hour you 
 @info Place: A small cabin on a spaceship
 @cat The cabin
 @see puck, deck, radio, tv
-You sit at a table in a small cabin aboard a spaceship. Behind the table a big window looks out on slowly drifting stars and a painted planet. On the table: a mug, a few books, a tablet, a child's drawing, a candle, Birb Cube itself and either the [[radio]] or the [[tv|TV]].
+You sit at a table in a small cabin on a spaceship, with a window onto the stars behind it. On the table are Birb Cube, the [[radio]] or the [[tv|TV]], and a few odds and ends.
 
-The cabin keeps its own light. Day and night, rain and storms happen only inside the cube.
+Day, night, rain and storms happen only inside the cube; the cabin stays the same.
 
 ## Your hands
-You have two hands, which appear when there is something to do and fade away after. A finger presses buttons, a thumb and finger turn knobs, and a hand rests on the compass ring while you turn the cube. Their color is set in the [[menu|Esc menu's]] Settings: a range of alien blue-green shades, or Groening yellow.
+Two hands appear when there is something to do and fade away after: they press buttons, turn knobs and hold the compass ring while you turn the cube. Set their color in the [[menu|Esc menu's]] Settings: blue-green shades, or Groening yellow.
 
 == puck | The Halo Puck | The cabin
 @info Made of: Walnut and brass
 @info Carries: The cube and the compass ring
 @cat The cabin, Hardware
 @see deck, cabin
-The Halo Puck is the small dark walnut base under the cube, with a brass foot band and a mother-of-pearl bird set into its front. A brass emitter on top throws four thin beams of light up to the cube's floor corners.
+The Halo Puck is the base the cube floats over.
 
-Around the cube floats the compass ring, held up by the beams. Its notches and letters (N, E, S, W) turn with the cube when you drag it, so you always know which way the garden faces. The build's name is engraved on it.
+The compass ring around the cube turns with it when you drag. Its letters (N, E, S, W) show which way the garden faces. The build's name is engraved on it.
 
 == deck | The control deck | The cabin
 @image shot:room
@@ -197,30 +199,30 @@ Around the cube floats the compass ring, held up by the beams. Its notches and l
 @info Controls: Power button, BIRB / SHOP rocker, day dial
 @cat The cabin, Hardware
 @see puck, granary, daynight
-The control deck is the low black console on the table in front of the cube, joined to the puck by a cloth cord. Left to right on its panel:
-- The power button: a red domed button with the Birb Cube logo. Switches the projector on or off.
-- The BIRB / SHOP rocker: flips the cube between the garden and the [[granary]]. The lit half shows which one is up. It only works while the box is fully on.
-- The day dial: a painted band scrolling behind glass past a pointer, night blue, dawn rose, day gold and dusk amber, with the sun at noon and the moon at midnight. It shows the time of day in the garden at a glance.
+The control deck is the console on the table in front of the cube. Left to right:
+- The power button: the red button with the Birb Cube logo. Switches the cube on or off.
+- The BIRB / SHOP rocker: switches the cube between the garden and the [[granary]]. The lit half shows which one is up. It only works while the box is fully on.
+- The day dial: the time of day in the garden. Night is blue, dawn rose, day gold and dusk amber; the sun marks noon and the moon midnight.
 
 == radio | The radio | The cabin
 @info Plays: Your music and web radio
 @info Dial: FM, 88 to 108
 @cat The cabin, Sound
 @see tv, cabin
-The cathedral radio beside the cube plays two kinds of station.
-- Folder stations: each sub-folder of the Radio folder next to the game is a station of your own songs. Each keeps its own clock, so when you tune in you land partway through whatever it is playing, like a real station. A station.txt inside can set its name and frequency.
+The radio beside the cube plays two kinds of station.
+- Folder stations: each sub-folder of the Radio folder next to the game is a station playing your own songs. Stations keep playing while you are tuned away, so you tune in partway through a song. A station.txt inside can set its name and frequency.
 - Web stations: live internet radio. Click the radio's tuning window to open the station finder, where you search by name, genre or country (or paste a link), listen, and add stations to your dial.
 
-Turn the knobs by dragging or with the wheel. Between stations you hear static. The radio sounds like a small speaker, a little thin and warm. It plays quieter while the Esc menu is open and when you are inside the [[holoview]].
+Drag the knobs or use the wheel over them. Between stations you hear static. The radio plays quieter while the Esc menu is open and inside the [[holoview]].
 
 == tv | The TV | The cabin
 @info Plays: Public-domain shows and your videos
 @info Swap: Esc menu, Settings, On the table
 @cat The cabin, Sound
 @see radio
-The mini CRT TV can stand in the radio's place (choose it in the [[menu|Esc menu's]] Settings). It has power, volume and channel buttons; the wheel over it sets the volume.
+The TV can stand in the radio's place (choose it in the [[menu|Esc menu's]] Settings). It has power, volume and channel buttons; the wheel over it sets the volume.
 
-Each channel is set in TV/channels.txt next to the game: a public-domain collection from the Internet Archive, or a folder of your own videos. Channels broadcast on their own clocks, so flipping away and back finds the show further along. Numbers with nothing on them show snow.
+Each channel is set in TV/channels.txt next to the game: a public-domain collection from the Internet Archive, or a folder of your own videos. Channels keep playing while you are away from them. Empty channels show static.
 
 == panels | The side columns | The cabin
 @image shot:card
@@ -229,10 +231,10 @@ Each channel is set in TV/channels.txt next to the game: a public-domain collect
 @info Right: The garden's stats, the bird card, the map
 @cat The cabin, Interface
 @see bucket, card, feathers
-Two brass columns frame the screen.
+There is a column on each side of the screen.
 
 ## Left column
-The [[bucket|seed bucket]]: the seed bags, Stir and Empty, the see-through bucket, the label of the bag under your mouse, and ATTRACTS, which species the seed in the bucket would draw.
+The [[bucket|seed bucket]]: the seed bags, Stir and Empty, the bucket itself, the label of the bag under your mouse, and ATTRACTS, which species the seed in the bucket would draw.
 
 ## Right column
 The garden's stats: how many birds and how much food are about, the time of day ("Day 3, Spring" and a dial), the [[weather]] word, and your [[feathers|feather collection]]: a colored dot and a count for each kind you have found. Hover a dot for its name.
@@ -246,26 +248,24 @@ Under the stats, the [[card|card]] of the selected bird or feeder, and the map o
 @info Edges: Fog
 @cat The garden
 @see ground, rocks, wellspring, creek
-The garden is a patch of gently rolling land: grass and bare dirt, a few rocks, a pond called the [[wellspring|Wellspring]] and a [[creek]] running through it all. Each new world rolls a fresh one.
+The garden is a patch of rolling land with grass, bare dirt, a few rocks, a pond called the [[wellspring|Wellspring]] and a [[creek]]. Each new world makes a new one.
 
-The cube shows only part of it. Pan with W, A, S, D or the map, zoom with the wheel. The world ends in fog: you can't pan past it, and birds come and go through it.
+The cube shows only part of it. Pan with W, A, S, D or the map, and zoom with the wheel. You can't pan past the fog at the edges; birds come and go through it.
 
-Everything in the garden sits on the ground: birds walk the slopes, seed rolls a little way downhill, and rain gathers in the hollows.
+Birds walk the slopes, seed rolls a little way downhill, and rain collects in the hollows.
 
 == ground | Ground and grass | The garden
 @info Wears: Where birds feed
 @info Grows back: Slowly
 @cat The garden
 @see sprouts, puddles
-Grass wears bare where birds gather and where seed lies, and grows back when they leave, so you can see where the busy spots of your garden are. The grass grows lusher in a ring around each rock and along the water's edge.
-
-The ground darkens when it is wet after [[weather|rain]] and dries over a few hours.
+Grass wears bare where birds gather and where seed lies, and grows back after they leave. The bare patches show you the busy spots in your garden.
 
 == rocks | Rocks | The garden
 @info Per world: A few big ones and several small
 @cat The garden
 @see ground, traits
-Each world gets a few big rocks and some smaller ones, with soft moss on their tops. Birds walk around them, and now and then hop up and sit on one for a while. Bold birds claim the high rocks; a [[traits|Watchman]] climbs up and keeps watch long after the others have gone back to the grass. Some birds sleep on a rock at night or for a nap.
+Each world has a few big rocks and some small ones. Birds walk around them and now and then hop up and sit for a while. Bold birds take the high rocks; a [[traits|Watchman]] climbs up and keeps watch long after the others have left. Some birds sleep on a rock at night or for a nap.
 
 Seed that lands on a rock rolls off it.
 
@@ -276,9 +276,9 @@ Seed that lands on a rock rolls off it.
 @info Used for: Drinking and bathing
 @cat The garden, Water
 @see creek, puddles, needs
-The Wellspring is the garden's pond: a lobed pool in a dip in the ground, shallow at the shore and deep teal in the middle, with damp ground and lusher grass around it. Ripple rings spread where something touches the water.
+The Wellspring is the garden's pond.
 
-Birds come to the water to drink, or wade in and bathe, fluttering and splashing, then walk out and shake off. Only a few bathe at once. A thirsty bird heads for the nearest water from anywhere and flies over if it is far. A [[traits|Dabbler]] never passes water without wading in.
+Birds come to drink, or wade in to bathe and shake off after. Only a few bathe at once. A thirsty bird goes to the nearest water, and flies if it is far. A [[traits|Dabbler]] wades into any water it passes.
 
 Seed that lands in the water sinks. Feathers that fall in wash up on the shore. Feeders can't be set down in it.
 
@@ -287,23 +287,23 @@ Seed that lands in the water sinks. Feathers that fall in wash up on the shore. 
 @info Runs: Through the whole land
 @cat The garden, Water
 @see wellspring
-The creek flows in out of the fog past one edge of the world, through the middle of the [[wellspring|Wellspring]], and out past the far edge. Its higher end is upstream. Its surface visibly flows, and you hear a soft trickle when the view is near it.
+The creek runs in from the fog at one edge of the world, through the [[wellspring|Wellspring]], and out past the far edge. You hear it when the view is near.
 
-Narrow riffles let birds hop across; over the wide stretches they flutter or fly. Birds drink and bathe at its shallow edges too. Seed that lands in it drifts with the current and sinks. After [[weather|rain]] it swells a little and narrows again as the ground dries.
+Birds hop across the narrow stretches and fly over the wide ones. They drink and bathe at its shallow edges too. Seed that lands in it drifts downstream and sinks. It rises a little after [[weather|rain]] and goes back down as the ground dries.
 
 == puddles | Puddles | The garden
 @info Appear: In the rain
 @info Used for: Drinking only
 @cat The garden, Water
 @see weather, wellspring
-While it rains, a few puddles form in the hollows of the ground. They fill as the ground soaks and dry up after. Birds sip from them (no bathing); a thirsty bird uses one if it is nearer than the pond.
+While it rains, a few puddles form in the hollows. They dry up after. Birds drink from them but don't bathe in them; a thirsty bird uses one if it is nearer than the pond.
 
 == sprouts | Sprouts | The garden
 @info Grow from: Seed that rotted
 @info Last: About a quarter of an hour
 @cat The garden, Feeding
 @see seed, ground
-Where a heap of seed has rotted away, a grassy tuft sometimes comes up. It puts up seedheads of the seed it grew from, birds peck at them, it sheds a little seed of its own, then browns and dies back. Uneaten seed is never wasted, and never turns to mess you have to clean.
+A heap of seed that rots away sometimes comes up as a grassy tuft. It grows seedheads of the same seed, birds peck at them, it drops a little seed of its own, then dies back. Uneaten seed is never wasted, and never leaves a mess to clean up.
 
 == daynight | Day and night | Time and weather
 @image shot:dusk
@@ -312,17 +312,16 @@ Where a heap of seed has rotted away, a grassy tuft sometimes comes up. It puts 
 @info Shown on: The day dial and the right column
 @cat Time and weather
 @see seasons, holoview, traits
-The garden has its own days. A full day and night passes in about a quarter of an hour at normal speed, and only inside the cube: the cabin stays as it is.
+A full day and night takes about a quarter of an hour at normal speed. The day dial and the right column show the time. Only the garden has day and night; the cabin stays the same.
 
-## How the day looks
-Dawn and dusk pass through a rose glow into warm gold, with cool blue shade on the sides turned away from the sun. Night is silver-blue and quieter, but bright enough to watch and click birds, whose outlines glow a little stronger. In the room view the sun and moon cross under the cube's ceiling; the moon shows its phase.
+At night birds glow a little brighter, so you can still see and click them.
 
 ## What birds do
-- First thing in the morning the garden fills with song: the dawn chorus. Evenings are quieter.
-- Most birds fly off to roost at night and are back first thing in the morning. A few sleep in the garden, on a rock or the ground, with little z's over them.
-- Birds take a nap now and then, usually once in the afternoon.
-- Night Owls keep the opposite hours: they settle down soon after sunrise and wake a little before sunset, so they share dusk and dawn with everyone else. Dusk Doves are the night crowd.
-- An Early Riser is up before the first glow and off to roost before the others.
+- Birds sing most at dawn and less in the evening.
+- At night most birds fly off to roost and come back in the morning. A few sleep in the garden, on a rock or the ground, with z's over them.
+- Birds nap now and then, usually in the afternoon.
+- Night Owls are awake at night. They wake a little before sunset and sleep soon after sunrise. Many Dusk Doves are Night Owls.
+- Early Risers wake before dawn and go to roost earlier than the others.
 
 == seasons | Seasons | Time and weather
 @image shot:dawn
@@ -331,7 +330,7 @@ Dawn and dusk pass through a rose glow into warm gold, with cool blue shade on t
 @info Length: Five days each
 @cat Time and weather
 @see daynight, weather
-The year has four seasons of five days each. The right column shows the day and season, for example "Day 3, Spring". The days are longer in summer and shorter in winter, with the sun rising and setting as it would at a real place on Earth.
+The year has four seasons of five days each. The right column shows the day and season, for example "Day 3, Spring". Days are longer in summer and shorter in winter.
 
 Seasons also change the [[weather]]: dry spells are shorter in spring and longer in summer, and [[storms|thunderstorms]] come mostly in summer.
 
@@ -341,7 +340,7 @@ Seasons also change the [[weather]]: dry spells are shorter in spring and longer
 @info Shown: The word under the time, right column
 @cat Time and weather
 @see storms, rainbows, puddles, traits
-Dry spells and rain spells come and go. Clouds gather, the light grays and dims, the rain builds, eases off and the sky mends. Thin streaks fall through the cube, rings dot the water, [[puddles]] form, and a soft rain sound plays. The wet ground darkens and dries over a few hours.
+Dry spells and rain spells come and go. The word under the time in the right column says what the weather is doing. Rain forms [[puddles]] and darkens the ground, which dries over a few hours.
 
 ## The weather words
 | Word | Means |
@@ -354,7 +353,7 @@ Dry spells and rain spells come and go. Clouds gather, the light grays and dims,
 | Mending | The rain is over and the sky is clearing |
 
 ## Birds in the rain
-Birds hunch up, call less and leave sooner; fewer arrive. Nobody bathes in the rain. Many of the birds that do arrive in the rain are Rain-proud, and carry on as if it were fine.
+Birds hunch up, call less and leave sooner, and fewer arrive. Nobody bathes in the rain. Rain-proud birds don't mind it, so many of the birds that arrive in the rain are Rain-proud.
 
 Rain spoils seed on the ground faster. Seed in feeders and on sprouts' seedheads stays fresh, so feeders matter most in wet weather.
 
@@ -363,17 +362,17 @@ Rain spoils seed on the ground faster. Seed in feeders and on sprouts' seedheads
 @info Danger: None
 @cat Time and weather, Events
 @see weather, hawk
-A thunderstorm is a heavier rain spell that builds over about an hour: darker clouds, harder rain, thunder rolling in from far off and closer. Lightning is a soft glow swelling inside the clouds and fog, never a hard flash; the Esc menu's Settings can soften it or turn it off. From inside the [[holoview]], faint bolts sometimes show far off over the treeline.
+A thunderstorm is a heavier rain spell that builds over about an hour, with thunder getting closer. Lightning lights up the clouds rather than flashing; the Esc menu's Settings can soften it or turn it off. From inside the [[holoview]], you sometimes see bolts far off over the treeline.
 
-Close claps startle birds by their nerve, a little like the [[hawk]]: the faint-hearted scatter, others freeze. Rain-proud birds are half as jumpy. Hardly any bird arrives in a storm except the Rain-proud.
+Close thunder startles birds by their nerve, a little like the [[hawk]]: Faint-hearted birds scatter, others freeze. Rain-proud birds are less jumpy. Almost no birds arrive in a storm except Rain-proud ones.
 
 == rainbows | Rainbows | Time and weather
 @info Seen from: The Hologram View only
 @cat Time and weather
 @see weather, holoview
-A rainbow shows only when the real conditions meet: the sun is up but low, and rain is still falling on the side of the sky opposite it. That mostly happens as a rain spell or storm clears early or late in the day. Now and then a fainter second bow shows outside the first, its colors reversed.
+A rainbow shows when the sun is up but low and rain is still falling on the opposite side of the sky. That mostly happens when rain clears early or late in the day. Sometimes a fainter second bow shows outside the first.
 
-Look for it from inside the garden, in the [[holoview]]: from the room you look down into the cube and there is no sky to see it in. A line in the log tells you one is up.
+You can only see it from inside the garden, in the [[holoview]]; from the room there is no sky. A line in the log tells you when one is up.
 
 == birds | Birds | Birds
 @image shot:room
@@ -382,10 +381,10 @@ Look for it from inside the garden, in the [[holoview]]: from the room you look 
 @info Leave: Full, bored, hungry, or old
 @cat Birds
 @see species, needs, traits, regulars
-Every bird in the garden came because of seed. A new world starts with no birds and a little wild seed; birds fly in out of the fog, drawn by seed they like, more of it drawing more birds. Seed in a [[feeders|feeder]] draws harder than seed on the ground.
+Every bird in the garden came because of seed. A new world starts with no birds and a little wild seed. Birds fly in through the fog to seed they like, and more seed draws more birds. Seed in a [[feeders|feeder]] draws them better than seed on the ground.
 
 ## A bird's day
-Each bird has a home patch, where it last finished a meal. It roams near home, eats, drinks, naps, calls, preens, scratches, fluffs up, sits on a rock now and then, and turns back before the world's edge. Birds keep living outside the cube too.
+Each bird has a home patch, where it last finished a meal. It stays near home: eating, drinking, napping, calling, preening and sitting on rocks. It turns back before the edge of the world, and keeps living when it is outside the cube's view.
 
 ## Leaving
 - Now and then a bird loses interest and flies off, much sooner when there is nothing it likes to eat.
@@ -398,7 +397,7 @@ A bird that leaves for any reason but old age may come back later as a [[regular
 @info Shown: Bars on the bird card
 @cat Birds
 @see card, wellspring, daynight
-Each bird has three needs that run down over time: Food, Water and Rest. When one runs low the bird goes to see to it, the most pressing first: it looks for food it likes, heads for the nearest water to drink or bathe, or takes a nap. A night's roost fills Rest too.
+Each bird has three needs that run down over time: Food, Water and Rest. When one runs low the bird sees to it, the most pressing first: it looks for food it likes, goes to the nearest water to drink or bathe, or takes a nap. A night's roost fills Rest too.
 
 The [[card|bird card]] shows the three bars and what the bird is doing right now.
 
@@ -411,7 +410,7 @@ The [[card|bird card]] shows the three bars and what the bird is doing right now
 @see card, species, regulars
 Every bird gets two or three traits when it first arrives, and keeps them for life (a [[regulars|regular]] brings them back). Each trait sits on a scale, like Nerve or Appetite, and a bird holds at most one trait on each scale. On every other scale it is average.
 
-Traits nudge what a bird does: how close it gets to others, how much it eats, how far it roams, how often it calls, when it sleeps, whether rain bothers it, how often it comes back, how freely it drops feathers. Each [[species]] leans a certain way: Emberwings are often Stout-hearted, Dusk Doves often Night Owls.
+Traits change what a bird does: how close it gets to others, how much it eats, how far it roams, how often it calls, when it sleeps, whether rain bothers it, how often it comes back, how freely it drops feathers. Each [[species]] leans a certain way: Emberwings are often Stout-hearted, Dusk Doves often Night Owls.
 
 The bird card shows the traits a bird has; hold Left Alt to see every scale. Hover a trait for its line and what it changes.
 
@@ -441,7 +440,7 @@ Click a feeder instead and its card shows how full it is, which seeds are in it,
 @info Tags: Esc menu, Settings
 @cat Birds
 @see card, regulars
-Every bird arrives with a name. Click the name on its [[card]] to type a new one. Naming a bird means something: named birds can wear a floating name tag, and they drop feathers a little more often.
+Every bird arrives with a name. Click the name on its [[card]] to type a new one. Named birds can wear a floating name tag, and they drop feathers a little more often.
 
 The Esc menu's Settings set which birds show a name tag: birds you named, all birds, or none. Lines over a bird's head also tell you when it "has entered the chat", "has rejoined the chat" (a [[regulars|regular]] coming back) or "has left the chat".
 
@@ -449,9 +448,9 @@ The Esc menu's Settings set which birds show a name tag: birds you named, all bi
 @info Return: The same name, look and traits
 @cat Birds
 @see spots, traits, naming
-Most birds you see should come back. A bird that leaves (for any reason but old age) may return later as a regular: the same name, look, traits, home and memories. Its card counts its visits, and it "has rejoined the chat". When a regular of a kind is away, many arrivals of that kind are that regular coming back.
+Most birds come back. A bird that leaves (for any reason but old age) may return later as a regular: the same name, look, traits, home and memories. Its card counts its visits, and it "has rejoined the chat". When a regular of a kind is away, many arrivals of that kind are that regular coming back.
 
-Hearthbound birds and Oath-keepers come back most; Wayfarers may never pass this way again. Regulars and named birds drop feathers a little more often. Regulars remember where you fed them: see [[spots]].
+Hearthbound birds and Oath-keepers come back most; Wayfarers may never return. Regulars and named birds drop feathers a little more often. Regulars remember where you fed them: see [[spots]].
 
 == spots | Feeding spots | Birds
 @info Remembered: Up to three per bird
@@ -468,13 +467,13 @@ Feed in the same places and your regulars will learn them.
 @info Sounds: One voice per species
 @cat Birds, Sound
 @see daynight, traits
-Birds call every so often, and hold their call if a neighbor has just called, so the garden never sounds crowded. They sing most in the dawn chorus and less in the evening, in the rain and at night. A Town Crier calls often and won't wait its turn; a Hushed bird speaks seldom.
+Birds call every so often, and hold their call if a neighbor has just called, so the garden never sounds crowded. They sing most at dawn and less in the evening, in the rain and at night. A Town Crier calls often and won't wait its turn; a Hushed bird seldom calls.
 
 == records | Records | Birds
 @info Kept: The last few things a bird lived through
 @cat Birds, Events
 @see card, hawk, murmuration
-Each bird keeps a short record of what it has lived through, shown at the bottom of its [[card]] with the day it happened: "Froze under the Hawk's Shadow, day 4". A regular brings its record back with it.
+Each bird keeps a short record of what has happened to it, shown at the bottom of its [[card]] with the day: "Froze under the Hawk's Shadow, day 4". A regular brings its record back with it.
 
 == species | Species | Species
 @image shot:emberwing
@@ -502,7 +501,7 @@ The common and uncommon birds also pick at wild seed. You can add species of you
 @info Looks: Cock and hen
 @cat Species
 @see seed, duskdove, traits
-A fiery red bird of middling size, and usually the first to find your corn. It comes as a cock or a hen. Emberwings lean bold and loud: many are Stout-hearted, Town Criers, Early Risers or Rain-proud, and few are Faint-hearted.
+A red, medium-sized bird, usually the first to find your corn. It comes as a cock or a hen. Emberwings lean bold and loud: many are Stout-hearted, Town Criers, Early Risers or Rain-proud, and few are Faint-hearted.
 
 == duskdove | Dusk Dove | Species
 @image shot:duskdove
@@ -514,7 +513,7 @@ A fiery red bird of middling size, and usually the first to find your corn. It c
 @info Feather: Dusk Down (Common)
 @cat Species
 @see daynight, feeders, emberwing
-A pale, soft gray dove, the biggest of the built-in birds. Doves eat right out of the Almoner's Tray but can't perch on the Turret Feeder. They lean shy and quiet, and many keep Night Owl hours, which makes them the garden's night crowd. Few are Stout-hearted, Early Risers or Rain-proud.
+A pale gray dove, the biggest of the built-in birds. Doves eat out of the Almoner's Tray but can't perch on the Turret Feeder. They lean shy and quiet, and many are Night Owls, so they are the birds you see most at night. Few are Stout-hearted, Early Risers or Rain-proud.
 
 == gildfinch | Gildfinch | Species
 @image shot:gildfinch
@@ -526,7 +525,7 @@ A pale, soft gray dove, the biggest of the built-in birds. Doves eat right out o
 @info Feather: Gild Quill (Uncommon)
 @cat Species
 @see feeders, seed, frostcrest
-A small golden-orange finch, the smallest of the built-in birds. Gildfinches love thistle and like the Turret Feeder best, perching on its rod. They lean Dainty, chatty Town Criers, roaming Wayfarers and Early Risers. As an uncommon bird, a Gildfinch drops Uncommon Feathers, which buy thistle and the Turret Feeder.
+A small golden-orange finch, the smallest of the built-in birds. Gildfinches love thistle and like the Turret Feeder best. They lean Dainty, Town Crier, Wayfarer and Early Riser. As an uncommon bird, a Gildfinch drops Uncommon Feathers, which buy thistle and the Turret Feeder.
 
 == frostcrest | Frostcrest | Species
 @image shot:frostcrest
@@ -538,9 +537,9 @@ A small golden-orange finch, the smallest of the built-in birds. Gildfinches lov
 @info Feather: Rime Feather (Rare)
 @cat Species
 @see lure, seed, gildfinch
-A rare blue bird. Until you have seen one in the cube, only Blue Barley draws it, and nothing else will bring it in. A lured Frostcrest flies straight in. Once one has been spotted, it will also come for corn now and then.
+A rare blue bird. Until you have seen one in the cube, only Blue Barley draws it. A lured Frostcrest flies straight in. Once one has been spotted, it also comes for corn now and then.
 
-Frostcrests lean Wayfarer, Hushed, Wary, Night Owl and Rain-proud: quiet, wandering, watchful birds that don't mind the rain. A Frostcrest can also mind the store's counter once you have seen one.
+Frostcrests lean Wayfarer, Hushed, Wary, Night Owl and Rain-proud. Once you have seen one, a Frostcrest can also mind the store's counter.
 
 Your first Blue Barley comes from the crate by the [[granary|store's]] door. See [[lure]].
 
@@ -549,7 +548,7 @@ Your first Blue Barley comes from the crate by the [[granary|store's]] door. See
 @info Feather: "<Name> Feather"
 @cat Species, Making birbs
 @see designer, species, recipes
-In the [[designer]]'s Species section you can make a species fully your own: its name, map color, size, rarity, the seeds it likes, how its traits lean, the feeders it uses and which built-in bird's voice it borrows (at its own pitch). A new species copies its details from one you pick, then you change what you like. Each edit saves at once.
+In the [[designer]]'s Species section you can make a species of your own: its name, map color, size, rarity, the seeds it likes, how its traits lean, the feeders it uses and which built-in bird's voice it borrows (at its own pitch). A new species copies its details from one you pick, then you change what you like. Each edit saves at once.
 
 A common or uncommon Designer species gets its own share of arrivals, drawn by the seeds it likes. A rare one needs a lure seed, like the [[frostcrest]]. Its feather is named after it, for example "Mossback Feather".
 
@@ -562,7 +561,7 @@ Deleting a species' file sends its birds away for good.
 @see seed, bucket, pouring, feeders
 Seed brings birds. You get it to them in two ways:
 - Pour it on the ground from the [[bucket|seed bucket]]. See [[pouring]].
-- Pour it into a [[feeders|feeder]]. Seed in a feeder stays fresh and draws birds harder.
+- Pour it into a [[feeders|feeder]]. Seed in a feeder stays fresh and draws birds better.
 Feeders are the main way to feed. Seed on the ground is the small extra: it spoils, faster in the rain, and fades into the dirt or comes up as a [[sprouts|sprout]].
 
 Which birds come depends on the seed: see [[seed]] for who eats what. The ATTRACTS list in the left column tells you which species the seed in your bucket would draw.
@@ -581,13 +580,13 @@ Which birds come depends on the seed: see [[seed]] for who eats what. The ATTRAC
 A jar holds a little seed and a sack holds five jars' worth, for the price of four. You start with some Corn, Millet and Thistle in their bags, and no Blue Barley.
 
 ## Wild seed
-A little wild seed drops on its own across the land, toward the middle and never in a rock or the water. It keeps a garden going, but slowly; your seed is what makes it busy.
+A little wild seed drops on its own across the land, toward the middle and never on a rock or in the water. It keeps a garden going, but slowly; your seed is what makes it busy.
 
 ## Spoiling
-Seed on the ground darkens, slumps and fades into the dirt after a while; millet goes quickest and corn keeps longest. Rain spoils it faster. Seed in a feeder, and on a sprout's seedheads, stays fresh. A heap that rots away sometimes comes up as a [[sprouts|sprout]].
+Seed on the ground darkens and fades into the dirt after a while; millet goes quickest and corn keeps longest. Rain spoils it faster. Seed in a feeder, and on a sprout's seedheads, stays fresh. A heap that rots away sometimes comes up as a [[sprouts|sprout]].
 
 ## Favorite seed
-Every bird has a favorite among the seeds its species likes, shown as "Fond of" on its [[card]]. A Particular bird passes over every other pile while its favorite is about.
+Every bird has a favorite among the seeds its species likes, shown as "Fond of" on its [[card]]. A Particular bird ignores every other pile while its favorite is about.
 
 == bucket | The seed bucket | Feeding
 @info Where: The left column
@@ -606,10 +605,10 @@ The left column holds your seed bags and the see-through seed bucket.
 @info Pour: Hold the right mouse button
 @cat Feeding
 @see bucket, feeders, spots, yourseed
-Hold the right mouse button over the garden. The bucket floats over the ground under your mouse and tips; seed streams out of its lip and lands where it hangs. A tap pours a pinch; holding pours faster. Pouring in one place grows one mound, newer seed on top of older. Dragging leaves a trail. Hold it over a [[feeders|feeder]] to fill it.
+Hold the right mouse button over the garden. The bucket follows your mouse and seed pours where it hangs. A tap pours a pinch; holding pours faster. Pouring in one place grows one mound, newer seed on top of older. Dragging leaves a trail. Hold it over a [[feeders|feeder]] to fill it.
 
 ## Good pours
-One big, unbroken pour of seed something eats can call a bird in: a little after you let go, a bird may glide in low out of the mist toward it, often a [[regulars|regular]] who is away. Not at night, and less in the rain.
+One big, unbroken pour of seed something eats can call a bird in: a little after you let go, a bird may fly in low out of the fog toward it, often a [[regulars|regular]] who is away. Not at night, and less in the rain.
 
 == feeders | Feeders | Feeding
 @image shot:feeders
@@ -618,7 +617,7 @@ One big, unbroken pour of seed something eats can call a bird in: a little after
 @info Bought at: The Gilded Granary
 @cat Feeding
 @see pouring, granary, duskdove, gildfinch
-Seed in a feeder stays fresh and draws birds harder than seed on the ground, so feeders are the main way to feed.
+Seed in a feeder stays fresh and draws birds better than seed on the ground, so feeders are the main way to feed.
 | Feeder | Price | Who uses it |
 | Almoner's Tray | 4 Common Feathers | Doves eat right out of it; most birds use it |
 | Turret Feeder | 6 Uncommon Feathers | Two perches on one rod; finches love it; doves can't use it |
@@ -633,9 +632,9 @@ Pour seed over it: seed that falls inside is caught. A feeder holds only so much
 @info Mark: A sparkle, or a heart for a favorite
 @cat Feeding, Birds
 @see pouring, spots, traits
-Birds notice when your seed lands. Hungry birds close by look toward it, then hop or fly over. Fresh seed on the ground can start a squabble: two birds face off, the bolder or bigger one wins, and the loser flaps off and avoids that pile for a while.
+Birds notice when your seed lands. Hungry birds close by look toward it, then hop or fly over. Fresh seed on the ground can start a squabble: two birds face off, the bolder or bigger one wins, and the loser flies off and avoids that pile for a while.
 
-The first bite of your seed shows a little sparkle over the bird. If it is the bird's favorite seed, a heart springs up instead.
+The first bite of your seed shows a little sparkle over the bird. If it is the bird's favorite seed, a heart shows instead.
 
 Birds also remember where they ate your seed: see [[spots]].
 
@@ -645,7 +644,7 @@ Birds also remember where they ate your seed: see [[spots]].
 @info Spent at: The Gilded Granary
 @cat Feathers and the store
 @see granary, ledger, species
-Feathers are what you pay with at the [[granary]]. A bird that finishes a full meal sometimes drops one of its own: it pops out, floats down swaying and lies on the ground until it fades, sooner when it is out of view. Click it to pick it up. The log says whose it was, for example "Collected an Ember Plume (Common)".
+Feathers are what you pay with at the [[granary]]. A bird that finishes a full meal sometimes drops one of its own. It lies on the ground until it fades, sooner when it is out of view. Click it to pick it up. The log says whose it was, for example "Collected an Ember Plume (Common)".
 
 Each feather counts by its species' rarity:
 | Kind | Dropped by |
@@ -663,7 +662,7 @@ The right column lists each kind once you have collected your first, with a coun
 @info Pays in: Feathers
 @cat Feathers and the store
 @see feathers, seed, feeders, ledger, lure
-The Gilded Granary is a little round self-serve store the cube can show in place of the garden. Flip the rocker on the [[deck|control deck]] to SHOP; flip it to BIRB to go back, or click the Zoo Cam in the right column.
+The Gilded Granary is a self-serve store the cube can show in place of the garden. Flip the rocker on the [[deck|control deck]] to SHOP; flip it to BIRB to go back, or click the Zoo Cam in the right column.
 
 ## The shelves
 Each seed gets a section of the shelf once you hold a feather of the kind that pays for it: jars on the top boards, sacks on the bottom. Four sections fit on a page; arrows on the wall turn the page. Prices are in feathers; see [[seed]].
@@ -674,12 +673,12 @@ Click a jar or sack to see its price tag, with Buy and Cancel. Bought seed goes 
 The two [[feeders]] stand on the floor at the ends of the shelf.
 
 ## The counter
-A birb minds the counter from a stool, watching what you look at and hopping when you buy. The shopkeeper changes every few minutes. The ledger book on the counter opens the [[ledger]], for trading feathers.
+A birb sits behind the counter and watches what you look at. The shopkeeper changes every few minutes. The ledger book on the counter opens the [[ledger]], for trading feathers.
 
 ## The lure crate
 The crate by the door holds a jar of a rare bird's lure seed, paid in feathers of any kind. See [[lure]].
 
-At night in the garden the store's frosted bulb flickers on and the shop is warm and lamp-lit.
+When it is night in the garden, the store is lamp-lit.
 
 == ledger | The ledger | Feathers and the store
 @image shot:store-night
@@ -708,12 +707,12 @@ Pour the lure seed and wait. A lured bird flies straight in. Once one has been s
 @info Danger: None
 @cat Events
 @see hawk, murmuration, windfall
-Every so often something happens in the garden. The Storyteller paces these events: a quiet stretch, a small beat, quiet again, a bigger beat, then a guaranteed rest. Only one happens at a time.
+Every so often something happens in the garden. The Storyteller paces these events: a quiet stretch, a small event, quiet again, a bigger one, then a guaranteed rest. Only one happens at a time.
 - Big: the [[hawk|Hawk's Shadow]] and the [[murmuration|Murmuration]].
 - Gift: the [[windfall|Windfall]].
-Events fit the moment: no hawk at night, no murmuration without seed on the ground, and a quiet garden leans toward gifts while a crowded one leans toward the big events. They never get harsher as your garden grows, and none of them ever needs a response. While you watch, they tend to happen where you are looking; while you are away, they still happen and are logged.
+Events fit the moment: no hawk at night, no murmuration without seed on the ground, and a quiet garden leans toward gifts while a crowded one leans toward the big events. They never get harsher as your garden grows, and you never have to respond to one. While you watch, they tend to happen where you are looking; while you are away, they still happen and are logged.
 
-Events cast real birds: what a bird does depends on its [[traits]], and it remembers it in its [[records]]. A short label in the cube names an event as it starts.
+Birds react to events by their [[traits]], and remember them in their [[records]]. A short label in the cube names an event as it starts.
 
 == hawk | The Hawk's Shadow | Events
 @image shot:hawk
@@ -722,12 +721,12 @@ Events cast real birds: what a bird does depends on its [[traits]], and it remem
 @info Never: At night
 @cat Events
 @see storyteller, traits, records
-A hawk's soft shadow glides across the garden in a straight line. It is the only tension in the game, and nobody gets hurt. Each bird it comes near reacts once, by its nerve:
+A hawk's shadow crosses the garden in a straight line. It is the only danger in the game, and nobody gets hurt. Each bird it comes near reacts once, by its nerve:
 - A Watchman sees it coming from farther off and calls the alarm, and after that every bird reacts from farther off.
 - Faint-hearted birds scatter into the fog, Wary ones often, average ones sometimes; the rest freeze for a while.
 - A Stout-hearted bird eating at a feeder holds its place; elsewhere it freezes only briefly.
 - Bathers burst out of the water and scatter; nappers wake up first. Sleeping Night Owls sleep through it.
-Birds that scattered come back by air near their homes a minute or so after the shadow has passed, one by one. Each bird that reacted gets a line in its [[records|record]].
+Birds that scattered fly back near their homes one by one, a minute or so after the shadow has passed. Each bird that reacted gets a line in its [[records|record]].
 
 == murmuration | Murmuration | Events
 @image shot:murmuration
@@ -736,15 +735,15 @@ Birds that scattered come back by air near their homes a minute or so after the 
 @info Needs: Seed on the ground
 @cat Events
 @see storyteller, seed
-A big flock of one common species sweeps in from one side, strips the seed off the ground, and leaves together a minute or so later, or as soon as its seed is gone. The more seed is lying about, the bigger the flock. The species is the one the seed on the ground draws most.
+A big flock of one common species flies in from one side, eats the seed on the ground, and leaves together a minute or so later, or as soon as its seed is gone. The more seed is lying about, the bigger the flock. The species is the one the seed on the ground draws most.
 
-Flock birds aren't individuals: no names, no chat lines, no feathers and they never become regulars. Garden birds that watched from close by get a line in their [[records|record]].
+Flock birds aren't individuals: no names, no chat lines, no feathers, and they never become regulars. Garden birds that watched from close by get a line in their [[records|record]].
 
 == windfall | Windfall | Events
 @info Kind: Gift
 @cat Events, Feeding
 @see storyteller, seed
-A gust drops a few piles of seed near where you are looking, over a couple of seconds: seed the birds in the garden like, never a lure seed.
+A gust drops a few piles of seed near where you are looking: seed the birds in the garden like, never a lure seed.
 
 == designer | The Birb Designer | Making birbs
 @image shot:designer
@@ -752,7 +751,7 @@ A gust drops a few piles of seed near where you are looking, over a couple of se
 @info Open: B, or the Esc menu
 @cat Making birbs, Interface
 @see designerspecies, recipes
-The Birb Designer takes over the cube while it is open and pauses the garden. The birb stands in the middle, always in midday light, turning as you drag.
+The Birb Designer takes over the cube while it is open and pauses the garden. The birb stands in the middle in daylight; drag to turn it.
 - Edit its parts: each part has a shape, size, place, turn and color. The selected part can be highlighted.
 - Preview: test poses (hop, walk, peck, sip, bathe and more) and a zoom.
 - Save and load designs. Every saved design becomes one more look for its species: new birds of that species pick a look at random.
