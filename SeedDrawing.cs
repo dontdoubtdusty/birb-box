@@ -3,6 +3,7 @@ using Raylib_cs;
 
 // Draws the seed piles inside the hologram, as part of WorldDrawer. Also owns the two grain batches
 // (round and block) that the sprouts (SproutDrawing.cs), the pool's splash droplets and the rain (RainDrawing.cs) add to as well.
+// The rain's streaks and crowns have two batches of their own (RainDrawing.cs).
 public partial class WorldDrawer
 {
     // Each pile is drawn as a heap of small grains, shaped by its seed type (GrainLook in Seeds.cs) and laid out by SeedHeap:
@@ -43,6 +44,8 @@ public partial class WorldDrawer
     {
         roundCount = 0;
         blockCount = 0;
+        streakCount = 0;
+        splashCount = 0;
 
         foreach (Food food in World.Instance.GetAllEntities<Food>())
         {
@@ -68,6 +71,7 @@ public partial class WorldDrawer
             Raylib.DrawMeshInstanced(grainBlockMesh, grainMaterial, blockBatch, blockCount);
             DrawStats.CountModel();
         }
+        DrawRainBatches();
     }
 
     // Seed still in the air (or rolling off a rock): a loose stream trailing above the pile's position.
@@ -274,8 +278,13 @@ public partial class WorldDrawer
         transform.M34 = color.Z;
         transform = Matrix4x4.Transpose(transform);
 
-        if (mesh == GrainMesh.Block) AddToBatch(ref blockBatch, ref blockCount, transform);
-        else AddToBatch(ref roundBatch, ref roundCount, transform);
+        switch (mesh)
+        {
+            case GrainMesh.Block: AddToBatch(ref blockBatch, ref blockCount, transform); break;
+            case GrainMesh.Streak: AddToBatch(ref streakBatch, ref streakCount, transform); break;
+            case GrainMesh.Splash: AddToBatch(ref splashBatch, ref splashCount, transform); break;
+            default: AddToBatch(ref roundBatch, ref roundCount, transform); break;
+        }
     }
 
     private static void AddToBatch(ref Matrix4x4[] batch, ref int count, Matrix4x4 transform)

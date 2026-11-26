@@ -271,6 +271,7 @@ public partial class Bird : Entity
         Napping = Napping,
         Records = records.Count > 0 ? new(records) : null,
         Flock = FlockMember,
+        Spots = SaveSpots(),
     };
 
     // A bird that was heading for or eating some seed goes back to wandering; it finds its food again in a moment.
@@ -306,6 +307,7 @@ public partial class Bird : Entity
         if (save.FavoriteSeed is SeedType favorite && species.Eats(favorite)) bird.FavoriteSeed = favorite;
         bird.leftForNight = save.NightAway;
         if (save.Records != null) bird.records.AddRange(save.Records.TakeLast(MaxRecords));
+        bird.RestoreSpots(save.Spots);    // null in a save from before 5.47.0: no spots learned yet
         if (save.Flock) bird.JoinFlock();    // a flock saved mid-visit; Storyteller.AfterLoad sends it off
         if (save.Roosting && bird.State == BirdState.Wandering)
         {
@@ -327,6 +329,7 @@ public partial class Bird : Entity
         Age += dt;
         TickDownNeeds(dt);
         TickReactions(dt);
+        TickSpots(dt);
 
         if (State != BirdState.Leaving)
         {
@@ -454,7 +457,11 @@ public partial class Bird : Entity
     // countVisit: false for a bird coming back after the hawk scared it off, which is still the same visit.
     public void StartNewVisit(bool countVisit = true)
     {
-        if (countVisit) Visits++;
+        if (countVisit)
+        {
+            Visits++;
+            FadeSpots();    // old habits fade a little each visit (Bird.Spots.cs)
+        }
         returnsLater = true;
         starveTimer = 0f;
         thirstTimer = 0f;
@@ -667,7 +674,7 @@ public partial class Bird : Entity
     private bool TryFindFood()
     {
         Food? nearest = Mover.FindNearestFood(10f * Nature.FoodRange, FavoriteSeed, FavoritePull);
-        if (nearest == null) return false;
+        if (nearest == null) return TryCheckSpot();    // none in reach: it may fly over to look where you fed it before
         TargetFood = nearest;
         State = BirdState.SeekingFood;
         return true;
@@ -702,6 +709,7 @@ public partial class Bird : Entity
             State = BirdState.Eating;
             eatTimer = 0f;
             markedThisMeal = false;
+            ateYoursThisMeal = false;
             if (feeder == null) TryStartSquabble();    // a bird already at fresh seed may square up to it (Bird.Reactions.cs)
             return;
         }
@@ -732,10 +740,12 @@ public partial class Bird : Entity
                 Hunger = MathF.Min(1f, Hunger + Food.NutritionPerBite * Nature.Nourish);
                 if (poured && !markedThisMeal) ShowMark(eaten == FavoriteSeed ? BirdMark.Heart : BirdMark.Seed);    // your seed: a mark over it
                 markedThisMeal = true;    // only a meal's first bite can show one
+                ateYoursThisMeal |= poured;
             }
 
             if (Hunger >= Nature.FullAt)
             {
+                if (ateYoursThisMeal && !FlockMember) LearnSpot(TargetFood.Position);    // you fed it here (Bird.Spots.cs)
                 TargetFood = null;
                 State = BirdState.Wandering;
                 SetHome(Position);

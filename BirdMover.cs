@@ -484,7 +484,8 @@ public partial class BirdMover
     // The best food within range. Tastier food counts as closer, so a bird will walk past
     // seed it barely likes to reach seed it loves (distance is divided by taste).
     // A feeder the bird likes counts as closer still (divided by the feeder's appeal too),
-    // and so does food holding the bird's own favorite seed (divided by favoritePull).
+    // and so does food holding the bird's own favorite seed (divided by favoritePull), and food at one of its learned
+    // feeding spots (divided by Bird.SpotPull).
     // A shy bird (Nature.Company) counts food with a bird it minds at it as farther, so it eats elsewhere when it can.
     // A Particular bird goes for the best pile that has its favorite seed over any other, unless it is starving.
     public Food? FindNearestFood(float range, SeedType favoriteSeed, float favoritePull)
@@ -511,6 +512,7 @@ public partial class BirdMover
             float score = dist / (type.TasteFor(favorite.Value) * food.AppealFor(type));
             bool hasFavorite = food.HasFresh(favoriteSeed);
             if (hasFavorite) score /= favoritePull;
+            if (ParentBird.AtSpot(food.Position)) score /= Bird.SpotPull;    // where it learned you feed it (Bird.Spots.cs)
             if (shy && score < bestScore && IsBusy(food)) score *= BusyFoodPenalty;
             if (score < bestScore)
             {

@@ -9,5 +9,6 @@
     <Compile Include="../../BirbRecipe.cs" />
     <Compile Include="../../ShapeMesh.cs" />
     <Compile Include="../../LatheMesh.cs" />
+    <Compile Include="../../StarterBirbs.cs" />
   </ItemGroup>
 </Project>

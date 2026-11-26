@@ -279,6 +279,17 @@ public class BirbDesigner
         nameBufferFor = -1;
     }
 
+    // Shows one of a species' looks in the preview at this zoom, standing still with no part highlighted (the wiki's
+    // pictures, WikiShots).
+    public void ShowBird(Species type, BirdLook look, float zoom)
+    {
+        design = FromBird(type, look);
+        selected = -1;
+        testPose = BirdPose.Idle;
+        currentFile = null;
+        previewZoom = zoom;
+    }
+
     // A built-in birb as a design: a copy of its shape plus its species details from the bird table.
     private static BirbFile FromBird(Species type, BirdLook look)
     {

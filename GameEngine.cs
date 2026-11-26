@@ -8,7 +8,7 @@ public class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.43 Alpha";
+    public const string Version = "Birb Cube 5.48.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -162,7 +162,8 @@ public class GameEngine
         Sky = new SkyEvents();
     }
 
-    public void Run()
+    // wikiShots: a folder to take the wiki's pictures into (WikiShots.cs) instead of playing; nothing is loaded or saved.
+    public void Run(string? wikiShots = null)
     {
         Window.Open(Version);
         Pacing.Start();    // vsync paces the frames; no timer on top (see FramePacing)
@@ -182,6 +183,19 @@ public class GameEngine
         rlImGui.EndInitImGui();
         UI.ApplyStyle();
 
+        if (wikiShots != null)
+        {
+            // The wiki's pictures: a fresh world with default settings and no sound, never saved over the player's.
+            Saves.Off = true;
+            Sounds.Master = 0f;
+            Raylib.SetMasterVolume(0f);
+            Saves.StartNewWorld(this);
+            WarmUp();
+            WikiShots.Run(this, wikiShots);
+            Shutdown();
+            return;
+        }
+
         Saves.LoadOrStartNew(this);
         Settings.Load(this);    // after the window is up, since it may go fullscreen
         WarmUp();
@@ -197,6 +211,12 @@ public class GameEngine
 
         Saves.Save(this);    // closing the window or quitting from the menu both end up here
         Settings.Save(this);
+        Shutdown();
+    }
+
+    // Lets go of everything the game loaded and closes the window.
+    private void Shutdown()
+    {
         BackgroundWriter.Flush();    // the radio's station files are written in the background
         rlImGui.Shutdown();
         Bucket.Unload();
@@ -428,6 +448,10 @@ public class GameEngine
         {
             Window.RequestScreenshot();
         }
+        if (!input.KeyboardBlocked && Raylib.IsKeyPressed(KeyboardKey.F1))
+        {
+            Wiki.OpenInBrowser();
+        }
         return input;
     }
 
@@ -508,9 +532,10 @@ public class GameEngine
         if (Camera.IsChangingView) Hands.Spread(Camera.Growth, closing: !Camera.InHologramView);
 
         // A sideways drag turns the bezel ring, and with it whatever the box is showing (see Dial).
-        // The birds and the store share one turn, so the ring never jumps when the rocker switches scenes.
+        // The store sits in the world with its front to the south, so its turn is the birds' turn less a half turn:
+        // at View.Yaw = PI (facing south) its opening faces the camera. Heading to the store turns the ring there (PressRocker).
         Dial.Turn(ref View.Yaw, dt, Camera.TurnThisFrame, Camera.IsHolding);
-        Store.Yaw = View.Yaw;
+        Store.Yaw = View.Yaw - MathF.PI;
         if (Camera.IsTurning && !Camera.RoomHidden) Hands.HoldRing(RingHand(), View, Camera.TurnThisFrame);    // no ring to hold in the garden
 
         if (!input.KeyboardBlocked && input.BirdsShowing && View.HandlePanInput(dt))
@@ -618,6 +643,7 @@ public class GameEngine
         if (!boxReady || Mode.IsSwitching || half == Mode.Showing) return;
         Mode.SwitchTo(half);
         Sounds.PlayRocker();
+        if (half == BoxScene.Store) Dial.TurnToFace(MathF.PI);    // bring the shop's front (south) around; going back to the birds leaves the ring where it is
     }
 
     // Double-clicking the box enters the Hologram View (only while it shows the birds: it's for watching them);
@@ -790,6 +816,12 @@ public class GameEngine
 
     // ---------------- DRAW (no simulation changes) ----------------
 
+    // The wiki's pictures (WikiShots) step the game themselves: one update with a set step, or one drawn frame.
+    // HideUi leaves out the side columns, panels and windows, so a picture shows only the room and the hologram.
+    internal void ShotUpdate(float dt) => Update(dt);
+    internal void ShotDraw() => Draw();
+    public bool HideUi;
+
     private void Draw()
     {
         drawClock.Restart();
@@ -800,23 +832,7 @@ public class GameEngine
             drawPhases.Mark("TV screen");
             Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Designer, TableSet, Projector, Hands, Rocker);
             drawPhases.Mark("renderer");
-            Sides.Draw(this, accent);
-            Hud.Draw(this, accent);
-            Map.Draw(this, accent);
-            Bucket.Draw(accent);
-            Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
-            Ledger.Draw(Store, Camera.HologramCamera, accent);    // and the ledger's to the book
-            TableSet.DrawLabel(Camera.Camera, accent);
-            drawPhases.Mark("panels");
-
-            rlImGui.Begin();
-                if (!Menu.IsOpen && !Designer.IsOpen) UI.Draw(this);
-                if (!Menu.IsOpen && !Designer.IsOpen && OnTable == TableSetKind.Radio) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
-                if (!Menu.IsOpen) Designer.DrawWindow(this);
-            rlImGui.End();
-            drawPhases.Mark("ImGui");
-            Menu.Draw(this, accent);
-            drawPhases.Mark("menu");
+            if (!HideUi) DrawPanels(accent);
             drawPhases.Finish();
 
             // Measured before EndDrawing, which waits for the screen to be ready.
@@ -827,6 +843,28 @@ public class GameEngine
 
             Window.TakeRequestedScreenshot();
         Raylib.EndDrawing();
+    }
+
+    // The 2D layer over the room: side columns, HUD, map, bucket, store panels, ImGui windows and the Esc menu.
+    private void DrawPanels(Color accent)
+    {
+        Sides.Draw(this, accent);
+        Hud.Draw(this, accent);
+        Map.Draw(this, accent);
+        Bucket.Draw(accent);
+        Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
+        Ledger.Draw(Store, Camera.HologramCamera, accent);    // and the ledger's to the book
+        TableSet.DrawLabel(Camera.Camera, accent);
+        drawPhases.Mark("panels");
+
+        rlImGui.Begin();
+            if (!Menu.IsOpen && !Designer.IsOpen) UI.Draw(this);
+            if (!Menu.IsOpen && !Designer.IsOpen && OnTable == TableSetKind.Radio) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
+            if (!Menu.IsOpen) Designer.DrawWindow(this);
+        rlImGui.End();
+        drawPhases.Mark("ImGui");
+        Menu.Draw(this, accent);
+        drawPhases.Mark("menu");
     }
 
     // ---------------- ASKED FOR BY THE PANELS ----------------

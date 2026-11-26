@@ -78,26 +78,50 @@ public class GameWindow
     // Asks for a screenshot of the next finished frame.
     public void RequestScreenshot() => screenshotRequested = true;
 
+    // The wiki's pictures (WikiShots): the next frame goes to this file instead, cut to the crop if one is given
+    // (as shares of the window: x, y, width, height from 0 to 1).
+    private string? shotPath;
+    private Rectangle? shotCrop;
+    public void RequestScreenshot(string path, Rectangle? crop = null)
+    {
+        screenshotRequested = true;
+        shotPath = path;
+        shotCrop = crop;
+    }
+
     // Called at the end of Draw, before EndDrawing: saves the frame if one was asked for.
     public void TakeRequestedScreenshot()
     {
         if (!screenshotRequested) return;
-        SaveScreenshot();
+        SaveScreenshot(shotPath, shotCrop);
         screenshotRequested = false;
+        shotPath = null;
+        shotCrop = null;
     }
 
     // Reads the frame that was just drawn, before EndDrawing hands it to Windows,
     // so the picture is exactly this frame and not one still waiting in the display queue.
-    private static void SaveScreenshot()
+    private static void SaveScreenshot(string? path, Rectangle? crop)
     {
         Rlgl.DrawRenderBatchActive();    // raylib batches draw calls; push any leftovers to the screen first
+
+        Image shot = Raylib.LoadImageFromScreen();
+        if (path != null)
+        {
+            if (crop is Rectangle c)
+            {
+                Raylib.ImageCrop(ref shot, new Rectangle(c.X * shot.Width, c.Y * shot.Height, c.Width * shot.Width, c.Height * shot.Height));
+            }
+            Raylib.ExportImage(shot, path);
+            Raylib.UnloadImage(shot);
+            return;
+        }
 
         // While developing, screenshots go in the project folder; with no project around, next to the .exe.
         string folder = Path.Combine(Assets.ProjectFolder ?? AppContext.BaseDirectory, "screenshots");
         Directory.CreateDirectory(folder);
         string name = $"birbcube_{DateTime.Now:yyyy-MM-dd_HH-mm-ss-fff}.png";
 
-        Image shot = Raylib.LoadImageFromScreen();
         bool saved = Raylib.ExportImage(shot, Path.Combine(folder, name));
         Raylib.UnloadImage(shot);
 

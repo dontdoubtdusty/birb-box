@@ -19,6 +19,12 @@ public class Dial
 
     private float speed = 0f;                 // radians per second
     private float? settleTarget;              // the notch it's easing into, or null while held or coasting
+    private float? faceTarget;                // a facing the ring is turning itself to, or null
+    private const float FaceRate = 7f;        // how quickly it turns itself there; higher arrives sooner
+
+    // Starts the ring turning itself, the short way round, until this facing (a turn in radians) is at the front.
+    // Dragging the ring stops it. Used to bring the shop's front around when the rocker switches to it.
+    public void TurnToFace(float facing) => faceTarget = facing;
 
     // drag: how far the mouse turned the ring this frame. held: the mouse is pressed on the box.
     public void Turn(ref float yaw, float dt, float drag, bool held)
@@ -26,7 +32,23 @@ public class Dial
         if (dt <= 0f) return;
         float before = yaw;
 
-        if (held)
+        if (held && drag != 0f) faceTarget = null;    // a hand that moves the ring takes over from a self-turn
+
+        if (faceTarget != null)
+        {
+            // Turning itself: ease to the nearest copy of the facing, then let go
+            float full = MathF.PI * 2f;
+            float target = faceTarget.Value + MathF.Round((yaw - faceTarget.Value) / full) * full;
+            speed = 0f;
+            settleTarget = null;
+            yaw += (target - yaw) * MathF.Min(1f, FaceRate * dt);
+            if (MathF.Abs(target - yaw) < 0.001f)
+            {
+                yaw = target;
+                faceTarget = null;
+            }
+        }
+        else if (held)
         {
             // A hand on the ring: it moves only with the drag, which also sets its speed for when it's let go
             float dragSpeed = Math.Clamp(drag / dt, -MaxSpeed, MaxSpeed);

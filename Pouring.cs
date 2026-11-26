@@ -5,7 +5,8 @@ using Raylib_cs;
 // mouse, with a ring on the ground (or around a feeder) showing where its seed will land. Holding tips it
 // and pours: a quick tap drops a pinch, holding tips it further and pours faster. Seed falls from the bucket's
 // lip. The bucket glides after the mouse rather than jumping, so it has a little weight. It is hidden the rest of
-// the time (and whenever the box is off, the store is showing or the mouse is over something else).
+// the time (and whenever the box is off, the store is showing or the mouse is over something else). Each unbroken
+// pour is handed to BirdSpawner.PourFinished when you let go, since a good one can draw a bird in.
 // State only; WorldDrawer.DrawPourBucket draws it.
 public class Pouring
 {
@@ -41,7 +42,12 @@ public class Pouring
     private bool warnedEmptyBucket;
     private bool placed;                            // Spot has been set at least once since it was last hidden
 
-    // Gone at once, upright, not pouring: for frames the update doesn't run (Esc menu, Designer).
+    // THE RUN: one unbroken pour, press to release. When you let go it goes to BirdSpawner.PourFinished (a good pour can
+    // draw a bird in).
+    private readonly Dictionary<SeedType, float> runSeed = new();
+    private Vector3 runWeighted;                    // world-space landing points times the amount poured at each
+
+    // Gone at once, upright, not pouring: for frames the update doesn't run (Esc menu, Designer). A pour cut off this way counts for nothing.
     public void Hide()
     {
         Shown = 0f;
@@ -49,6 +55,28 @@ public class Pouring
         IsPouring = false;
         placed = false;
         lastPilePoint = null;
+        runSeed.Clear();
+        runWeighted = Vector3.Zero;
+    }
+
+    // Adds one scoop to this pour's run.
+    private void AddToRun(Vector3 worldSpot, Dictionary<SeedType, float> scoop)
+    {
+        foreach ((SeedType seed, float amount) in scoop)
+        {
+            runSeed.TryGetValue(seed, out float had);
+            runSeed[seed] = had + amount;
+            runWeighted += worldSpot * amount;
+        }
+    }
+
+    // You let go: hands the run to the spawner and starts a fresh one.
+    private void EndRun()
+    {
+        float total = runSeed.Values.Sum();
+        if (total > 0f) BirdSpawner.Instance.PourFinished(runWeighted / total, runSeed);
+        runSeed.Clear();
+        runWeighted = Vector3.Zero;
     }
 
     // blocked: the mouse is over something else, or the birds aren't showing.
@@ -73,6 +101,7 @@ public class Pouring
 
         if (!down)
         {
+            if (IsPouring) EndRun();
             Tip = MathF.Max(0f, Tip - dt * 4f);
             IsPouring = false;
             lastPilePoint = null;
@@ -104,5 +133,6 @@ public class Pouring
         float amount = justPressed ? PinchAmount : PinchAmount + (FullAmount - PinchAmount) * tilt;
         Dictionary<SeedType, float> scoop = bucket.Take(amount);
         spawner.ThrowFood(view.ToWorld(Spot), lipWorld.Y, scoop);
+        AddToRun(view.ToWorld(Spot), scoop);
     }
 }

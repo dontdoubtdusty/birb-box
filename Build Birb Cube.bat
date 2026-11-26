@@ -15,6 +15,20 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem The wiki as a web page next to the game, made from resources\wiki.txt (F1 in the game writes the same page).
+start "" /wait "%GAME%\BirbCube.exe" --wiki-html "%GAME%\Birb Cube Wiki.html"
+if exist "%GAME%\wiki-problems.txt" (
+    echo.
+    echo The wiki has problems:
+    type "%GAME%\wiki-problems.txt"
+)
+
+rem The same page on the website (dddsite, served at dontdoubtdusty.com/birbcube/); commit dddsite to put it live.
+if exist "%~dp0..\dddsite\" if exist "%GAME%\Birb Cube Wiki.html" (
+    if not exist "%~dp0..\dddsite\birbcube\" mkdir "%~dp0..\dddsite\birbcube"
+    copy /y "%GAME%\Birb Cube Wiki.html" "%~dp0..\dddsite\birbcube\index.html" >nul
+)
+
 rem From when the game was called Birb Box: bring the radio's music over once (saves start fresh).
 if exist "%OLDGAME%\Radio" if not exist "%GAME%\Radio" (
     echo Copying the radio's music from the old "Birb Box" folder...

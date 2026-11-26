@@ -19,6 +19,9 @@ public class SaveGame
     private float autosaveTimer = AutosaveInterval;
     private bool warnedFailure = false;
 
+    // Never writes the file (the wiki's pictures run a throwaway world; see WikiShots).
+    public bool Off;
+
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
@@ -40,6 +43,7 @@ public class SaveGame
     // Writes a temporary file first and then swaps it in, so a crash halfway through never leaves a broken save.
     public void Save(GameEngine engine)
     {
+        if (Off) return;
         try
         {
             string json = JsonSerializer.Serialize(Capture(engine), Options);
@@ -375,6 +379,7 @@ public class BirdSave
     public bool Napping { get; set; }
     public List<string>? Records { get; set; }       // what it lived through (Bird.Records); null when none, or before 5.22
     public bool Flock { get; set; }                  // passing through with a murmuration (sent off on load)
+    public List<FeedingSpot>? Spots { get; set; }    // where it learned you feed it (Bird.Spots.cs); null when none, or before 5.47.0
 }
 
 public class FoodSave

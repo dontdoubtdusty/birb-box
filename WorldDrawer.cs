@@ -68,6 +68,7 @@ public partial class WorldDrawer
         grainBlockMesh = Raylib.GenMeshCube(1f, 1f, 1f);
         grainMaterial = Raylib.LoadMaterialDefault();
         grainMaterial.Shader = grain;
+        LoadRainMeshes();
         featherModel = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(0.5f, 8, 12));
         rockModel = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(0.5f, 6, 9));
         shapes.Load(holoShader);
@@ -84,6 +85,7 @@ public partial class WorldDrawer
         // The grain material isn't unloaded: that would unload its shader too, which HologramRenderer owns.
         Raylib.UnloadMesh(grainRoundMesh);
         Raylib.UnloadMesh(grainBlockMesh);
+        UnloadRainMeshes();
         Raylib.UnloadModel(featherModel);
         Raylib.UnloadModel(rockModel);
         shapes.Unload();

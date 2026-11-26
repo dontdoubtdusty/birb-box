@@ -107,6 +107,9 @@ public class Weather
     public Vector2 CloudDrift { get; private set; }     // how far the clouds have drifted (world units; not saved)
     private float windAngle = Rng.Range(0f, MathF.Tau); // which way the wind blows (not saved)
 
+    // Which way the wind blows, as a unit direction in world X and Z (the rain slants this way).
+    public Vector2 Wind => new Vector2(MathF.Cos(windAngle), MathF.Sin(windAngle));
+
     public bool Stormy { get; private set; }            // this rain spell is a thunderstorm (saved)
     public float Storm { get; private set; }            // how far the storm has built right now: 0 plain rain, 1 full storm (saved)
     public int Strikes { get; private set; }            // lightning strikes so far; a change means a new one (not saved)

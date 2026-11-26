@@ -11,3 +11,7 @@ Windows 10/11, 64-bit.
 3. Double-click `BirbCube.exe`. Nothing else needs installing.
 
 Windows may warn about an unsigned app: click "More info", then "Run anyway". `Read Me First.txt` in the zip has the controls and the radio.
+
+## The wiki
+
+Press F1 in the game (or Esc, then Wiki) to open the Birb Cube wiki in your browser: every part of the game, the birds, the seeds and the store, with pictures.

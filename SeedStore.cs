@@ -23,7 +23,7 @@ public class SeedStore
     public const string Name = "The Gilded Granary";
 
     public const float Scale = 2.4f;     // scene units per store unit
-    public float Yaw = 0f;               // how far the store is turned, in radians (always the same as the birds' turn, see GameEngine)
+    public float Yaw = 0f;               // how far the store is turned, in radians (the birds' turn less a half turn, so its front faces south; see GameEngine)
 
     // ROOM LAYOUT (store units)
     public const float WallRadius = 1.75f;

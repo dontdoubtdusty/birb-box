@@ -19,6 +19,7 @@ public class SimTuning
     public float LifespanMinMinutes = 60f, LifespanMaxMinutes = 180f;
     public float LoseInterestMinutes = 45f;        // on average, while food is about (sooner when there's none)
     public float RegularChance = 0.5f;             // share of arrivals that are a regular, when one of that kind is away
+    public float PourCallChance = 0.5f;            // chance a big pour draws a bird in out of the mist (smaller good pours a share; see BirdSpawner GOOD POURS)
 
     // BIRD BEHAVIOR
     public float CallDelayMin = 30f, CallDelayMax = 90f;    // seconds between a bird's own calls
@@ -97,6 +98,7 @@ public class SimTuning
         LifespanMaxMinutes = MathF.Max(LifespanMinMinutes, LifespanMaxMinutes);
         LoseInterestMinutes = MathF.Max(1f, LoseInterestMinutes);
         RegularChance = Math.Clamp(RegularChance, 0f, 1f);
+        PourCallChance = Math.Clamp(PourCallChance, 0f, 1f);
         CallDelayMin = MathF.Max(1f, CallDelayMin);
         CallDelayMax = MathF.Max(CallDelayMin, CallDelayMax);
         PerchChance = Math.Clamp(PerchChance, 0f, 1f);

@@ -2,17 +2,43 @@ using System.Runtime.InteropServices;
 
 public class Program
 {
+    // Plays the game. Two flags for the build and the wiki instead:
+    //   --wiki-html <file>    writes the wiki page (Wiki.cs) and wiki-problems.txt beside it if links or pictures are broken, then exits
+    //   --wiki-shots <folder> takes the wiki's pictures into the folder (WikiShots.cs), then exits; never touches the save
     static void Main(string[] args)
     {
+        int wikiAt = Array.IndexOf(args, "--wiki-html");
+        if (wikiAt >= 0 && wikiAt + 1 < args.Length)
+        {
+            WriteWiki(args[wikiAt + 1]);
+            return;
+        }
+        int shotsAt = Array.IndexOf(args, "--wiki-shots");
+        string? shots = shotsAt >= 0 && shotsAt + 1 < args.Length ? Path.GetFullPath(args[shotsAt + 1]) : null;
+
         try
         {
             GameEngine gameEngine = new GameEngine();
-            gameEngine.Run();
+            gameEngine.Run(shots);
         }
         catch (Exception e)
         {
             ReportCrash(e);
         }
+    }
+
+    // Writes the wiki page for the build. Problems (broken links, missing pictures, or the error that stopped it) go
+    // to wiki-problems.txt beside the page and the exit code is 1; with none, an old problems file is removed.
+    private static void WriteWiki(string page)
+    {
+        string full = Path.GetFullPath(page);
+        string report = Path.Combine(Path.GetDirectoryName(full)!, "wiki-problems.txt");
+        List<string> problems;
+        try { problems = Wiki.WriteHtml(full, GameEngine.Version); }
+        catch (Exception e) { problems = new() { $"the wiki could not be written: {e}" }; }
+        if (problems.Count > 0) File.WriteAllLines(report, problems);
+        else File.Delete(report);
+        Environment.ExitCode = problems.Count > 0 ? 1 : 0;
     }
 
     // The game has no console window, so a crash would otherwise close it without a word.

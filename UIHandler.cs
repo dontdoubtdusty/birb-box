@@ -16,7 +16,7 @@ public class UIHandler
         "Wheel on hologram or map: zoom view",
         "Wheel elsewhere: move closer / farther",
         "Double-click cube: Hologram View (again: leave)",
-        "Hologram View: wheel leans in to the glass",
+        "Hologram View: wheel zooms the bird world",
         "WASD: pan (Shift = faster)",
         "Hold right mouse: pour bucket",
         "Click bird: select",
@@ -25,12 +25,13 @@ public class UIHandler
         "Double-click bird (or its name): follow",
         "Click name on bird card: rename",
         "Click minimap: jump view   Map's +/- buttons: zoom",
-        "Click feeder: pick up   Click dirt: set down",
+        "Click feeder: select (its card has Move)",
         "Store: click Zoo Cam to go back",
         "Radio: click buttons, drag or scroll knobs",
         "TV: click buttons, scroll over it for volume",
         "Tab: show/hide tools   F: fullscreen",
         "B: Birb Designer",
+        "F1: wiki (opens in your browser)",
         "F9: screenshot   Esc: menu",
     };
 
@@ -120,6 +121,7 @@ public class UIHandler
             Slider("Lifespan max", ref t.LifespanMaxMinutes, d.LifespanMaxMinutes, 5f, 600f, "%.0f min");
             Slider("Lose interest", ref t.LoseInterestMinutes, d.LoseInterestMinutes, 5f, 180f, "%.0f min");
             Slider("Regulars", ref t.RegularChance, d.RegularChance, 0f, 1f, "%.2f of arrivals");
+            Slider("Big pour draws a bird", ref t.PourCallChance, d.PourCallChance, 0f, 1f, "%.2f chance");
             ImGui.TextDisabled("Lifespan applies to birds that arrive from now on.");
         }
 

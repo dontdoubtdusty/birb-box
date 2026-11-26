@@ -2,7 +2,9 @@ using System.Numerics;
 using Raylib_cs;
 
 // Geometry checker for PartKit. Renders sheets of birbs to PNG in ./out.
-// Usage (from tools/BirbCheck): dotnet run -- <sheet> [...]   sheets: slots, markings, fly, recipes, plans (reads plans.txt), one (env BIRB_KEY=<recipe key>, BIRB_ZOOM=<camera distance share>)
+// Usage (from tools/BirbCheck): dotnet run -- <sheet> [...]   sheets: slots, markings, fly, recipes, plans (reads plans.txt), one (env BIRB_KEY=<recipe key>, BIRB_ZOOM=<camera distance share>),
+//   starter (env BIRB_STARTER=<built-in birb name>, default Gildfinch: six views plus the fly pose)
+// Blender parts (resources/parts/*.glb) are loaded by file name, as the game's PartLibrary does.
 // PNGs go to tools/BirbCheck/out/ (gitignored).
 
 const int CellW = 260, CellH = 220;
@@ -30,6 +32,17 @@ foreach (Model m in new[] { sphere, cone, cube }) { Model mm = m; Raylib.SetMate
 Model bodyEgg = ShapeMesh.Body(shader), headEgg = ShapeMesh.Head(shader);
 Dictionary<string, Model> bladeModels = ShapeMesh.BladeModels(shader).ToDictionary(b => b.name, b => b.model);
 bladeModels[ShapeMesh.FootName] = ShapeMesh.Foot(shader);
+
+// The Blender parts, loaded the way PartLibrary does: by file name, joint already at the origin
+Dictionary<string, Model> glbModels = new(StringComparer.OrdinalIgnoreCase);
+string partsDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../resources/parts"));
+if (Directory.Exists(partsDir))
+    foreach (string f in Directory.GetFiles(partsDir, "*.glb"))
+    {
+        Model gm = Raylib.LoadModel(f);
+        for (int i = 0; i < gm.MaterialCount; i++) Raylib.SetMaterialShader(ref gm, i, ref shader);
+        glbModels[Path.GetFileNameWithoutExtension(f)] = gm;
+    }
 Matrix4x4 lift = Raymath.MatrixTranslate(0, 1, 0);
 
 float Zoom = float.Parse(Environment.GetEnvironmentVariable("BIRB_ZOOM") ?? "1");
@@ -105,6 +118,17 @@ foreach (string sheet in args.Length > 0 ? args : new[] { "slots" })
                 if (r == null) { Console.WriteLine(problem); break; }
                 foreach ((string n, Vector3 v) in new[] { ("34", V34), ("side", Side), ("front", Front), ("top", Top), ("back", Back34), ("below", Below) })
                     cells.Add((r.Name + " " + n, MiniRecipes.Build(r.Looks, r.Name), v, false));
+            }
+            break;
+        case "starter":
+            {
+                string want = Environment.GetEnvironmentVariable("BIRB_STARTER") ?? "Gildfinch";
+                BirbShape? b = new[] { StarterBirbs.EmberwingCock, StarterBirbs.EmberwingHen, StarterBirbs.Frostcrest, StarterBirbs.DuskDove, StarterBirbs.Gildfinch }
+                    .FirstOrDefault(x => x.Name.Equals(want, StringComparison.OrdinalIgnoreCase));
+                if (b == null) { Console.WriteLine($"No built-in birb called {want}"); break; }
+                foreach ((string n, Vector3 v) in new[] { ("34", V34), ("side", Side), ("front", Front), ("top", Top), ("back", Back34), ("below", Below) })
+                    cells.Add((b.Name + " " + n, b, v, false));
+                cells.Add((b.Name + " fly", b, V34, true));
             }
             break;
         case "attach":
@@ -241,11 +265,12 @@ void DrawShape(BirbShape shape, Vector3 at, bool fly)
 {
     foreach (BirbPart part in shape.Parts)
     {
-        Model model = part.Mesh == "cone" ? cone : part.Mesh == "cube" ? cube
+        Model model = glbModels.TryGetValue(part.Mesh, out Model glb) ? glb
+            : part.Mesh == "cone" ? cone : part.Mesh == "cube" ? cube
             : part.Mesh == ShapeMesh.BodyName ? bodyEgg : part.Mesh == ShapeMesh.HeadName ? headEgg
             : bladeModels.TryGetValue(part.Mesh, out Model blade) ? blade : sphere;
         // The cone and the shaped meshes already have their bottom on the joint; the ball and cube are lifted
-        bool needsLift = part.Mesh == "sphere" || part.Mesh == "cube";
+        bool needsLift = !glbModels.ContainsKey(part.Mesh) && (part.Mesh == "sphere" || part.Mesh == "cube");
         Matrix4x4 baseM = needsLift ? lift : Matrix4x4.Identity;
         Matrix4x4 rest = Raymath.MatrixMultiply(baseM, part.LocalMatrix());
         Matrix4x4 motion = fly ? Total(shape, part, 0) : Matrix4x4.Identity;

@@ -6,7 +6,7 @@ using Raylib_cs;
 public class PauseMenu
 {
     private enum Page { Main, Settings, Controls, ConfirmQuit, ConfirmNewWorld }
-    private enum Choice { Resume, Designer, Fullscreen, Settings, FullscreenType, NameTags, HandYellow, Quality, Lightning, TableSet, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
+    private enum Choice { Resume, Designer, Wiki, Fullscreen, Settings, FullscreenType, NameTags, HandYellow, Quality, Lightning, TableSet, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
 
     public bool IsOpen { get; private set; }
     public bool QuitRequested { get; private set; }
@@ -128,6 +128,7 @@ public class PauseMenu
                 Close(engine);    // first, so the Designer remembers the pause state from before the menu
                 engine.Designer.Toggle(engine);
                 break;
+            case Choice.Wiki: Wiki.OpenInBrowser(); break;    // the menu stays open, so the game waits while you read
             case Choice.Fullscreen: engine.Window.ToggleFullscreen(); break;
             case Choice.Settings: page = Page.Settings; break;
             case Choice.FullscreenType: engine.Window.SetTrueFullscreen(!engine.Window.TrueFullscreen); break;
@@ -178,6 +179,7 @@ public class PauseMenu
                 {
                     (Choice.Resume, "Resume"),
                     (Choice.Designer, engine.Designer.IsOpen ? "Close Birb Designer" : "Birb Designer"),
+                    (Choice.Wiki, "Wiki (opens in your browser)"),
                     (Choice.Fullscreen, engine.Window.IsFullscreen ? "Windowed" : "Fullscreen"),
                     (Choice.Settings, "Settings"),
                     (Choice.Controls, "Controls"),

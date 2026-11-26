@@ -10,8 +10,12 @@ Birb Cube: a cozy hologram-style 3D bird simulation for Windows 10/11 x64. C# / 
 - `Build Birb Cube.bat`: quick local play copy with shortcuts (needs the .NET runtime to play).
 - `Make Release Zip.bat`: self-contained release zip; takes its name from the version.
 - Version: the single `Version` constant in `GameEngine.cs` (`"Birb Cube <n> Alpha"`). It also shows on the pedestal bezel and in the zip name.
-- Compile check: `dotnet build`. Headless screenshots: `tools/ShotDriver` (separate program, excluded from the game build, `tools/ShotDriver/README.md`) needs a Linux workspace with xvfb; WSL isn't installed on this PC, so it can't run here. Do not write a new full-game driver. Exception: part and recipe previews (`PartKit`, recipes) CAN be rendered on this PC with `tools/BirbCheck` (small raylib program, hidden window; compiles only `PartKit.cs`, `BirbShape.cs`, `MotionStyle.cs`, `Enums.cs`, `BirbRecipe.cs` plus stubs; `dotnet run -- slots markings fly recipes one` from that folder writes PNG sheets to its gitignored `out/`; `BIRB_KEY` and `BIRB_ZOOM` for the `one` sheet). If PartKit starts needing another file, add it to its csproj and stubs.
+- Compile check: `dotnet build`. Headless screenshots: `tools/ShotDriver` (separate program, excluded from the game build, `tools/ShotDriver/README.md`) needs a Linux workspace with xvfb; WSL isn't installed on this PC, so it can't run here. Do not write a new full-game driver. Exception: part and recipe previews (`PartKit`, recipes) CAN be rendered on this PC with `tools/BirbCheck` (small raylib program, hidden window; compiles only `PartKit.cs`, `BirbShape.cs`, `MotionStyle.cs`, `Enums.cs`, `BirbRecipe.cs`, `ShapeMesh.cs`, `LatheMesh.cs`, `StarterBirbs.cs` plus stubs; `dotnet run -- slots markings fly recipes one starter` from that folder (`starter` draws a built-in birb with the Blender parts from `resources/parts/`; those parts come from `tools/blender/make_finch_parts.py`, run with `blender -b`) writes PNG sheets to its gitignored `out/`; `BIRB_KEY` and `BIRB_ZOOM` for the `one` sheet). If PartKit starts needing another file, add it to its csproj and stubs.
 - Smoke test after every change: `claude/qa-plan.md` section 3.
+- Real screenshots on this PC: `tools/make-wiki-images.ps1` runs the game with `--wiki-shots` (`WikiShots.cs`: fixed scenes in a throwaway world, never saved) and writes `resources/wiki-images/*.jpg`. A new picture means a new scene there. The game window shows while it runs.
+
+## Wiki (kept up to date)
+- `resources/wiki.txt` is the player's wiki (F1 or Esc > Wiki opens `Birb Cube Wiki.html`; `Build Birb Cube.bat` writes it and copies it to `../dddsite/birbcube/index.html`). **Whenever a feature changes something a player can see or do, update its page in the same change**, or add a page and link it from a related one. Plain words; numbers only where the game shows them (rule at the top of the file). Give new pages an infobox, categories and See also like the others. The bat reports broken links and missing pictures. Rerun `tools/make-wiki-images.ps1` when the game's look changes.
 
 ## Architecture
 Flat project: all `.cs` files in the repo root, no namespaces. `resources/**` is copied to the output automatically. `claude/file-map.md` has one entry per file and a "Where to find things" tuning index; use it before searching.
@@ -46,14 +50,15 @@ Flat project: all `.cs` files in the repo root, no namespaces. `resources/**` is
 
 ## Bookkeeping
 - At session start, read claude/file-map.md, claude/session-log.md and claude/vision.md before searching the code, then the Jello board (`claude/board/`, local JSON files; the log says how to read it). The code wins if they disagree; flag the mismatch.
-- Bump the version by 0.01 each time a feature is finished. Bigger jumps only when I say.
+- Versions follow `claude/versioning.md` (`major.minor.patch`): a finished feature bumps minor (5.44.0 -> 5.45.0), a small tweak bumps patch (5.44.0 -> 5.44.1), major only when I say. The constant still reads `5.44`; at the next bump write it in the new form (`5.45.0` for a feature, `5.44.1` for a tweak). `Make Release Zip.bat` reads three-part numbers fine.
+- `README.md` follows `claude/readme-format.md` (user-facing only, Drowse format); convert an old README the next time you work here.
 
 ## Wrap up
 When I say "wrap up", do all of these:
 1. Update claude/file-map.md if files changed.
 2. Add a dated entry to claude/session-log.md (what was done, what is next) and add 1 to the session counter.
 3. Propose claude/vision.md updates if a change made it wrong or finished a backlog item.
-4. Bump the version by 0.01 if a feature was finished.
+4. Bump the version per `claude/versioning.md` if it was not bumped already (minor for a finished feature, patch for tweaks).
 5. Optionally suggest 1-2 small "try it yourself" tasks. Never block on them.
 6. Give me a short summary.
 

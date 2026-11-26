@@ -1,7 +1,8 @@
 using System.Numerics;
 
 // Decides when new birds arrive. More seed in the world attracts more birds,
-// and which birds come depends on which seeds are lying around (see the tastes in Seeds.cs).
+// and which birds come depends on which seeds are lying around (see the tastes in Seeds.cs). A good pour can draw one
+// in at once (GOOD POURS), and a regular that learned where you feed it flies straight there (Bird.Spots.cs).
 public class BirdSpawner
 {
     public static BirdSpawner Instance { get; set; } = null!;
@@ -29,6 +30,22 @@ public class BirdSpawner
     // By species key, so a species whose file is gone keeps its count in case it comes back.
     private readonly Dictionary<string, int> nameCounters = new(StringComparer.OrdinalIgnoreCase);
 
+    // GOOD POURS (Core 1, 5.47.0): one unbroken pour of at least GoodPour piles may draw a bird in out of the mist a few
+    // seconds after you stop, gliding low to where the seed landed. An away regular that eats the seed comes first (its
+    // favorite seed in the pour counts most); otherwise a new bird of a kind the seed draws. Chance: SimTuning.PourCallChance,
+    // more for a bigger pour, cut by night and rain like any arrival. Not saved: a call waiting at a reload is dropped.
+    private const float GoodPour = 3f;               // piles (FoodSpawner.PileAmount) in one pour before it can draw a bird
+    private const float FullPour = 8f;               // from this many piles it has the full chance
+    private const float PourCallRest = 90f;          // seconds after a bird came for a pour before another can
+    private const float PourCallDelayMin = 2f, PourCallDelayMax = 5f;
+    private const float FavoriteInPour = 3f;         // a regular whose favorite seed is in the pour is this much likelier to be the one
+    private const float MistDistance = 24f;          // how far off it starts, out in the fog past the view
+    private const float MistHeightMin = 5f, MistHeightMax = 7f;
+    private float pourCallRest;
+    private Vector3 pourCallSpot;
+    private Dictionary<SeedType, float>? pourCallSeed;    // the pour that is drawing a bird in, while waiting
+    private float pourCallDelay;
+
     // REGULARS: birds that left (not of old age) and may come back under the same name.
     private readonly List<BirdSave> regulars = new();
     private const int MaxRegulars = 40;           // the longest-gone are forgotten past this
@@ -41,6 +58,7 @@ public class BirdSpawner
     // Adding up every pile's pull is the slow part, so it only happens once per ArrivalCheckInterval.
     public void Update(float dt)
     {
+        UpdatePourCall(dt);
         arrivalTimer += dt;
         if (arrivalTimer < ArrivalCheckInterval) return;
         float elapsed = arrivalTimer;
@@ -122,16 +140,17 @@ public class BirdSpawner
         Species birdType = type ?? GetRandomBirdType();
         bool night = nightOwl ?? IsNightArrival();
         Bird? regular = TakeRegular(birdType, night);
-        Bird bird = regular ?? CreateBird(birdType);
-        if (night && regular == null) bird.BecomeNightOwl();
-        if (!night && regular == null) bird.BecomeDayBird();
-        if (regular == null && !bird.Nature.RainProud && Rng.Chance(MathF.Max(RainProudArrival * Weather.Instance.Rain, Weather.Instance.Storm))) bird.BecomeRainProud();
-        bird.State = BirdState.Arriving;
-        bird.ArriveHungry();
+        Bird bird = MakeArrival(regular ?? CreateBird(birdType), regular != null, night);
         string who = regular != null ? $"{bird.Name} is back, and" : bird.Name;
 
+        // A regular that learned where you feed it flies straight there (Bird.Spots.cs)
+        if (regular != null && bird.BestSpot is FeedingSpot spot)
+        {
+            FlyDownTo(bird, World.Instance.PullInside(spot.Spot + new Vector3(Rng.Range(-1f, 1f), 0f, Rng.Range(-1f, 1f)), 2f));
+            EventLog.Add(bird.ComeBackToSpot(spot));
+        }
         // Rare birds (Frostcrests and the like) always fly straight to their lure; walking in from the edge they might never find it.
-        if (IsLured(bird.Species) || Rng.Chance(AirArrivalChance))
+        else if (IsLured(bird.Species) || Rng.Chance(AirArrivalChance))
         {
             SetupAirArrival(bird);
             EventLog.Add(night ? $"{who} flew in out of the night." : $"{who} flew down from the sky.");
@@ -143,6 +162,21 @@ public class BirdSpawner
         }
 
         World.Instance.AddEntity(bird);
+        return bird;
+    }
+
+    // Readies a bird to arrive: a new one takes the hours of the time it comes (and in rain is often Rain-proud);
+    // a regular keeps its own. Either way it comes hungry.
+    private static Bird MakeArrival(Bird bird, bool isRegular, bool night)
+    {
+        if (!isRegular)
+        {
+            if (night) bird.BecomeNightOwl();
+            else bird.BecomeDayBird();
+            if (!bird.Nature.RainProud && Rng.Chance(MathF.Max(RainProudArrival * Weather.Instance.Rain, Weather.Instance.Storm))) bird.BecomeRainProud();
+        }
+        bird.State = BirdState.Arriving;
+        bird.ArriveHungry();
         return bird;
     }
 
@@ -180,14 +214,15 @@ public class BirdSpawner
 
     // Starts the bird high up and a way off, flying down to land at this spot (moved off any rock and out of the water).
     // fromAngle: which side it comes in from (radians around the spot); random if not given. A flock shares one.
-    public static void FlyDownTo(Bird bird, Vector3 landing, float? fromAngle = null)
+    // distance and the heights: how far off and how high it starts (a bird drawn by a pour glides in low from farther out).
+    public static void FlyDownTo(Bird bird, Vector3 landing, float? fromAngle = null, float distance = 15f, float minHeight = 10f, float maxHeight = 13f)
     {
         landing = Obstacles.PushOut(landing, 0.3f, 0.4f);
         landing.Y = bird.StandY(landing.X, landing.Z);
 
         float angle = fromAngle ?? Rng.Range(0f, MathF.PI * 2f);
-        Vector3 start = landing + new Vector3(MathF.Sin(angle) * 15f, 0, MathF.Cos(angle) * 15f);
-        start.Y = Rng.Range(10f, 13f);
+        Vector3 start = landing + new Vector3(MathF.Sin(angle) * distance, 0, MathF.Cos(angle) * distance);
+        start.Y = Rng.Range(minHeight, maxHeight);
 
         bird.Position = start;
         bird.FlightTarget = landing;
@@ -221,6 +256,100 @@ public class BirdSpawner
         count++;
         nameCounters[type.Key] = count;
         return new Bird(type, $"{type.Name} #{count}");
+    }
+
+    // ---------------- GOOD POURS ----------------
+
+    // Pouring calls this when you let go: where the pour landed (world space, its middle by amount) and what was in it.
+    // A good one rolls whether a bird comes for it.
+    public void PourFinished(Vector3 spot, Dictionary<SeedType, float> seed)
+    {
+        float piles = seed.Values.Sum() / FoodSpawner.PileAmount;
+        if (piles < GoodPour || pourCallRest > 0f || pourCallSeed != null) return;
+
+        float chance = SimTuning.Now.PourCallChance * MathF.Min(1f, piles / FullPour);
+        chance *= IsNightArrival() ? NightOwlShare : WorldClock.Instance.ArrivalShare;
+        chance *= 1f - RainArrivalCut * Weather.Instance.Rain;
+        chance *= 1f - StormArrivalCut * Weather.Instance.Storm;
+        if (!Rng.Chance(chance)) return;
+
+        pourCallSpot = spot;
+        pourCallSeed = new(seed);
+        pourCallDelay = Rng.Range(PourCallDelayMin, PourCallDelayMax);
+    }
+
+    private void UpdatePourCall(float dt)
+    {
+        pourCallRest = MathF.Max(0f, pourCallRest - dt);
+        if (pourCallSeed == null) return;
+        pourCallDelay -= dt;
+        if (pourCallDelay > 0f) return;
+
+        Dictionary<SeedType, float> seed = pourCallSeed;
+        pourCallSeed = null;
+        if (World.Instance.GetAllEntities<Bird>().Count >= SimTuning.Now.MaxBirds) return;
+        if (CallInByPour(pourCallSpot, seed) == null) return;
+        pourCallRest = PourCallRest;
+        sinceLastArrival = 0f;
+    }
+
+    // The bird that comes for a good pour: an away regular that eats the seed (weighted by how much it likes the pour,
+    // whether its favorite is in it, and how likely it is to return), else a new bird by the pour's pull. It glides in low
+    // from out in the mist. Null when the seed draws nobody right now.
+    private Bird? CallInByPour(Vector3 spot, Dictionary<SeedType, float> seed)
+    {
+        bool night = IsNightArrival();
+        Dictionary<Species, float> pull = new();
+        foreach ((SeedType kind, float amount) in seed) Seeds.AddAttraction(pull, kind, amount / FoodSpawner.PileAmount);
+        if (night)
+        {
+            foreach (Species kind in pull.Keys.ToList()) pull[kind] *= kind.LeanFor(Trait.NightOwl);
+        }
+        foreach (Species kind in pull.Where(pair => pair.Value <= 0f).Select(pair => pair.Key).ToList()) pull.Remove(kind);
+        if (pull.Count == 0) return null;
+
+        Bird? regular = TakeRegularForPour(pull, seed, night);
+        Bird bird = MakeArrival(regular ?? CreateBird(PickByPull(pull, pull.Values.Sum())), regular != null, night);
+
+        Vector3 landing = World.Instance.PullInside(spot + new Vector3(Rng.Range(-1.5f, 1.5f), 0f, Rng.Range(-1.5f, 1.5f)), 2f);
+        FlyDownTo(bird, landing, distance: MistDistance, minHeight: MistHeightMin, maxHeight: MistHeightMax);
+        bird.SetHome(landing);
+        EventLog.Add(regular != null ? $"{bird.Name} is back, drawn out of the mist by your pour." : $"{bird.Name} came in out of the mist, drawn by your pour.");
+
+        World.Instance.AddEntity(bird);
+        return bird;
+    }
+
+    // An away regular the pour draws, or null when none is. Regulars come first: any that eats the seed is picked over a new bird.
+    private Bird? TakeRegularForPour(Dictionary<Species, float> pull, Dictionary<SeedType, float> seed, bool night)
+    {
+        List<(BirdSave Save, float Weight)> away = new();
+        foreach (BirdSave save in regulars)
+        {
+            if (Birds.Find(save.Type) is not Species kind || !pull.TryGetValue(kind, out float draw)) continue;
+            if (Traits.EffectsOf(save.Traits).NightOwl != night) continue;
+            float weight = draw * Traits.EffectsOf(save.Traits).ReturnWeight;
+            if (save.FavoriteSeed is SeedType favorite && seed.ContainsKey(favorite)) weight *= FavoriteInPour;
+            away.Add((save, weight));
+        }
+        if (away.Count == 0) return null;
+
+        float roll = Rng.Range(0f, away.Sum(pair => pair.Weight));
+        BirdSave pick = away[^1].Save;
+        foreach ((BirdSave save, float weight) in away)
+        {
+            roll -= weight;
+            if (roll <= 0f)
+            {
+                pick = save;
+                break;
+            }
+        }
+
+        regulars.Remove(pick);
+        Bird bird = Bird.FromSave(pick);
+        bird.StartNewVisit();
+        return bird;
     }
 
     // ---------------- REGULARS ----------------

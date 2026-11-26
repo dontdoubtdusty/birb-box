@@ -1,9 +1,219 @@
 <title>Mechanic Intersectionality Tool</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="mechanics-kit" content="1.0.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+
+<!-- MECHANICS DATA START: everything between the START and END lines belongs to the project. The rest of the file is the shared kit page (claude/kit/mechanics in the GitHub root); replace it to upgrade, keep this block. -->
+<script type="application/json" id="mechanics-data">
+{
+  "project": "Birb Cube",
+  "eyebrow": "Birb Cube design tool",
+  "accent": { "light": "#1f8f86", "dark": "#5fe0d2" },
+  "about": "Mechanic Intersectionality Tool data. Hand-kept: add a mechanic, link or idea here, then reopen the local page (claude/mechanics-page.html; not published). A link means the player can SEE mechanic 'from' change mechanic 'to' (code links with no visible effect do not count). Direct effects only: pouring feeds birds through ground seed, so pour->seed and seed->needs are links; pour->needs counts only what the pour itself does (since 5.43, birds noticing your seed land), not the feeding. Levels: 1 flavor (a cosmetic touch), 2 nudge (changes odds or choices), 3 drives (B depends on A). Ideas are proposed links, not built. Checked against the code Nov 11 (5.43); pour links updated Nov 25 (5.47.0). Keep current: when a version adds or removes a visible link, edit this file and republish the page (rule in session-log.md).",
+  "updated": "2026-11-25",
+  "version": "5.47.0",
+  "levels": [
+    { "level": 0, "name": "None", "percent": 0 },
+    { "level": 1, "name": "Flavor", "percent": 33 },
+    { "level": 2, "name": "Nudge", "percent": 66 },
+    { "level": 3, "name": "Drives", "percent": 100 }
+  ],
+  "groups": [
+    { "id": "feeding", "name": "Feeding" },
+    { "id": "birds", "name": "Birds" },
+    { "id": "economy", "name": "Feathers and store" },
+    { "id": "world", "name": "World and weather" },
+    { "id": "events", "name": "Events" },
+    { "id": "room", "name": "Room and tools" }
+  ],
+  "mechanics": [
+    { "id": "pour", "name": "Pouring", "group": "feeding", "summary": "The bucket floats over the garden; tap for a pinch, hold to tip and pour, landing ring and drop line; seed sounds by surface; birds notice it land." },
+    { "id": "bucket", "name": "Bucket mixing", "group": "feeding", "summary": "Scoop bags into the bucket in layers; stir to blend; ATTRACTS predicts who it draws." },
+    { "id": "seed", "name": "Ground seed", "group": "feeding", "summary": "Piles in layers, rolling downhill and off rocks, spoiling and fading, sinking in water." },
+    { "id": "feeders", "name": "Feeders", "group": "feeding", "summary": "Tray and tube feeders catch seed and keep it fresh; perches; movable." },
+    { "id": "sprouts", "name": "Sprouts", "group": "feeding", "summary": "Rotted heaps sometimes come up as tufts with seedheads birds peck; they shed seed and die back in about 15 minutes." },
+    { "id": "needs", "name": "Needs", "group": "birds", "summary": "Hunger, thirst and rest run down; birds eat, drink, nap and roost." },
+    { "id": "traits", "name": "Traits", "group": "birds", "summary": "Eleven scales (Nerve, Appetite, Roaming, Voice, Hours, Rain-proud, Dabbler, Watchman, Particular, Oath-keeper, Open-handed) plus a favorite seed." },
+    { "id": "arrivals", "name": "Arrivals and leaving", "group": "birds", "summary": "Birds come in from the fog drawn by fresh seed, lose interest, grow old (1-3 hours) and leave." },
+    { "id": "regulars", "name": "Regulars and names", "group": "birds", "summary": "Birds that left may return with the same name, looks and home, and fly to the spots where you fed them; renaming shows a tag." },
+    { "id": "species", "name": "Species and tastes", "group": "birds", "summary": "Species data: tastes, feeder appeal, leans, voice, tier, lure seed." },
+    { "id": "calls", "name": "Calls and song", "group": "birds", "summary": "Calls every 30-90 s with a crowd hush; dawn chorus; rain and storms quiet them." },
+    { "id": "records", "name": "Bird records and log", "group": "birds", "summary": "Per-bird records of what it lived through, plus the Bird Log lines." },
+    { "id": "feathers", "name": "Feathers", "group": "economy", "summary": "Dropped after a full meal by tier, drift down, fade; clicked into the purse." },
+    { "id": "store", "name": "Store and ledger", "group": "economy", "summary": "A shelf per species, seed and feeders priced in feathers, lure crate, 3-for-1 ledger." },
+    { "id": "daynight", "name": "Day and night", "group": "world", "summary": "15-minute days, real sun math, golden and blue hours, roosting, Night Owls." },
+    { "id": "seasons", "name": "Seasons", "group": "world", "summary": "Seasons of 5 days: day length, dry spell length, storm odds, grass regrowth." },
+    { "id": "rain", "name": "Rain and wet ground", "group": "world", "summary": "Dry and rain spells, wet ground, puddles, the creek swelling." },
+    { "id": "storms", "name": "Thunder and rainbows", "group": "world", "summary": "Storm build-up, lightning glow, thunder, close claps, rainbows in the Hologram View." },
+    { "id": "water", "name": "Pool and puddles", "group": "world", "summary": "The Wellspring and rain puddles: sipping, bathing (up to 3), ripples, seed sinks." },
+    { "id": "creek", "name": "Creek", "group": "world", "summary": "Runs fog to fog through the pond; riffles birds hop, wide stretches they fly; seed drifts; trickle sound." },
+    { "id": "terrain", "name": "Uneven ground", "group": "world", "summary": "Rolling ground per world; everything sits on it; hollows; lit slopes." },
+    { "id": "rocks", "name": "Rocks and perching", "group": "world", "summary": "3 big and 4-7 small rocks; birds perch, sit spells, roost on top; moss and lush rings." },
+    { "id": "wear", "name": "Grass wear", "group": "world", "summary": "Birds and seed wear the grass bare; it regrows; lush rings by rocks and water." },
+    { "id": "story", "name": "Storyteller events", "group": "events", "summary": "Paced events: Hawk's Shadow, Murmuration, Windfall." },
+    { "id": "watching", "name": "Watching", "group": "room", "summary": "Zoom, pan, follow a bird, the Hologram View dive, the minimap." },
+    { "id": "radio", "name": "Radio", "group": "room", "summary": "Music folders and web stations on the cathedral radio." },
+    { "id": "tv", "name": "TV", "group": "room", "summary": "Mini CRT with archive channels and your own video folders." },
+    { "id": "designer", "name": "Birb Designer", "group": "room", "summary": "Design birbs and species, recipes, release a bird into the cube." }
+  ],
+  "links": [
+    { "from": "pour", "to": "seed", "level": 3, "why": "Every pour makes or grows a pile; pouring in one spot grows one layered heap." },
+    { "from": "pour", "to": "feeders", "level": 3, "why": "The landing ring snaps to a feeder and the seed fills it." },
+    { "from": "pour", "to": "bucket", "level": 2, "why": "Pouring empties the bucket top layer first; the seed shown inside drops." },
+    { "from": "pour", "to": "water", "level": 1, "why": "Seed poured over the pool sinks with a plip and a ripple." },
+    { "from": "pour", "to": "creek", "level": 1, "why": "Seed poured into the creek drifts downstream and sinks." },
+    { "from": "pour", "to": "needs", "level": 2, "why": "5.43: hungry birds within sight look up when your seed lands and hop over, or fly if far; a feeder you just filled draws a rush of peckish birds. A bird starting on your seed shows a sparkle, or a heart if it is its favorite seed." },
+    { "from": "pour", "to": "arrivals", "level": 2, "why": "5.47.0: one unbroken pour of 3 piles or more may draw a bird in low out of the mist a few seconds after you let go, an away regular that eats the seed first; bigger pours more often, 90 s rest." },
+    { "from": "pour", "to": "regulars", "level": 2, "why": "5.47.0: a bird that finishes a meal of your seed learns that spot (up to 3, fading each visit); a returning regular flies straight to its best spot, a hungry one with nothing in reach flies over to check, and seed at a spot counts as closer." },
+    { "from": "bucket", "to": "pour", "level": 3, "why": "What comes out of the bucket, and in what order, is set by its layers or the stirred mix." },
+    { "from": "bucket", "to": "seed", "level": 2, "why": "Unstirred layers land as separate kinds; a pile can hold several kinds that different birds pick at." },
+    { "from": "bucket", "to": "species", "level": 1, "why": "ATTRACTS shows which species this mix will draw." },
+    { "from": "seed", "to": "needs", "level": 3, "why": "Ground seed is the main food hunger goes looking for." },
+    { "from": "seed", "to": "arrivals", "level": 3, "why": "Fresh seed lying about is what pulls arrivals in, per species by taste." },
+    { "from": "seed", "to": "sprouts", "level": 3, "why": "Sprouts only come up where a heap rotted away." },
+    { "from": "seed", "to": "wear", "level": 2, "why": "Seed on the ground wears the grass under it bare." },
+    { "from": "seed", "to": "story", "level": 2, "why": "Ground seed raises the Murmuration's odds and size; little seed raises Windfall's odds." },
+    { "from": "feeders", "to": "needs", "level": 3, "why": "Birds perch on feeders and eat there; the main way to feed." },
+    { "from": "feeders", "to": "arrivals", "level": 2, "why": "Seed in a feeder pulls arrivals harder, scaled by the species' feeder appeal." },
+    { "from": "feeders", "to": "seed", "level": 2, "why": "Seed caught in a feeder stays fresh instead of spoiling on the dirt." },
+    { "from": "feeders", "to": "story", "level": 1, "why": "A Stout-hearted bird on a feeder holds its place under the Hawk's Shadow." },
+    { "from": "feeders", "to": "pour", "level": 1, "why": "5.42: the pour climbs in pitch as the target feeder fills; the landing ring turns amber near full and pulses when full; a full feeder overflows off the rim." },
+    { "from": "sprouts", "to": "needs", "level": 2, "why": "Ripe seedheads are food; birds that like the seed stand beside and peck." },
+    { "from": "sprouts", "to": "seed", "level": 2, "why": "Seedheads shed a little seed now and then, and drop the rest as they die back." },
+    { "from": "sprouts", "to": "arrivals", "level": 1, "why": "Seed on ripe heads counts as fresh seed for arrivals, a small pull." },
+    { "from": "needs", "to": "seed", "level": 2, "why": "Birds eat heaps down a bite at a time, top layer of the kind they want." },
+    { "from": "needs", "to": "feeders", "level": 2, "why": "Eating empties feeders." },
+    { "from": "needs", "to": "water", "level": 3, "why": "Thirst sends birds to the pool or a puddle, flying over if far; sipping and bathing." },
+    { "from": "needs", "to": "creek", "level": 2, "why": "Thirsty birds sip and bathe along the creek." },
+    { "from": "needs", "to": "rocks", "level": 1, "why": "A few birds nap or roost on a rock." },
+    { "from": "needs", "to": "feathers", "level": 3, "why": "A bird drops a feather only after a full meal." },
+    { "from": "needs", "to": "arrivals", "level": 1, "why": "A need left at zero long enough sends a bird off (rare)." },
+    { "from": "needs", "to": "regulars", "level": 1, "why": "A bird's home patch moves to where it last finished a meal." },
+    { "from": "needs", "to": "wear", "level": 1, "why": "Birds busy at food wear the grass where they stand." },
+    { "from": "traits", "to": "needs", "level": 3, "why": "Appetite, thirst and tiring rates; Night Owls sleep by day; Nerve decides who keeps fresh seed in a squabble (5.43)." },
+    { "from": "traits", "to": "story", "level": 3, "why": "Event reactions follow Nerve: Watchman calls the alarm, Faint-hearted scatter, Stout-hearted hold." },
+    { "from": "traits", "to": "arrivals", "level": 2, "why": "Roaming sets how soon a bird loses interest; Night Owl and Rain-proud decide who arrives when." },
+    { "from": "traits", "to": "regulars", "level": 2, "why": "Oath-keeper returns more, Wayfarer less." },
+    { "from": "traits", "to": "calls", "level": 2, "why": "Hushed and Town Crier change how often a bird calls." },
+    { "from": "traits", "to": "rocks", "level": 2, "why": "Watchman and Nerve set how often and how long a bird sits on rocks and who shares." },
+    { "from": "traits", "to": "water", "level": 2, "why": "Dabblers bathe much more." },
+    { "from": "traits", "to": "feathers", "level": 2, "why": "Open-handed birds drop feathers more often." },
+    { "from": "traits", "to": "seed", "level": 1, "why": "A Particular bird walks past piles to one with its favorite seed." },
+    { "from": "arrivals", "to": "regulars", "level": 3, "why": "A bird that leaves (not of old age) becomes a regular who may come back." },
+    { "from": "arrivals", "to": "story", "level": 2, "why": "A busy garden leans the pacer toward the Hawk or a Murmuration, a quiet one toward gifts." },
+    { "from": "arrivals", "to": "calls", "level": 1, "why": "More birds, more calls, held back by the crowd hush." },
+    { "from": "arrivals", "to": "records", "level": 1, "why": "Arrivals and departures are logged as chat lines and log lines." },
+    { "from": "regulars", "to": "arrivals", "level": 3, "why": "About half of arrivals are a returning regular when one of that kind is away." },
+    { "from": "regulars", "to": "records", "level": 2, "why": "A regular comes back with its records and visit count." },
+    { "from": "regulars", "to": "feathers", "level": 2, "why": "Regulars and named birds drop feathers 1.5 times as often." },
+    { "from": "species", "to": "arrivals", "level": 3, "why": "Tastes, commonness and lure seeds decide which species the seed pulls in." },
+    { "from": "species", "to": "store", "level": 3, "why": "One shelf per species, selling what it eats, priced in its feathers." },
+    { "from": "species", "to": "feathers", "level": 3, "why": "Each species drops its tier's feather." },
+    { "from": "species", "to": "traits", "level": 2, "why": "Each species leans its birds toward certain traits." },
+    { "from": "species", "to": "calls", "level": 2, "why": "Each species has its own voice, or borrows one at its own pitch." },
+    { "from": "species", "to": "feeders", "level": 2, "why": "Feeder appeal per species; feeders are paid in a matching species' feather." },
+    { "from": "species", "to": "seed", "level": 2, "why": "Birds eat only the kinds they like, so a mixed pile outlasts its first visitors." },
+    { "from": "species", "to": "story", "level": 1, "why": "The Murmuration picks a common species by its pull over the ground seed." },
+    { "from": "feathers", "to": "store", "level": 3, "why": "Feathers are the only currency; a shelf appears after that species' first feather." },
+    { "from": "store", "to": "bucket", "level": 3, "why": "Seed bought in the store is what you scoop into the bucket." },
+    { "from": "store", "to": "feeders", "level": 3, "why": "Feeders are bought in the store." },
+    { "from": "store", "to": "feathers", "level": 2, "why": "Spending and the 3-for-1 ledger move feathers between kinds." },
+    { "from": "store", "to": "species", "level": 2, "why": "The lure crate's seed is how a rare species is first drawn." },
+    { "from": "daynight", "to": "arrivals", "level": 3, "why": "Arrivals scale with time of day; only Night Owls come at night." },
+    { "from": "daynight", "to": "calls", "level": 3, "why": "Dawn chorus, quiet dusk, silence while roosting." },
+    { "from": "daynight", "to": "needs", "level": 2, "why": "A night's roost fills rest; afternoon naps." },
+    { "from": "daynight", "to": "story", "level": 2, "why": "No Hawk or Windfall at night." },
+    { "from": "daynight", "to": "store", "level": 1, "why": "At night the store's frosted bulb lights the shop." },
+    { "from": "daynight", "to": "storms", "level": 2, "why": "Rainbows need the sun up and lower than 42 degrees." },
+    { "from": "daynight", "to": "rocks", "level": 1, "why": "A few birds roost on top of a rock overnight." },
+    { "from": "daynight", "to": "watching", "level": 1, "why": "The light, sky, sun and moon change everything you look at." },
+    { "from": "daynight", "to": "terrain", "level": 1, "why": "Dawn and dusk light catch the swells." },
+    { "from": "seasons", "to": "daynight", "level": 3, "why": "Day length follows the season." },
+    { "from": "seasons", "to": "rain", "level": 2, "why": "Dry spells are shorter in spring, longer in summer." },
+    { "from": "seasons", "to": "storms", "level": 2, "why": "Thunderstorms come mostly in summer." },
+    { "from": "seasons", "to": "wear", "level": 2, "why": "Grass grows back at a different rate each season." },
+    { "from": "rain", "to": "seed", "level": 3, "why": "Rain spoils ground seed faster; seed in feeders and on seedheads stays fresh." },
+    { "from": "rain", "to": "arrivals", "level": 3, "why": "Fewer arrivals in rain; birds that mind rain leave sooner." },
+    { "from": "rain", "to": "water", "level": 3, "why": "Puddles form and fill; nobody bathes in the rain." },
+    { "from": "rain", "to": "traits", "level": 2, "why": "Rain arrivals are often Rain-proud." },
+    { "from": "rain", "to": "creek", "level": 2, "why": "The creek swells a little as the ground soaks." },
+    { "from": "rain", "to": "calls", "level": 2, "why": "Birds that mind rain call less." },
+    { "from": "rain", "to": "story", "level": 1, "why": "No Hawk's Shadow in heavy rain." },
+    { "from": "rain", "to": "watching", "level": 1, "why": "Gray flat light, streaks, wet dark ground, rain sound." },
+    { "from": "storms", "to": "arrivals", "level": 2, "why": "Almost nobody but the Rain-proud arrives in a storm; birds leave sooner." },
+    { "from": "storms", "to": "traits", "level": 2, "why": "Close claps scatter birds by Nerve, Rain-proud half as jumpy." },
+    { "from": "storms", "to": "calls", "level": 2, "why": "Storms quiet calls further." },
+    { "from": "storms", "to": "records", "level": 1, "why": "A rainbow gets a log line." },
+    { "from": "storms", "to": "watching", "level": 2, "why": "Rainbows and far bolts show only in the Hologram View." },
+    { "from": "water", "to": "needs", "level": 3, "why": "The pool and puddles are where thirst is met." },
+    { "from": "water", "to": "seed", "level": 1, "why": "Seed landing in water sinks." },
+    { "from": "water", "to": "feathers", "level": 1, "why": "Feathers landing in the pool wash up on the shore." },
+    { "from": "water", "to": "wear", "level": 1, "why": "Lusher grass along the shore." },
+    { "from": "water", "to": "terrain", "level": 2, "why": "The pool sits in a dip with banks; ground is levelled around it." },
+    { "from": "creek", "to": "needs", "level": 2, "why": "A long drinking and bathing shore across the land." },
+    { "from": "creek", "to": "seed", "level": 2, "why": "Seed in the creek drifts with the current and sinks." },
+    { "from": "creek", "to": "terrain", "level": 2, "why": "A carved channel through the land." },
+    { "from": "creek", "to": "wear", "level": 1, "why": "Damp, lusher banks." },
+    { "from": "creek", "to": "watching", "level": 1, "why": "The trickle swells as the view nears the creek." },
+    { "from": "terrain", "to": "seed", "level": 2, "why": "Seed rolls a little way downhill before it settles." },
+    { "from": "terrain", "to": "water", "level": 2, "why": "Puddles gather in the hollows." },
+    { "from": "rocks", "to": "seed", "level": 1, "why": "Seed rolls off rocks." },
+    { "from": "rocks", "to": "needs", "level": 1, "why": "A rock is a place to nap or roost." },
+    { "from": "rocks", "to": "wear", "level": 1, "why": "Grass under a rock never wears; lush ring and moss around it." },
+    { "from": "wear", "to": "water", "level": 1, "why": "On flat (old) worlds puddles form on worn dirt; rolling worlds use hollows instead." },
+    { "from": "story", "to": "seed", "level": 3, "why": "Windfall drops piles; a Murmuration strips the seed." },
+    { "from": "story", "to": "records", "level": 3, "why": "Events give birds their records and log lines." },
+    { "from": "story", "to": "arrivals", "level": 2, "why": "A Murmuration brings a flock of 6-15 in and out; the Hawk scatters birds into the fog." },
+    { "from": "story", "to": "needs", "level": 1, "why": "The Hawk wakes nappers and scatters bathers." },
+    { "from": "story", "to": "calls", "level": 1, "why": "A Watchman calls the alarm." },
+    { "from": "watching", "to": "story", "level": 2, "why": "While you watch, events lean toward the patch in view." },
+    { "from": "watching", "to": "feathers", "level": 2, "why": "Feathers fade twice as fast out of view; you pick them up by clicking." },
+    { "from": "watching", "to": "regulars", "level": 1, "why": "Naming a bird from its card gives it a tag and more feathers." },
+    { "from": "watching", "to": "radio", "level": 1, "why": "The radio steps back in the Hologram View." },
+    { "from": "radio", "to": "creek", "level": 1, "why": "A loud radio covers the trickle and the forest ambience." },
+    { "from": "designer", "to": "species", "level": 3, "why": "Designer and recipe species become real species with their own data." },
+    { "from": "designer", "to": "arrivals", "level": 2, "why": "Release into the Cube sends a bird in." }
+  ],
+  "ideas": [
+    { "from": "pour", "to": "sprouts", "level": 2, "fits": "Core 1, 5.45", "idea": "Sowing: seed scattered thin (flick to scatter) on damp ground sprouts far more often than a heap. A deliberate way to grow a seedhead patch, so plants become something you make, not a side effect of waste." },
+    { "from": "rain", "to": "sprouts", "level": 2, "fits": "Core 1, 5.45 (vision: undecided)", "idea": "Rain and wet ground make sprouts come up sooner and grow fuller heads; a dry spell shrinks them. The plain answer to the vision's open 'rain helping sprouts'." },
+    { "from": "seasons", "to": "sprouts", "level": 2, "fits": "Core 1, 5.45", "idea": "Spring sprouts come up more; summer heads grow tall; autumn heads turn gold and shed heavily; winter none. Seasons get their first effect on food." },
+    { "from": "creek", "to": "sprouts", "level": 2, "fits": "Core 1, 5.45", "idea": "Sprouts near the creek or pool grow taller and live longer. Makes the bank a place you want to sow." },
+    { "from": "sprouts", "to": "wear", "level": 2, "fits": "Core 1, 5.45", "idea": "A sprout heals the worn dirt around it and leaves a lush ring when it dies back. Feeding scars the ground, plants mend it." },
+    { "from": "needs", "to": "sprouts", "level": 1, "fits": "Core 1, 5.45", "idea": "Birds carry seed: now and then a sprout comes up where a bird roosted or napped, far from your feeding spot. Plants show where birds live, not only where you poured." },
+    { "from": "sprouts", "to": "regulars", "level": 2, "fits": "Core 2", "idea": "A regular's home patch can settle on a sprout patch of its favorite seed; it comes back to that patch." },
+    { "from": "story", "to": "sprouts", "level": 2, "fits": "Step 11", "idea": "A Gift event, Bloom: every sprout in view ripens at once with golden heads and a rush of birds." },
+    { "from": "store", "to": "sprouts", "level": 2, "fits": "Core 1, 5.45 or Core 4", "idea": "Sowing seed or plants on the shelves (tall grass, a berry shrub) that you place like a feeder. The vision already lists plants as a feather purchase." },
+    { "from": "wear", "to": "seed", "level": 1, "fits": "Core 1, 5.45", "idea": "Seed on bare dirt shows plainly and is found first; seed in lush grass hides a little and lasts longer. Gives the grass a reason to matter to feeding." },
+    { "from": "traits", "to": "pour", "level": 1, "fits": "Core 1, 5.43", "idea": "Stout-hearted birds come close under the bucket while you pour; Faint-hearted wait until it moves off." },
+    { "from": "needs", "to": "seed", "level": 2, "fits": "Core 1, 5.45 (picked)", "idea": "Already a link; 5.45 strengthens it: husks and shells where birds ate, ground feeders kicking seed out of a heap." },
+    { "from": "calls", "to": "arrivals", "level": 2, "fits": "Core 1, 5.44", "idea": "A bird that finds a full feeder calls, and that call can pull a bird of its kind in from the fog. Calls stop being only sound." },
+    { "from": "calls", "to": "needs", "level": 1, "fits": "Core 2", "idea": "Contact calls between birds of a kind: a bird that hears its kind calling at food walks over." },
+    { "from": "storms", "to": "seed", "level": 1, "fits": "Core 1, 5.45", "idea": "Heavy rain flattens and spreads heaps a little, and splashes grains out of feeders." },
+    { "from": "seasons", "to": "seed", "level": 2, "fits": "Core 3", "idea": "Natural drops follow the season: heavy in autumn, scarce in winter, so feeding matters more in some seasons." },
+    { "from": "seasons", "to": "arrivals", "level": 3, "fits": "Migration card", "idea": "Seasonal species and stopover flocks (already planned as Migration)." },
+    { "from": "daynight", "to": "seed", "level": 1, "fits": "Core 1, 5.45", "idea": "Dew on heaps at dawn (they glisten); seed lying out overnight spoils slower in the cool." },
+    { "from": "records", "to": "regulars", "level": 2, "fits": "Core 2", "idea": "Birds with notable records (froze under the Hawk, joined a Murmuration) count as more attached and return more often." },
+    { "from": "records", "to": "watching", "level": 1, "fits": "Core 6", "idea": "The chronicle journal in the cabin collects records (already planned)." },
+    { "from": "feathers", "to": "needs", "level": 1, "fits": "Core 4", "idea": "Feathers lying about become nest material birds pick up, before or instead of you clicking them." },
+    { "from": "rocks", "to": "sprouts", "level": 1, "fits": "Core 1, 5.45", "idea": "Sprouts in a rock's lee live longer; the lush ring is where they take best." },
+    { "from": "terrain", "to": "sprouts", "level": 1, "fits": "Core 1, 5.45", "idea": "Damp hollows sprout more than rises." },
+    { "from": "radio", "to": "calls", "level": 1, "fits": "DJ party card", "idea": "Birds sing back now and then when music plays, and Town Criers join in. The DJ party is the bigger version." },
+    { "from": "watching", "to": "arrivals", "level": 1, "fits": "Core 2", "idea": "A bird you follow for a while starts to recognize the cube and returns as a regular more often (the vision's memory of the player's attention)." },
+    { "from": "designer", "to": "records", "level": 1, "fits": "Core 6", "idea": "A released bird gets a first record: 'Made by your hand, day N'." }
+  ],
+  "onPurpose": [
+    { "id": "tv", "why": "The TV is the last extra (vision, Core pass FOCUS). It stays apart from the garden on purpose." },
+    { "id": "radio", "why": "Only the planned DJ party and radio dance should tie it in; nothing else needs to." }
+  ]
+}
+</script>
+<!-- MECHANICS DATA END -->
+
 <style>
-/* Layout: a control-deck page. Ranked list and matrix on the left, a sticky readout panel on the right; stacks on phones. */
+/* Layout: a control-deck page. Ranked list and matrix on the left, a sticky readout panel on the right; stacks on phones.
+   The accent comes from the data block (accent.light / accent.dark); the link-level shades are mixed from it. */
 :root {
   --bg: #eef2f1;
   --panel: #ffffff;
@@ -11,24 +221,27 @@
   --muted: #5b6a66;
   --line: #d3dcd9;
   --brass: #94712c;
-  --holo: #1f8f86;
-  --l1: #c9e9e5;
-  --l2: #6cc3b9;
-  --l3: #1f8f86;
+  --holo: var(--accent-light, #1f8f86);
+  --l1: color-mix(in srgb, var(--holo) 25%, var(--panel));
+  --l2: color-mix(in srgb, var(--holo) 62%, var(--panel));
+  --l3: var(--holo);
   --idea: #b8862f;
+  --err: #b23b2e;
   --font-display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
   --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0e1617; --panel: #152022; --ink: #e2ece9; --muted: #8fa29d; --line: #26383a;
-    --brass: #d2a95a; --holo: #5fe0d2; --l1: #1d4440; --l2: #2f8a80; --l3: #5fe0d2; --idea: #d9a64a;
+    --brass: #d2a95a; --holo: var(--accent-dark, #5fe0d2); --idea: #d9a64a; --err: #f08a7c;
+    --l1: color-mix(in srgb, var(--holo) 28%, var(--panel)); --l2: color-mix(in srgb, var(--holo) 58%, var(--panel));
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0e1617; --panel: #152022; --ink: #e2ece9; --muted: #8fa29d; --line: #26383a;
-  --brass: #d2a95a; --holo: #5fe0d2; --l1: #1d4440; --l2: #2f8a80; --l3: #5fe0d2; --idea: #d9a64a;
+  --brass: #d2a95a; --holo: var(--accent-dark, #5fe0d2); --idea: #d9a64a; --err: #f08a7c;
+  --l1: color-mix(in srgb, var(--holo) 28%, var(--panel)); --l2: color-mix(in srgb, var(--holo) 58%, var(--panel));
   color-scheme: dark;
 }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5; }
@@ -44,8 +257,15 @@ header { display: grid; gap: 4px; }
 .stats div { display: grid; }
 .stats b { font-family: var(--font-display); font-size: 20px; font-weight: 600; }
 .stats span { font-size: 12px; color: var(--muted); }
-.controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
-.controls label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.controls { display: grid; gap: 10px; }
+.crow { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.crow label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.clabel { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.gchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gchip { font: inherit; font-size: 12.5px; padding: 3px 10px 3px 8px; border-radius: 99px; border: 1px solid var(--holo); background: color-mix(in srgb, var(--holo) 14%, transparent); color: var(--ink); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.gchip svg { width: 12px; height: 12px; }
+.gchip[aria-pressed="false"] { border-color: var(--line); background: none; color: var(--muted); text-decoration: line-through; }
+.gchip[aria-pressed="false"] svg { visibility: hidden; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 12px; align-items: center; }
 .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; border: 1px solid var(--line); }
 .main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
@@ -107,27 +327,27 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
 .empty { color: var(--muted); font-style: italic; }
 .ideas { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .ideas .lk { align-content: start; }
-.err { color: #b23b2e; }
+.err { color: var(--err); }
 .linkbtn { background: none; border: none; padding: 0; color: var(--holo); font: inherit; cursor: pointer; text-decoration: underline; }
-@media (prefers-reduced-motion: no-preference) { .rrow, td.c { transition: background-color 0.12s, opacity 0.12s; } }
+@media (prefers-reduced-motion: no-preference) { .rrow, td.c, .gchip { transition: background-color 0.12s, opacity 0.12s; } }
 </style>
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Birb Cube design tool</div>
+    <div class="eyebrow" id="eyebrow">Design tool</div>
     <h1>Mechanic Intersectionality Tool</h1>
     <p class="sub">How strongly each mechanic visibly changes the others. A link counts only when the player can see A change B; code links with no visible effect don't. Percent is the average strength across every other mechanic, so 100% would mean it drives everything.</p>
     <div class="stats" id="stats"></div>
   </header>
 
   <div class="controls">
-    <label><input type="checkbox" id="optRoom"> Leave out room and tools (radio, TV, Designer, watching)</label>
-    <label><input type="checkbox" id="optIdeas"> Count ideas as if built</label>
-    <div class="legend">
-      <span><i class="sw" style="background:var(--l1)"></i>Flavor 33%</span>
-      <span><i class="sw" style="background:var(--l2)"></i>Nudge 66%</span>
-      <span><i class="sw" style="background:var(--l3)"></i>Drives 100%</span>
-      <span><i class="sw" style="box-shadow:inset 0 0 0 2px var(--idea)"></i>Idea</span>
+    <div class="crow">
+      <span class="clabel">Groups in play</span>
+      <div class="gchips" id="groupChips"></div>
+    </div>
+    <div class="crow">
+      <label><input type="checkbox" id="optIdeas"> Count ideas as if built</label>
+      <div class="legend" id="legend"></div>
     </div>
   </div>
 
@@ -165,28 +385,43 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
 </div>
 
 <script>
-// Loads the data file, scores every mechanic and draws the ranked list, matrix, readout and ideas.
+// Reads the data block at the top of this file, scores every mechanic and draws the ranked list, matrix, readout and ideas.
 (function () {
-  const ROOM = new Set(["radio", "tv", "designer", "watching"]);
-  const state = { data: null, sel: null, cell: null, noRoom: false, withIdeas: false };
+  const state = { data: null, sel: null, cell: null, offGroups: new Set(), withIdeas: false, key: "mit" };
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const CHECK = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-  // Reads a remembered toggle, ignoring storage errors.
-  function remembered(key) { try { return localStorage.getItem(key) === "1"; } catch (e) { return false; } }
-  function remember(key, on) { try { localStorage.setItem(key, on ? "1" : "0"); } catch (e) {} }
+  // Reads and writes remembered toggles, ignoring storage errors.
+  function recall(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; } }
+  function remember(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
 
-  // Builds lookups: link level per pair, idea per pair, mechanic by id.
+  // Builds lookups: link level per pair, idea per pair, mechanic by id, group by id.
   function index(d) {
     d.byId = Object.fromEntries(d.mechanics.map(m => [m.id, m]));
+    d.groupById = Object.fromEntries(d.groups.map(g => [g.id, g]));
     d.link = {}; d.idea = {};
     d.links.forEach(l => d.link[l.from + ">" + l.to] = l);
-    d.ideas.forEach(i => { if (!d.idea[i.from + ">" + i.to]) d.idea[i.from + ">" + i.to] = i; });
+    (d.ideas || []).forEach(i => { if (!d.idea[i.from + ">" + i.to]) d.idea[i.from + ">" + i.to] = i; });
+    d.ideas = d.ideas || [];
     d.purpose = Object.fromEntries((d.onPurpose || []).map(p => [p.id, p.why]));
   }
 
-  // The mechanics in play under the current toggles.
-  function active() { return state.data.mechanics.filter(m => !(state.noRoom && ROOM.has(m.id))); }
+  // Applies the project's name and accent color from the data.
+  function brand(d) {
+    const name = d.project || "Project";
+    $("eyebrow").textContent = d.eyebrow || name + " design tool";
+    document.title = name + " mechanics";
+    const a = d.accent;
+    const light = typeof a === "string" ? a : a && a.light, dark = typeof a === "string" ? a : a && (a.dark || a.light);
+    if (light) document.documentElement.style.setProperty("--accent-light", light);
+    if (dark) document.documentElement.style.setProperty("--accent-dark", dark);
+  }
+
+  const isOff = m => state.offGroups.has(m.group);
+
+  // The mechanics in play under the current group chips.
+  function active() { return state.data.mechanics.filter(m => !isOff(m)); }
 
   // Level for a pair, optionally lifted by an idea.
   function level(a, b, withIdeas) {
@@ -197,7 +432,7 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
 
   // Out, In and touch count for each mechanic, now and with ideas.
   function scores() {
-    const ms = active(), n = ms.length - 1;
+    const ms = active(), n = Math.max(1, ms.length - 1);
     return ms.map(m => {
       let out = 0, inn = 0, outI = 0, inI = 0, touch = 0;
       ms.forEach(o => {
@@ -219,11 +454,24 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
     const ideas = state.data.ideas.filter(l => ids.has(l.from) && ids.has(l.to)).length;
     const pairs = ms.length * (ms.length - 1);
     const lonely = sc.filter(s => s.total < 8).length;
-    const mean = Math.round(sc.reduce((a, s) => a + (state.withIdeas ? s.totalI : s.total), 0) / sc.length);
+    const mean = sc.length ? Math.round(sc.reduce((a, s) => a + (state.withIdeas ? s.totalI : s.total), 0) / sc.length) : 0;
     $("stats").innerHTML = [
       [ms.length, "mechanics"], [links + " of " + pairs, "pairs linked"], [mean + "%", "average connection"],
       [lonely, "nearly isolated (under 8%)"], [ideas, "ideas proposed"], ["v" + esc(state.data.version), "checked " + esc(state.data.updated)]
     ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+  }
+
+  // One on/off chip per group, plus the level legend.
+  function drawControls() {
+    const d = state.data;
+    $("groupChips").innerHTML = d.groups.map(g => {
+      const count = d.mechanics.filter(m => m.group === g.id).length;
+      return `<button class="gchip" type="button" data-g="${esc(g.id)}" aria-pressed="${!state.offGroups.has(g.id)}" title="${state.offGroups.has(g.id) ? "Left out. Click to count it." : "Counted. Click to leave it out."}">${CHECK}${esc(g.name)} <span class="pct">${count}</span></button>`;
+    }).join("");
+    $("groupChips").querySelectorAll("[data-g]").forEach(b => b.onclick = () => toggleGroup(b.dataset.g));
+    const shade = ["", "var(--l1)", "var(--l2)", "var(--l3)"];
+    $("legend").innerHTML = d.levels.filter(l => l.level > 0).map(l => `<span><i class="sw" style="background:${shade[l.level] || "var(--l3)"}"></i>${esc(l.name)} ${esc(l.percent)}%</span>`).join("") +
+      `<span><i class="sw" style="box-shadow:inset 0 0 0 2px var(--idea)"></i>Idea</span>`;
   }
 
   // Ranked list, most isolated first.
@@ -232,21 +480,20 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
     const rows = [...sc].sort((a, b) => a[key] - b[key]);
     const bar = (now, withI) => `<div class="barcell"><div class="bar">${state.withIdeas && withI > now ? `<i class="plus" style="width:${withI}%"></i>` : ""}<i style="width:${now}%"></i></div><span class="pct">${state.withIdeas ? withI : now}%</span></div>`;
     $("rank").innerHTML = `<div class="rrow head"><span></span><span>Mechanic</span><span>Out</span><span>In</span><span class="tc num">Touches</span></div>` +
-      rows.map((s, i) => `<button class="rrow${state.sel === s.m.id ? " sel" : ""}${state.data.purpose[s.m.id] ? " dim" : ""}" data-id="${s.m.id}" type="button">
+      (rows.length ? rows.map((s, i) => `<button class="rrow${state.sel === s.m.id ? " sel" : ""}${state.data.purpose[s.m.id] ? " dim" : ""}" data-id="${esc(s.m.id)}" type="button">
         <span class="num">${i + 1}</span><span class="nm" title="${esc(s.m.summary)}">${esc(s.m.name)}</span>
-        ${bar(s.out, s.outI)}${bar(s.inn, s.inI)}<span class="tc num">${s.touch}/${s.n}</span></button>`).join("");
+        ${bar(s.out, s.outI)}${bar(s.inn, s.inI)}<span class="tc num">${s.touch}/${s.n}</span></button>`).join("") : `<p class="empty">Every group is switched off.</p>`);
     $("rank").querySelectorAll("button.rrow").forEach(b => b.onclick = () => select(b.dataset.id));
   }
 
-  // The matrix, grouped by mechanic group.
+  // The matrix, grouped by mechanic group in data order.
   function drawMatrix() {
     const ms = state.data.mechanics, sel = state.sel;
-    const off = m => state.noRoom && ROOM.has(m.id);
-    let firstOfGroup = new Set(); let g = null;
+    const firstOfGroup = new Set(); let g = null;
     ms.forEach(m => { if (m.group !== g) { firstOfGroup.add(m.id); g = m.group; } });
-    let h = `<thead><tr><th></th>${ms.map(m => `<th class="${sel === m.id ? "hl" : ""}${off(m) ? " off" : ""}"><div>${esc(m.name)}</div></th>`).join("")}</tr></thead><tbody>`;
+    let h = `<thead><tr><th></th>${ms.map(m => `<th class="${sel === m.id ? "hl" : ""}${isOff(m) ? " off" : ""}"><div>${esc(m.name)}</div></th>`).join("")}</tr></thead><tbody>`;
     ms.forEach(r => {
-      h += `<tr><th class="${firstOfGroup.has(r.id) ? "grp " : ""}${sel === r.id ? "hl" : ""}${off(r) ? " off" : ""}">${esc(r.name)}</th>`;
+      h += `<tr><th class="${firstOfGroup.has(r.id) ? "grp " : ""}${sel === r.id ? "hl" : ""}${isOff(r) ? " off" : ""}">${esc(r.name)}</th>`;
       ms.forEach(c => {
         if (r.id === c.id) { h += `<td class="c self"></td>`; return; }
         const l = state.data.link[r.id + ">" + c.id], i = state.data.idea[r.id + ">" + c.id];
@@ -255,9 +502,9 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
         if (i) cls += " idea" + (l ? "" : " only");
         if (sel && (r.id === sel || c.id === sel)) cls += " cross";
         if (state.cell === r.id + ">" + c.id) cls += " pick";
-        if (off(r) || off(c)) cls += " off";
-        const tip = state.data.byId[r.id].name + " → " + state.data.byId[c.id].name + (l ? ": " + l.why : i ? ": idea" : ": none");
-        h += `<td class="${cls}" data-p="${r.id}>${c.id}" tabindex="0" title="${esc(tip)}"></td>`;
+        if (isOff(r) || isOff(c)) cls += " off";
+        const tip = r.name + " → " + c.name + (l ? ": " + l.why : i ? ": idea" : ": none");
+        h += `<td class="${cls}" data-p="${esc(r.id)}>${esc(c.id)}" tabindex="0" title="${esc(tip)}"></td>`;
       });
       h += `</tr>`;
     });
@@ -268,10 +515,10 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
     });
   }
 
-  const lvName = lv => state.data.levels[lv].name;
+  const lvName = lv => (state.data.levels.find(l => l.level === lv) || { name: "Level " + lv }).name;
   const linkCard = (l, idea) => {
     const a = state.data.byId[l.from].name, b = state.data.byId[l.to].name;
-    return `<div class="lk${idea ? " idea" : ""}"><span class="t">${esc(a)} → ${esc(b)} <span class="chip lv${l.level}">${lvName(l.level)}</span>${idea ? ` <span class="chip fit">${esc(l.fits)}</span>` : ""}</span><span class="w">${esc(idea ? l.idea : l.why)}</span></div>`;
+    return `<div class="lk${idea ? " idea" : ""}"><span class="t">${esc(a)} → ${esc(b)} <span class="chip lv${l.level}">${esc(lvName(l.level))}</span>${idea && l.fits ? ` <span class="chip fit">${esc(l.fits)}</span>` : ""}</span><span class="w">${esc(idea ? l.idea : l.why)}</span></div>`;
   };
 
   // Right-hand readout: a picked cell, a picked mechanic, or the starting hint.
@@ -286,16 +533,16 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
         <h3>The other way</h3>
         ${back ? linkCard(back) : `<p class="empty">${esc(d.byId[b].name)} does not visibly change ${esc(d.byId[a].name)}.</p>`}
         ${backI ? linkCard(backI, true) : ""}
-        <p><button class="linkbtn" type="button" data-go="${a}">Show ${esc(d.byId[a].name)}</button> · <button class="linkbtn" type="button" data-go="${b}">Show ${esc(d.byId[b].name)}</button></p>`;
+        <p><button class="linkbtn" type="button" data-go="${esc(a)}">Show ${esc(d.byId[a].name)}</button> · <button class="linkbtn" type="button" data-go="${esc(b)}">Show ${esc(d.byId[b].name)}</button></p>`;
     } else if (state.sel) {
       const m = d.byId[state.sel], s = sc.find(x => x.m.id === m.id);
       const outs = d.links.filter(l => l.from === m.id).sort((x, y) => y.level - x.level);
       const ins = d.links.filter(l => l.to === m.id).sort((x, y) => y.level - x.level);
-      const ids = new Set(active().map(x => x.id));
       const none = active().filter(o => o.id !== m.id && !d.link[m.id + ">" + o.id] && !d.link[o.id + ">" + m.id]).map(o => o.name);
-      box.innerHTML = `<div class="eyebrow">${esc(d.groups.find(g => g.id === m.group).name)}</div><h2>${esc(m.name)}</h2>
+      const group = d.groupById[m.group];
+      box.innerHTML = `<div class="eyebrow">${esc(group ? group.name : m.group)}</div><h2>${esc(m.name)}</h2>
         <p class="hint">${esc(m.summary)}</p>
-        ${s ? `<p class="pct">Out ${s.out}% · In ${s.inn}% · touches ${s.touch} of ${s.n}${state.withIdeas ? ` · with ideas: out ${s.outI}%, in ${s.inI}%` : ""}</p>` : `<p class="note">Left out by the room toggle.</p>`}
+        ${s ? `<p class="pct">Out ${s.out}% · In ${s.inn}% · touches ${s.touch} of ${s.n}${state.withIdeas ? ` · with ideas: out ${s.outI}%, in ${s.inI}%` : ""}</p>` : `<p class="note">Left out: its group is switched off.</p>`}
         ${d.purpose[m.id] ? `<p class="note">Apart on purpose: ${esc(d.purpose[m.id])}</p>` : ""}
         <h3>Changes</h3><div class="list">${outs.length ? outs.map(l => linkCard(l)).join("") : `<p class="empty">Nothing yet.</p>`}</div>
         <h3>Changed by</h3><div class="list">${ins.length ? ins.map(l => linkCard(l)).join("") : `<p class="empty">Nothing yet.</p>`}</div>
@@ -303,9 +550,9 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
     } else {
       const worst = [...sc].filter(s => !d.purpose[s.m.id]).sort((a, b) => a.total - b.total).slice(0, 3);
       box.innerHTML = `<div class="eyebrow">Readout</div><h2>Pick a mechanic or a cell</h2>
-        <p class="hint">The weakest garden mechanics right now:</p>
-        <div class="list">${worst.map(s => `<button class="linkbtn" type="button" data-go="${s.m.id}">${esc(s.m.name)}</button>`).join("")}</div>
-        <p class="note">The goal is not 100%. A link should change what the player sees or decides; forcing every pair makes the garden busy. Use the low end of the list as a to-do list, and the ideas as the first candidates.</p>`;
+        <p class="hint">The weakest mechanics in play right now:</p>
+        <div class="list">${worst.length ? worst.map(s => `<button class="linkbtn" type="button" data-go="${esc(s.m.id)}">${esc(s.m.name)}</button>`).join("") : `<p class="empty">None in play.</p>`}</div>
+        <p class="note">The goal is not 100%. A link should change what the player sees or decides; forcing every pair makes the game busy. Use the low end of the list as a to-do list, and the ideas as the first candidates.</p>`;
     }
     box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => select(b.dataset.go));
   }
@@ -315,24 +562,34 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
     const d = state.data, sel = state.sel;
     const list = d.ideas.filter(i => !sel || i.from === sel || i.to === sel);
     $("ideasTitle").textContent = sel ? `Ideas touching ${d.byId[sel].name}` : "Ideas";
-    $("ideas").innerHTML = list.length ? list.map(i => linkCard(i, true)).join("") : `<p class="empty">No ideas involve this mechanic yet.</p>`;
+    $("ideas").innerHTML = list.length ? list.map(i => linkCard(i, true)).join("") : `<p class="empty">${sel ? "No ideas involve this mechanic yet." : "No ideas yet."}</p>`;
   }
 
   function render() {
     const sc = scores();
-    drawStats(sc); drawRank(sc); drawMatrix(); drawReadout(sc); drawIdeas();
+    drawStats(sc); drawControls(); drawRank(sc); drawMatrix(); drawReadout(sc); drawIdeas();
   }
   function select(id) { state.sel = state.sel === id && !state.cell ? null : id; state.cell = null; render(); }
   function pickCell(p) { state.cell = state.cell === p ? null : p; state.sel = p.split(">")[0]; render(); }
+  function toggleGroup(id) {
+    state.offGroups.has(id) ? state.offGroups.delete(id) : state.offGroups.add(id);
+    remember(state.key + "-off", [...state.offGroups].join(","));
+    render();
+  }
 
-  // Wires the toggles and loads the data file published beside the page.
-  $("optRoom").checked = state.noRoom = remembered("mit-room");
-  $("optIdeas").checked = state.withIdeas = remembered("mit-ideas");
-  $("optRoom").onchange = e => { state.noRoom = e.target.checked; remember("mit-room", state.noRoom); render(); };
-  $("optIdeas").onchange = e => { state.withIdeas = e.target.checked; remember("mit-ideas", state.withIdeas); render(); };
-  fetch("mechanics.json", { cache: "no-store" })
-    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-    .then(d => { state.data = d; index(d); render(); })
-    .catch(e => { $("readout").innerHTML = `<p class="err">Could not load mechanics.json (${esc(e.message)}). Publish it next to this page.</p>`; });
+  // Parses the data block, restores this project's toggles and draws the page.
+  try {
+    const d = JSON.parse($("mechanics-data").textContent);
+    state.data = d; index(d); brand(d);
+    state.key = "mit-" + String(d.project || "project").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const ids = new Set(d.groups.map(g => g.id));
+    state.offGroups = new Set(recall(state.key + "-off", "").split(",").filter(g => ids.has(g)));
+    state.withIdeas = recall(state.key + "-ideas", "0") === "1";
+    $("optIdeas").checked = state.withIdeas;
+    $("optIdeas").onchange = e => { state.withIdeas = e.target.checked; remember(state.key + "-ideas", state.withIdeas ? "1" : "0"); render(); };
+    render();
+  } catch (e) {
+    $("readout").innerHTML = `<p class="err">The data block at the top of this file could not be read (${esc(e.message)}). Check it is valid JSON: no trailing commas, every string in double quotes.</p>`;
+  }
 })();
 </script>

@@ -1,0 +1,35 @@
+{
+  "archived": false,
+  "checklist": [
+    {
+      "completed": true,
+      "id": "blenderbirbs-0",
+      "text": "5.45.0: Gildfinch built from nine Blender parts (tools/blender/make_finch_parts.py, resources/parts/). Checked on BirbCheck sheets only."
+    },
+    {
+      "completed": false,
+      "id": "blenderbirbs-1",
+      "text": "Test in game: facets read as shape, not noise, at play distance through the hologram; wings look attached while hopping, flapping and flying (they stand a little off the body from the front); cap stays on the head through head turns; feet visible; no missing-part warnings in the event log."
+    },
+    {
+      "completed": false,
+      "id": "blenderbirbs-2",
+      "text": "If it holds up: Emberwing (crest and mask; build shared with the hen and Frostcrest), then Dusk Dove."
+    },
+    {
+      "completed": false,
+      "id": "blenderbirbs-3",
+      "text": "Later: pedestal puck from Blender (needs material-name mapping to the room shader's materials). Decide on the five unused .glb files in resources/ (birb, cardinal, cardinal_f, dove, finch)."
+    }
+  ],
+  "columnId": "test",
+  "createdAt": 1795132800000,
+  "description": "Upgrade the birb models with Blender, one species at a time. Decided Nov 19: a Blender part per kit option (not one rigged mesh per bird), cleaner faceted look, in-game species first, pedestal after the birbs. Tuning: numbers at the top of each block in tools/blender/make_finch_parts.py (rerun headless), placement in StarterBirbs.MakeGildfinch. Preview: tools/BirbCheck, dotnet run -- starter (BIRB_ZOOM, BIRB_LOWER).",
+  "order": 9500,
+  "priority": "Medium",
+  "tags": [
+    "Look"
+  ],
+  "title": "Blender birbs",
+  "updatedAt": 1795132800000
+}

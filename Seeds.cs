@@ -15,7 +15,9 @@ public enum SeedType
 public enum GrainMesh
 {
     Round,
-    Block
+    Block,
+    Streak,    // the rain only: a falling drop with its tail (resources/rain, made in Blender)
+    Splash     // the rain only: the crown a drop throws up where it lands
 }
 
 // How one grain of a seed looks on the ground.
