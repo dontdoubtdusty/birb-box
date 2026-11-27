@@ -16,6 +16,7 @@ Birb Cube: a cozy hologram-style 3D bird simulation for Windows 10/11 x64. C# / 
 
 ## Wiki (kept up to date)
 - `resources/wiki.txt` is the player's wiki (F1 or Esc > Wiki opens `Birb Cube Wiki.html`; `Build Birb Cube.bat` writes it and copies it to `../dddsite/birbcube/index.html`). **Whenever a feature changes something a player can see or do, update its page in the same change**, or add a page and link it from a related one. Plain words; numbers only where the game shows them (rule at the top of the file). Give new pages an infobox, categories and See also like the others. The bat reports broken links and missing pictures. Rerun `tools/make-wiki-images.ps1` when the game's look changes.
+- The wiki code is shared: `Raykit.Wiki` in `../raykit` (ProjectReference, sibling folder; it also brings Raylib-cs, ImGui.NET and rlImgui-cs). `Wiki.cs` here holds only the Birb parts (colors, `{{traits}}`). Format changes and new wiki features go in Raykit; the kit for new wikis is `../claude/kit/wiki/`.
 
 ## Architecture
 Flat project: all `.cs` files in the repo root, no namespaces. `resources/**` is copied to the output automatically. `claude/file-map.md` has one entry per file and a "Where to find things" tuning index; use it before searching.

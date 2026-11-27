@@ -11,16 +11,18 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ImGui.NET" Version="1.91.6.1" />
     <!-- LibVLCSharp plays the TV's videos (VLC's engine as a library); VideoLAN.LibVLC.Windows brings the VLC dlls. -->
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />
     <!-- NAudio decodes the radio's songs and web streams (Windows Media Foundation, plus Vorbis for .ogg).
          Kept on the 2.x line: the 3.x packages changed their API. -->
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
-    <PackageReference Include="Raylib-cs" Version="8.0.0" />
-    <PackageReference Include="rlImgui-cs" Version="3.2.0" />
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Raylib-cs, ImGui.NET and rlImgui-cs come through Raykit, which also writes the wiki page (Wiki.cs) -->
+    <ProjectReference Include="..\raykit\Raykit.csproj" />
   </ItemGroup>
 
   <ItemGroup>
