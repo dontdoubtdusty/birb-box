@@ -27,14 +27,14 @@
       "text": "Maybe later: a lean-in camera for watching; YouTube was dropped (YouTube's player rules and yt-dlp's terms; decided Nov 11)"
     }
   ],
-  "columnId": "test",
+  "columnId": "done",
   "createdAt": 1794420000000,
-  "description": "A little CRT TV that replaces the radio beside the pedestal (Esc menu > Settings > On the table). Tv.cs; both sets share ITableSet (TableSet.cs). Built 5.39 (Nov 11). Checks: switching in the Esc menu swaps the set and the old one goes quiet; power opens the picture from a bright line and collapses it; vol and ch buttons repeat while held; the wheel over the TV changes volume; the green readout shows; the snow's light flickers on the table in front of it but not behind; the hand lands on each button; the TV sits clear of the pedestal and stays in frame at the closest zoom; settings remember the set, TV volume and channel. 5.40: channel 3, 5 and 7 tune in mid-show after a moment of snow; the hover tag shows the title; changing channel and back finds the show further along; the picture's colors light the table; a video in TV/<folder> shows up on the next free channel after switching the TV off and on. FOCUS: the TV is finished as the last extra; nothing more on it until the core-game pass is done.",
-  "order": 3000,
+  "description": "A little CRT TV that replaces the radio beside the pedestal (Esc menu > Settings > On the table). Tv.cs; both sets share ITableSet (TableSet.cs). Built 5.39 (Nov 11). Checks: switching in the Esc menu swaps the set and the old one goes quiet; power opens the picture from a bright line and collapses it; vol and ch buttons repeat while held; the wheel over the TV changes volume; the green readout shows; the snow's light flickers on the table in front of it but not behind; the hand lands on each button; the TV sits clear of the pedestal and stays in frame at the closest zoom; settings remember the set, TV volume and channel. 5.40: channel 3, 5 and 7 tune in mid-show after a moment of snow; the hover tag shows the title; changing channel and back finds the show further along; the picture's colors light the table; a video in TV/<folder> shows up on the next free channel after switching the TV off and on. FOCUS: the TV is finished as the last extra; nothing more on it until the core-game pass is done. Tested and OK by the owner (said 2026-11-29).",
+  "order": 30400,
   "priority": "Low",
   "tags": [
     "Room"
   ],
   "title": "5.39-5.40 Mini TV (model, swap, snow; channels and video)",
-  "updatedAt": 1794420000000
+  "updatedAt": 1795928696018
 }

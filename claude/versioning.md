@@ -26,11 +26,16 @@ Bump it here and nowhere else. Two-part numbers (`v0.45`) are read as `0.45.0` a
 | sleepytime_ambience | `Version` in `Program.cs` |
 | dustys-ganjaria | `Version` in `Program.cs` |
 | knot-shop | `Version` in `Program.cs` |
+| lavaglass (Lavaglass) | `config/version` in `project.godot` |
+| raykit | `<Version>` in `Raykit.csproj` |
 | srd-helper | `@version` in `srd-helper.user.js` and the panel constant below it (keep in step) |
 | srd-desk | `DeskApp.Version` |
 | custom-uvs | `version` in `package.json` |
 | loudness-analyzer | none yet; add `__version__ = "0.1.0"` at the first bump |
 | Setsmith | not recorded here yet; check its `CLAUDE.md` and add it |
+| hello-bebe | `config/version` in `project.godot` |
+| mtg-reskin | `version` in `package.json` |
+| timecard-balancer | `<span class="ver">` in the `h1`, `index.html` |
 
 The number itself lives only in the code, never in these notes, so it cannot go stale here. A new project adds its row here the day it gets a version.
 

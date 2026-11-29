@@ -58,3 +58,15 @@ See `scripts/tour.txt` for an example. It also works as the driver's own smoke t
 - **A crash at start-up after a new load step:** `ShotDriver.StartGame` copies `GameEngine.Run`'s start-up. If `Run` gains a step, add it there too.
 - **A command waited too long:** it names what it was waiting for (for example "the rain building up"). Usually something it waits on, like `Projector.Ready`, changed meaning.
 - Runs aren't identical from one to the next: the game uses `Random.Shared`, which can't be seeded.
+
+## Tricks
+
+Moved from the session log on 2026-11-29. Workspace-only: anything added for these is never written back to the game.
+
+- A refactor that should change nothing: build old and new code, each with a small test file in place of `Program.cs` that prints the tables, and diff the printouts. For a pure move of code between files of one class, comparing every line of old against new (a line-bag diff) plus a compile (and the driver's tour, where it can run) is enough.
+- Headless bird tests: open a hidden raylib window under `xvfb-run` and call `PartLibrary.Load` first.
+- Before/after looks: make one save (a script ending `set engine.Saves.autosaveTimer 0` then `frames 3` writes it to `~/birbshot/run`), load it paused into both builds with `--save`. The scan sweep runs on the real clock, so a teal band can still differ.
+- Behavior stats: a throwaway static class in the workspace copy of `tools/ShotDriver/` (never written back), `call`ed between `wait` lines; generate long scripts with Python. Three in-game days take a few minutes. Session 44's `WaterProbe` (reads a mover's private water state by reflection, sampled every 4 s with raised drink and bath chances) is the pattern.
+- Close-ups of one bird: in a throwaway copy, auto-select and follow a wandering bird from `UpdateSimulation` behind a static flag (`set GameEngine.Pick true`), then `zoom 3`. Birds are still small at `distance 16`; lean in further for poses.
+- Screenshots of the bird card (session 45): in the workspace copy only, add `public static bool PickFirst` to `GameEngine` (select the first bird from `UpdateSimulation`), and statics in `Hud` for a forced "all traits" flag and a fake mouse position (`set Hud.MouseX 400`, `set Hud.MouseY 152`) so a hover tooltip can be shot. The window is 1280x720 in the shots. Never written back.
+- Sound checks: the workspace has a null sound device, so a script can `print` a sound class's private state (`print Ambience.level`) to prove a loop loads, starts and fades, but nothing can be heard.

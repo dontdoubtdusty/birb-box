@@ -27,15 +27,15 @@
       "text": "Overall brightness OK (sides a little darker than before); tune the fill and finish constants at the top of room.fs if not"
     }
   ],
-  "columnId": "test",
+  "columnId": "done",
   "createdAt": 1794412839183,
-  "description": "5.37 (Nov 11): room.fs became a shared material model (RoomMaterial: Paint, Walnut, Brass, Bakelite, Cloth, Glaze, Wax, Skin, Pearl; Backdrop.SetMaterial replaces SetShine), with surface detail made in the shader, contact darkening, soft highlight roll-off and a shared warm tint. All brass is satin (Palette.MetalBrass). The puck plaque is replaced by a mother-of-pearl bird inlay with an abalone wing (InlayMesh).",
-  "order": 1500,
+  "description": "5.37 (Nov 11): room.fs became a shared material model (RoomMaterial: Paint, Walnut, Brass, Bakelite, Cloth, Glaze, Wax, Skin, Pearl; Backdrop.SetMaterial replaces SetShine), with surface detail made in the shader, contact darkening, soft highlight roll-off and a shared warm tint. All brass is satin (Palette.MetalBrass). The puck plaque is replaced by a mother-of-pearl bird inlay with an abalone wing (InlayMesh). Tested and OK by the owner (said 2026-11-29).",
+  "order": 30500,
   "priority": "Medium",
   "tags": [
     "Room",
     "Pedestal"
   ],
   "title": "5.37 Room materials and pearl inlay",
-  "updatedAt": 1794412839183
+  "updatedAt": 1795928696018
 }

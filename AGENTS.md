@@ -14,7 +14,7 @@ Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 ## Files and folders
 - `resources/` (shaders, sounds, fonts, starfield, species, birbs) is copied to the build output automatically.
 - The save, settings and `Radio/` folder sit next to the exe and are git-ignored.
-- `tools/` is excluded from the game build (`BirdsApp.csproj`): the screenshot driver, the Jello board, and the font tools (`tools/Vectorize`, `tools/FontAtlas`).
+- `tools/` is excluded from the game build (`BirdsApp.csproj`): the screenshot driver and the font tools (`tools/Vectorize`, `tools/FontAtlas`).
 - `claude/file-map.md` has one entry per file and a "Where to find things" index. Read it before searching the code.
 
 ## Text

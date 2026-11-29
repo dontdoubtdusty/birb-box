@@ -22,15 +22,15 @@
       "text": "Feel: heavier snap with a slight overshoot, and a deeper, satisfying clack sound (Sounds.cs) to match the size"
     }
   ],
-  "columnId": "test",
+  "columnId": "done",
   "createdAt": 1794160000000,
-  "description": "The BIRBS / SHOP rocker today is a skinny little bar (Rocker.cs: cap 0.96 x 0.17). Replace it with a nice chunky boi like a real lit panel rocker switch (reference: the red KCD-style rocker with the O / I cap and the light inside), the kind that would give a satisfying clack in real life. The light behind the cap matches the hologram color, not amber. Best built together with Halo Puck step 2, when the rocker moves onto the control deck's flat face anyway (it needs a flat mounting there, and the deck has room for a bigger switch; the wood band under the ring today is only 0.55 tall). Design: vision.md, the [Planned] chunky rocker line under the rocker. The brass housing stays; only the switch changes. Built 5.38 (Nov 11) together with a new deck in the style of a late-1970s home console (black ribbed top, walnut front strip, raised panel with a brass pinstripe) and a red domed arcade-style power button. Words stay on the deck. Checks: the paddle snaps over with a small overshoot and settles; the lit half follows the Tab panel color; the lowered click (0.72 pitch) sounds right; the hand lands on the dome and on each paddle half; the deck does not hide the cube's lower edge at low tilts; the walnut strip and black frame read from the default camera.",
-  "order": 2000,
+  "description": "The BIRBS / SHOP rocker today is a skinny little bar (Rocker.cs: cap 0.96 x 0.17). Replace it with a nice chunky boi like a real lit panel rocker switch (reference: the red KCD-style rocker with the O / I cap and the light inside), the kind that would give a satisfying clack in real life. The light behind the cap matches the hologram color, not amber. Best built together with Halo Puck step 2, when the rocker moves onto the control deck's flat face anyway (it needs a flat mounting there, and the deck has room for a bigger switch; the wood band under the ring today is only 0.55 tall). Design: vision.md, the [Planned] chunky rocker line under the rocker. The brass housing stays; only the switch changes. Built 5.38 (Nov 11) together with a new deck in the style of a late-1970s home console (black ribbed top, walnut front strip, raised panel with a brass pinstripe) and a red domed arcade-style power button. Words stay on the deck. Checks: the paddle snaps over with a small overshoot and settles; the lit half follows the Tab panel color; the lowered click (0.72 pitch) sounds right; the hand lands on the dome and on each paddle half; the deck does not hide the cube's lower edge at low tilts; the walnut strip and black frame read from the default camera. Tested and OK by the owner (said 2026-11-29).",
+  "order": 30600,
   "priority": "Medium",
   "tags": [
     "Pedestal",
     "Room"
   ],
   "title": "5.38 Chunky lit rocker, red power button, console-style deck",
-  "updatedAt": 1794412839183
+  "updatedAt": 1795928696018
 }

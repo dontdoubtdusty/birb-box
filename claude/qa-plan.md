@@ -1,6 +1,6 @@
 # Birb Cube QA Action Plan
 
-The goal: every change is small, tested, and saved, so you can always step back to the last version that worked. What's waiting to be tested is on the Jello board ("Built, needs testing"; `Jello Board.bat`, files in `claude/board/`).
+The goal: every change is small, tested, and saved, so you can always step back to the last version that worked. What's waiting to be tested is on the task board ("Built, needs testing"; `Board.bat`, files in `claude/board/`).
 
 Section numbers stay fixed because other docs and cards point at them (section 3 is the smoke test, section 7 the de-tangling pass). The git basics, the change loop and the code reading order (old sections 1, 2 and 8) are in `claude/archive/docs-cut-2026-11-05.md`.
 

@@ -1,13 +1,13 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+The shared rules in `D:\My Documents\rpret\GitHub\CLAUDE.md` also apply; this file wins where they disagree. Everything below stands on its own for sessions that have only this repo.
 
 ## Project
 Birb Cube: a cozy hologram-style 3D bird simulation for Windows 10/11 x64. C# / .NET 10, Raylib-cs (rendering), Dear ImGui via rlImGui-cs (panels), NAudio (radio). No test suite or linter. The repo is still named birb-box. I commit and push with GitHub Desktop; you never commit.
 
 ## Commands
 - Run: `dotnet run`. Build: `dotnet build`. It is a `WinExe` (assembly `BirbCube`), so there is no console; crashes go to `crash.txt` next to the exe plus a message box (`Program.cs`).
-- `Build Birb Cube.bat`: quick local play copy with shortcuts (needs the .NET runtime to play).
+- `Build Birb Cube.bat`: quick local play copy with shortcuts (needs the .NET runtime to play). Standing permission: run it after every change.
 - `Make Release Zip.bat`: self-contained release zip; takes its name from the version.
 - Version: the single `Version` constant in `GameEngine.cs` (`"Birb Cube <n> Alpha"`). It also shows on the pedestal bezel and in the zip name.
 - Compile check: `dotnet build`. Headless screenshots: `tools/ShotDriver` (separate program, excluded from the game build, `tools/ShotDriver/README.md`) needs a Linux workspace with xvfb; WSL isn't installed on this PC, so it can't run here. Do not write a new full-game driver. Exception: part and recipe previews (`PartKit`, recipes) CAN be rendered on this PC with `tools/BirbCheck` (small raylib program, hidden window; compiles only `PartKit.cs`, `BirbShape.cs`, `MotionStyle.cs`, `Enums.cs`, `BirbRecipe.cs`, `ShapeMesh.cs`, `LatheMesh.cs`, `StarterBirbs.cs` plus stubs; `dotnet run -- slots markings fly recipes one starter` from that folder (`starter` draws a built-in birb with the Blender parts from `resources/parts/`; those parts come from `tools/blender/make_finch_parts.py`, run with `blender -b`) writes PNG sheets to its gitignored `out/`; `BIRB_KEY` and `BIRB_ZOOM` for the `one` sheet). If PartKit starts needing another file, add it to its csproj and stubs.
@@ -23,7 +23,7 @@ Flat project: all `.cs` files in the repo root, no namespaces. `resources/**` is
 - `GameEngine` (singleton) owns every system and runs the frame in phases (`UpdateSystems`). `World` / `Entity`: adds and removes are queued until `FlushChanges()`; ground is Y=0, X/Z run -HalfSize to +HalfSize. `Update(dt)` simulates only; drawing is separate.
 - Tunable sim numbers go in `SimTuning` (Tab tools panel, persisted in the settings file).
 - Rendering (`HologramRenderer`, header explains the four passes): world into an off-screen texture via `HoloCamera` + `hologram.fs`; room with `room.fs`; `post.fs` glow/scanlines; then `Hands`. The pool shape is written twice, in `Pool.DistanceAt` and `waterDistance` in `hologram.fs`; change both together.
-- Ground things go through `Rock.PushOut` and `Pool.PushOut`. Anything per species reads the `Species` entry and must work for any number of species. Weather is read from `Weather.Instance`, never pushed. More patterns: `claude/next-session-plan.md` section 2.
+- Ground things go through `Rock.PushOut` and `Pool.PushOut`. Anything per species reads the `Species` entry and must work for any number of species. Weather is read from `Weather.Instance`, never pushed. More patterns, including seeded gameplay randomness and the save rules: `claude/code-rules.md`; read the ones your change touches.
 - Persistence: `SaveGame` writes `birbcube-save.json`; each class has `ToSave`/`FromSave`; `Settings` is a separate file. Bump `FormatVersion` on breaking layout changes. `Assets.ProjectFolder` (`Helpers.cs`) finds the project folder when developing; the `Radio/` folder is gitignored.
 
 ## Before editing
@@ -33,6 +33,18 @@ Flat project: all `.cs` files in the repo root, no namespaces. `resources/**` is
 - When you must ask me something, use clickable multiple choice, max 4 options per round, recommended option first and labeled "(Recommended)".
 - If the answer is obvious or easy to change later, decide and tell me what you chose.
 - If a task touches "Open decisions" or an [Undecided] item in claude/vision.md, or is not covered by it, ask instead of guessing.
+- Before suggesting a feature or design change, check `claude/decisions.md`; never re-propose a rejected idea unless its "revisit if" has happened.
+
+## Scope
+- Change only what was asked. Do not fix unrelated things in passing; list them instead.
+- Ideas I didn't ask for go on the board's `ideas` column, not into the code.
+- If something outside your change breaks, stop and tell me; it may be guarding a decision you don't know about.
+
+## Proof, not "done"
+- Find the cause before changing anything; do not patch the first plausible one. If a bug does not reproduce, say so instead of guessing.
+- Visible changes: look at them in the real game with screenshots (`--wiki-shots` today, `--check-shots` once card `checkshots` is built) and show before and after. If you could not, say "not seen in game" plainly.
+- Performance claims come with numbers before and after (`slowframes.txt`, the Tab panel's draw ms), worst frames included.
+- Every summary says what ran (build, BirbCheck, shots, smoke test) and what you could not check.
 
 ## Style
 - No emojis anywhere: messages, code, comments, docs, UI text, placeholders.
@@ -50,15 +62,16 @@ Flat project: all `.cs` files in the repo root, no namespaces. `resources/**` is
 - If you used a language, library or framework pattern I may not have seen, name it and explain it in one or two sentences, once. Comparisons to C# are welcome.
 
 ## Bookkeeping
-- At session start, read claude/file-map.md, claude/session-log.md and claude/vision.md before searching the code, then the Jello board (`claude/board/`, local JSON files; the log says how to read it). The code wins if they disagree; flag the mismatch.
+- At session start, read: `claude/session-log.md` (short by design), the file map's "Where to find things" index (`claude/file-map.md`, last section) plus only the sections your task touches, `claude/vision.md` "Core pass" and "Open decisions" plus the sections your task touches, `claude/lessons.md` sections your task touches, then the task board (`claude/board/`, local JSON files; the log says how to read it). The code wins if they disagree; flag the mismatch.
+- I commit with GitHub Desktop. Never commit, push, stage or `git stash` here unless I ask.
 - Versions follow `claude/versioning.md` (`major.minor.patch`): a finished feature bumps minor (5.44.0 -> 5.45.0), a small tweak bumps patch (5.44.0 -> 5.44.1), major only when I say. The constant still reads `5.44`; at the next bump write it in the new form (`5.45.0` for a feature, `5.44.1` for a tweak). `Make Release Zip.bat` reads three-part numbers fine.
 - `README.md` follows `claude/readme-format.md` (user-facing only, Drowse format); convert an old README the next time you work here.
 
 ## Wrap up
 When I say "wrap up", do all of these:
 1. Update claude/file-map.md if files changed.
-2. Add a dated entry to claude/session-log.md (what was done, what is next) and add 1 to the session counter.
-3. Propose claude/vision.md updates if a change made it wrong or finished a backlog item.
+2. Add a dated row to claude/session-log.md (one or two lines: what was done, what is next), add 1 to the session counter, update its Open reminders, and move rows past the last 15 to `claude/archive/session-log-archive.md`.
+3. Propose claude/vision.md updates if a change made it wrong or finished a backlog item. Add new decisions and rejections to `claude/decisions.md` and any fix that took more than one round to `claude/lessons.md`.
 4. Bump the version per `claude/versioning.md` if it was not bumped already (minor for a finished feature, patch for tweaks).
 5. Optionally suggest 1-2 small "try it yourself" tasks. Never block on them.
 6. Give me a short summary.
@@ -76,4 +89,4 @@ When I write "Instructions:", read `claude/instructions-for-claude.md` first and
 - Every 5 features (or when I ask), do a duplication and dead-code pass. Report only; I decide what to merge. Cleanup goes in its own change, never mixed into a feature.
 
 ## Decisions
-- `claude/vision.md` and the session log record why, not only what: the choice made, what was rejected, and what would make us revisit it.
+- `claude/decisions.md` records why, not only what: the choice made, what was rejected, and what would make us revisit it. `claude/vision.md` describes the game as decided and points there.

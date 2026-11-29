@@ -1,0 +1,32 @@
+# Birb Cube: code rules
+
+Patterns the code follows. Read the ones that touch your change before writing it. Moved here from the old plan's
+section 2 on 2026-11-29 (the rest of that plan is `archive/next-session-plan-2026-11-09.md`).
+
+**Everything follows `World.HalfSize`:** random ground points, edge arrivals (`BirdSpawner.SetupEdgeArrival`, at HalfSize + 2), leaving flights, `World.IsInside`, the minimap scale and pan limit, `ViewWindow.JumpTo`, `GroundWear`.
+
+**Anything that sits on the ground goes through `Rock.PushOut` and `Pool.PushOut`**: bird steps (via `BirdMover.OnGround`), seed placed on the ground, feathers, air-arrival targets, sprouts, loaded things. New ground things (critters, a bird bath, trees, player rocks) should too, and stand at `Terrain.HeightAt` (`Terrain.SurfaceAt` over water) instead of Y=0. Seed landing in water sinks (`Food.Land`). Puddles are not obstacles; a new puddle just won't form under a feeder, rock, sprout or heap.
+
+**The pool is one shape written twice:** `Pool.DistanceAt` in C# and `waterDistance` in `hologram.fs` (incl. the `0.9` blend). Change both. The creek is part of the shape (`Pool.Stream` in C#, `streamDistance` and `streamPts` in the shader), so the same rule covers it. Puddles are only roughly the same in both (C# uses plain circles; the shader frays the edge), so a sipping bird stands near, not exactly on, the drawn edge.
+
+**The weather is read, not pushed:** anything that cares asks `Weather.Instance` (`Rain`, `IsRaining`, `GroundWet`, `SpoilFactor`, `Cloud`, `Wind`); birds check `Bird.MindsRain`. Storms (`Storm`) and rainbows (`Rainbow`) follow it; wind and snow should too: a number on `Weather`, a uniform in `RainDrawing.SetWeatherUniforms`, particles in the grain batches in box space.
+
+**A storyteller event** is a `StoryEvent` subclass (`CanFire`, `Weight`, `Start`, `Update` returning false when done, `Drop` for save and load) in one `StoryCategory` (Big, Gift, Small), added to the list in `Storyteller`. `HawkShadow`, `Murmuration` and `Windfall` are the examples. Running events are not saved; they drop cleanly.
+
+**New physical controls get a hand by asking `Hands`:** `Hands.Press`, `Hands.GripKnob` or `Hands.HoldRing` every frame the control is hovered or held, `Hands.Tap` on a quick click. No reaches while the ring turns (`HandsFree` in `FrameInput`).
+
+**A pressable button:** copy the power button. State (`ButtonPush`, a 0-1 press curve) in the owner's Update; the drawing sinks the part by `ButtonPush * PushDepth`; your own click `.wav` with a fallback.
+
+**A new control goes in its `GameEngine` phase:** a room control in `UpdateRoomControls`, a box control in `UpdateScene` or `UpdateBoxClicks`; mouse facts for later phases in `FrameInput`.
+
+**Anything per species reads the `Species` entry** and works for any number of species (its feather tier, critter reactions, seasons for migration). Feathers and seed prices are per tier (`FeatherTiers`: Common, Uncommon, Rare; the last tier is the lure tier), not per species, so the purse stays the same size however many species there are.
+
+**A new trait scale:** add the scale and the traits to the enums in `Traits.cs`, an entry in `info` and a place in `stops`, any numbers it needs in `TraitEffects`, and a `ScaleWeight` if it should be rare. Then read the number where the behavior is. Traits that can't be held together go in `Clashes`.
+
+**Changed defaults don't reach an existing settings file:** a new `SimTuning` default shows only after right-clicking its slider (or deleting the `Tuning` block). New fields start at their defaults.
+
+**Gameplay randomness (decided 2026-11-29):** new gameplay code draws from the one seeded generator (`GameRandom`, to be added; board card `seedsave`), never `Random.Shared` or raylib's `GetRandomValue`. Rendering, sound and effects may use plain random. Old code moves over only when a session touches it anyway. A new roll goes at the end of an existing sequence or gets its own generator, so it does not change everything rolled after it.
+
+**Saves:** bump `SaveGame.FormatVersion` on a breaking layout change, keep a real save of the old format in `tests/saves/`, and run the load check (board card `seedsave`) after any save change. Old saves load as they were; never refuse one.
+
+**The feeding numbers (current at Nov 9; check the code before relying on one):** 1-seed piles every 0.5 s held still, one per 0.35 units dragged; natural drops 3.5 a minute (about 5 seed); rotted seed fades; ground seed spoils 2.5x faster in steady rain. A bird eats about 1 seed a meal, hungry about every 70 s. Feathers: a full meal drops one 22% of the time (33% for regulars and named birds, 1.6x again for Open-handed birds). Seed is priced in the feathers of the tier it is for (`SeedStore.TierOf`; `Seeds.JarPrice`: a jar 2, a sack 4 jars, Blue Barley a jar 5). Rarer tiers drop less (`FeatherTier` drop factor 1.0, 0.7, 0.45). Aim: about 1 feather per 4-5 meals and a jar (10 seed) for 2 feathers, so a tier roughly pays for its own food. Still to tune by play (`Seeds.JarPrice`, `SimTuning.FeatherDropChance`, `RegularFeatherBonus` in `Bird.cs`, the tier drop factors in `FeatherTiers.cs`).

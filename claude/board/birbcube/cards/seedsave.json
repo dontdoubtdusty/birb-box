@@ -1,0 +1,30 @@
+{
+  "archived": false,
+  "checklist": [
+    {
+      "completed": false,
+      "id": "ss-0",
+      "text": "GameRandom: one seeded generator for gameplay (seed saved with the world); new systems use it, old code moves over only when touched (code-rules.md)"
+    },
+    {
+      "completed": false,
+      "id": "ss-1",
+      "text": "tests/saves/: one real save per FormatVersion still loadable (1, 2, 3 if you still have them; at least the current one)"
+    },
+    {
+      "completed": false,
+      "id": "ss-2",
+      "text": "--load-check: loads every save in tests/saves/ headless, reports pass/fail per file, exits non-zero on a failure"
+    }
+  ],
+  "columnId": "next",
+  "createdAt": 1795928696018,
+  "description": "Two day-one game rules brought in late (decided 2026-11-29, game kit ../claude/kit/game/README.md). No retrofit pass for randomness. Run --load-check after any save change.",
+  "order": 110,
+  "priority": "Medium",
+  "tags": [
+    "Tools"
+  ],
+  "title": "Seeded GameRandom and old-save load check",
+  "updatedAt": 1795928696018
+}

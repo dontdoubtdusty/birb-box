@@ -1,0 +1,8 @@
+# Session log archive
+
+Older rows moved out of `claude/session-log.md` at wrap up, oldest first. Same table.
+
+| # | Date | Version | Done | Next |
+|---|---|---|---|---|
+| 50 | 11-05 | 5.25 | Pool in a real dip; a first creek from a spring into the pool, sipped, bathed and crossed (`BirdMover.Crossing.cs`). | - |
+| 51 | 11-06 | 5.26-5.30 | Reconstructed later: thunderstorms, rainbows, creek trickle, feather tiers, recipe birbs (`PartKit`, `Recipes`, `RecipeGallery`). | - |

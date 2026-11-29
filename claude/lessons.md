@@ -1,0 +1,28 @@
+# Birb Cube: lessons
+
+Mistakes that cost a round of fixes, each turned into a rule so it is paid for once. Read the section your change
+touches before starting. Add a line whenever a fix took more than one round: what happened, then the rule. Lessons
+that apply to any project go in `../claude/lessons.md` instead. Seeded on 2026-11-29 from the session log.
+
+## Seeing the change
+- Many versions (5.23 to 5.47.0) shipped "compiled only, never seen"; problems surfaced sessions later from the owner's screenshots. Rule: a visible change is checked in the real game with screenshots before it is handed over (card `checkshots`); until that exists, say plainly that it was not seen.
+- 5.34: the power button on the puck's front was hidden by the cube's own floor from the default camera; only a screenshot showed it. Rule: check new room controls from the default camera, not just close up.
+- 5.31: the Designer preview showed the birb at about 45 px. Rule: check a new view at the size the player sees it.
+- 5.38 room materials and parts were checked in throwaway raylib renders (real shader, stub engine), which miss in-game light and scale. Rule: renders prove shape, not the final look.
+
+## Looks
+- 5.45.0: thin wing blades and hips vanished inside the plumper Blender body. Rule: after changing a body's size, recheck every attached part (BirbCheck `attach`, then a sheet).
+- 5.31: a flat beak built as a square block read as poking through the face. Rule: bury parts in the head and look from the side.
+- 5.34-5.36: the compass ring burned out to flat yellow until `RingBrass` and `RingShine` were toned down. Rule: check new brass and shine at dawn, noon and night before handing over.
+
+## Behavior
+- 5.31: birds caught between two rocks: small rocks were placed closer than a bird can pass, so `Rock.PushOut` flip-flopped and the push forces cancelled. Rule: anything placed near an obstacle keeps either touching it or at least a bird's width (`Rock.PassableGap`) away.
+- 5.31: two roosting birds sat on top of each other because the spot was picked at random. Rule: a spot on a shared perch checks the birds already there.
+
+## Sound and startup
+- 5.41: TV volume was squared, which made it near silent. Rule: volume sliders are linear unless the owner asks otherwise, and a new sound gets a stated default level that someone has actually heard.
+- 5.41: the TV froze startup for 14 s while VLC started cold. Rule: anything slow to start (VLC, web lookups, file scans) starts on a background task; check `slowframes.txt` after adding one.
+
+## Bookkeeping
+- The Nov 6 session ended without a wrap-up, so 5.26 to 5.30 had to be reconstructed from files; 5.44 and 5.46.0 were made outside logged sessions and their details are lost. Rule: every session that changes code ends with a wrap-up, even a short one, and a version bump always gets a log row.
+- Changed `SimTuning` defaults never reached existing settings files, so tuning looked unchanged. Rule: after changing a default, say that the slider needs a right-click reset (`code-rules.md`).

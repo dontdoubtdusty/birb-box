@@ -38,3 +38,6 @@ birbbox-settings.json.tmp
 
 # BirbCheck preview sheets
 tools/BirbCheck/out/
+
+# The task board page, rebuilt from claude/board/ by Board.bat
+claude/board.html

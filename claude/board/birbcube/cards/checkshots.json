@@ -1,0 +1,35 @@
+{
+  "archived": false,
+  "checklist": [
+    {
+      "completed": false,
+      "id": "cs-0",
+      "text": "--check-shots <scene ...> in WikiShots.cs (same throwaway world, never saved): writes screenshots/check/<scene>.jpg, window starts minimized where raylib allows"
+    },
+    {
+      "completed": false,
+      "id": "cs-1",
+      "text": "Scene list a change can add to: garden default, close-up of one bird, Hologram View, night, rain, room view with deck and TV, Designer"
+    },
+    {
+      "completed": false,
+      "id": "cs-2",
+      "text": "Before/after: run on the old build first (git stash is banned; build a copy of HEAD into a temp folder), then the new one, and show both"
+    },
+    {
+      "completed": false,
+      "id": "cs-3",
+      "text": "CLAUDE.md: replace 'not seen in game' with 'checked with --check-shots <scenes>' as the default proof for visible changes"
+    }
+  ],
+  "columnId": "next",
+  "createdAt": 1795928696018,
+  "description": "Give Claude eyes in the real game (decided 2026-11-29): log rows kept ending 'not seen in game'. Build on --wiki-shots (WikiShots.cs, tools/make-wiki-images.ps1), which already runs on this PC. Build it as 5.48.2, before the 5.45 feel pass. check-shots output stays out of git (gitignore screenshots/check/).",
+  "order": 100,
+  "priority": "High",
+  "tags": [
+    "Tools"
+  ],
+  "title": "Check-shots mode: Claude screenshots its own changes",
+  "updatedAt": 1795928696018
+}

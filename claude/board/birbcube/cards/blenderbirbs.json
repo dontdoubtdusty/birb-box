@@ -22,14 +22,14 @@
       "text": "Later: pedestal puck from Blender (needs material-name mapping to the room shader's materials). Decide on the five unused .glb files in resources/ (birb, cardinal, cardinal_f, dove, finch)."
     }
   ],
-  "columnId": "test",
+  "columnId": "done",
   "createdAt": 1795132800000,
-  "description": "Upgrade the birb models with Blender, one species at a time. Decided Nov 19: a Blender part per kit option (not one rigged mesh per bird), cleaner faceted look, in-game species first, pedestal after the birbs. Tuning: numbers at the top of each block in tools/blender/make_finch_parts.py (rerun headless), placement in StarterBirbs.MakeGildfinch. Preview: tools/BirbCheck, dotnet run -- starter (BIRB_ZOOM, BIRB_LOWER).",
-  "order": 9500,
+  "description": "Upgrade the birb models with Blender, one species at a time. Decided Nov 19: a Blender part per kit option (not one rigged mesh per bird), cleaner faceted look, in-game species first, pedestal after the birbs. Tuning: numbers at the top of each block in tools/blender/make_finch_parts.py (rerun headless), placement in StarterBirbs.MakeGildfinch. Preview: tools/BirbCheck, dotnet run -- starter (BIRB_ZOOM, BIRB_LOWER). Tested and OK by the owner (said 2026-11-29).",
+  "order": 30700,
   "priority": "Medium",
   "tags": [
     "Look"
   ],
   "title": "Blender birbs",
-  "updatedAt": 1795132800000
+  "updatedAt": 1795928696018
 }

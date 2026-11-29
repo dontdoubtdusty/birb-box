@@ -1,6 +1,6 @@
 # Birb Cube File Map
 
-One entry per file: what it does today. Read this first each session, then open only the files the task needs. Update it when a file is added, split, renamed or deleted, and when a file's job changes. Describe the current state only; history lives in git, the session log and `claude/archive/`.
+One entry per file: what it does today. At session start read only "Where to find things" (the last section) and the sections your task touches, then open only the files the task needs. Update it when a file is added, split, renamed or deleted, and when a file's job changes. Describe the current state only; history lives in git, the session log and `claude/archive/`.
 
 Line counts are rough (refreshed Nov 1 for the larger files; store files Nov 3; `BirdMover.cs` and `BirdMover.Water.cs`, `Traits.cs`, `Hud.cs` and the Storyteller files Nov 5). Files over ~400 lines are marked *. Length only flags a file to look at; a long file with one job is fine (see `qa-plan.md` section 7).
 
@@ -213,17 +213,14 @@ Run only in Claude's Linux workspace; `BirdsApp.csproj` leaves `tools\` out of t
 | `tools/Vectorize/` | Turns a two-tone raster (the Arkhane specimen jpg) into a smooth SVG. `dotnet run --project tools/Vectorize -- <in> <out.svg>`. |
 | `tools/FontAtlas/` | Cuts the specimen SVG into glyphs (rows, then glyphs by overlapping width) and writes the atlas and glyph list. `dotnet run --project tools/FontAtlas -- claude/arkhane.svg resources/fonts`; it also writes `arkhane-preview.png` (dark background; delete it). |
 
-## The Jello board (task board, not part of the game)
+## The task board (not part of the game)
 
-Runs on your PC: `Jello Board.bat` starts the server and opens http://localhost:5178/. `BirdsApp.csproj` leaves `tools\` out of the game's build.
+Read-only: `Board.bat` rebuilds `claude/board.html` from the card files and opens it (shared kit `../claude/kit/board/`, needs Node; README there). The page is git-ignored. It replaced the Jello server (drag and drop), deleted 2026-11-29 as too heavy.
 
 | File | Lines | What it does |
 |---|---|---|
-| `Jello Board.bat` | 9 | `dotnet run` of `tools/JelloBoard` pointed at `claude\board`; close its window to stop the board. |
-| `tools/JelloBoard/Program.cs` | 286 | The server (`HttpListener`, localhost only): the page from `web\`, `/api/board` (every game and card, plus files it could not read), `/api/rev` (a fingerprint of the files, polled by the page), PUT / PATCH (merge) / DELETE per game or card, written through a temp file. If a board is already running it just opens the browser. |
-| `tools/JelloBoard/web/index.html` | 1009 | The board page (ported from the claude.ai Jello artifact): games, columns, drag and drop, subtasks, archive, export and import. `Store` talks to the server and reloads when the files change. |
-| `tools/JelloBoard/web/lib/` | - | Local copies of marked, DOMPurify and canvas-confetti, so the page works offline. |
-| `claude/board/<game>/game.json` | - | A game's title, pitch, color and columns. |
+| `Board.bat` | 6 | Runs the kit's `build-board.js` on `claudeoard` and opens the page. |
+| `claude/board/<game>/game.json` | - | A game's title, pitch and columns. |
 | `claude/board/<game>/cards/<id>.json` | - | One card: `title`, `columnId`, `order`, `priority`, `description` (Markdown), `tags`, `checklist` (`id`, `text`, `completed`), `archived`, `createdAt`, `updatedAt`. The file name is the id. |
 
 ## Shaders (`resources/shaders/`)
@@ -263,6 +260,15 @@ Runs on your PC: `Jello Board.bat` starts the server and opens http://localhost:
 | `CLAUDE.md` | Working rules and a short architecture guide for Claude Code. |
 | `claude/mechanics-page.html` | The Mechanic Intersectionality Tool (shared kit page, GitHub root `claude/kit/mechanics/`): hand-kept list of mechanics, visible links between them (level 1-3 with a reason) and proposed ideas, in the JSON block between the MECHANICS DATA markers at the top; the page ranks, draws the matrix and reads out pairs. A local file only; not published. Keep-current rule: top of `session-log.md`. |
 | `claude/instructions-for-claude.md` | Your notes and requests for Claude (currently notes on RimWorld's storyteller). Read when you write "Instructions:". |
+| `claude/session-log.md` | One short row per session, open reminders, unlogged versions; how to use the board. Read at session start. |
+| `claude/vision.md` | The design doc: what the game is and does, with status tags. |
+| `claude/decisions.md` | Settled calls and rejected ideas, with why and when to revisit. Checked before suggesting anything. |
+| `claude/lessons.md` | Mistakes that cost a round of fixes, each with its rule, by area. |
+| `claude/code-rules.md` | Patterns the code follows (ground things, the pool shape, weather, events, controls, traits, randomness, saves) and the feeding numbers. |
+| `claude/qa-plan.md` | Smoke test (section 3), full test, bug log, de-tangling watch list. |
+| `claude/versioning.md`, `claude/readme-format.md` | Whole-file copies of the GitHub root masters; never edited here. |
+| `claude/archive/` | Old session rows (`history-to-session-35.md`, `session-log-before-2026-11-29.md`), cut doc sections, and the retired plan (`next-session-plan-2026-11-09.md`). Search when needed. |
+| `tools/blender/old/` | The five unused early `.glb` birds (`birb`, `cardinal`, `cardinal_f`, `dove`, `finch`), moved out of `resources/` on 2026-11-29 so they no longer ship. |
 | `screenshots/` | Four Oct 19 screenshots (tracked). New ones are `birbcube_<date>.png`. |
 | `imgui.ini` | ImGui window positions. Safe to delete. |
 | `birbcube-save.json` | The saved world (git-ignored). A broken one is renamed `.broken.json`. |
@@ -271,7 +277,7 @@ Runs on your PC: `Jello Board.bat` starts the server and opens http://localhost:
 | `TV/` | The TV's folder (git-ignored): `channels.txt` (the lineup), your video sub-folders (each a channel), `cache/` (Internet Archive item lists). Next to the .exe in a Release copy. |
 | `bin/`, `obj/` | Build output. `bin/Release/net10.0/win-x64` holds the DLLs the workspace compiles against; `bin/Debug/net10.0/runtimes/linux-x64/native` the Linux raylib. |
 
-**Leftovers you can delete whenever you like:** the five old `.glb` files in `resources/` (`birb`, `cardinal`, `cardinal_f`, `dove`, `finch`; unused since 4.42, still tracked); old `birbbox-save.json` / `birbbox-settings.json` (no longer read); the old "Birb Box" release folder and its shortcuts. The `CoinDropChance` and `CoinLifetime` entries in your settings file's `Tuning` block are ignored. The unused coin sounds stay on purpose. The repo and folder are still named `birb-box`; renaming them is your call.
+**Leftovers you can delete whenever you like:** old `birbbox-save.json` / `birbbox-settings.json` (no longer read); the old "Birb Box" release folder and its shortcuts. The `CoinDropChance` and `CoinLifetime` entries in your settings file's `Tuning` block are ignored. The unused coin sounds stay on purpose. The repo and folder are still named `birb-box`; renaming them is your call.
 
 ---
 
