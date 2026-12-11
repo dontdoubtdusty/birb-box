@@ -78,7 +78,7 @@ For each bug: **Version**, **What I did**, **What happened**, **What I expected*
 
 ### Open bugs
 
-None.
+**B3. Wiki picture "hawk" fails for some seeds** (tool run, not gameplay; seen 5.50.0 and 5.51.0). **What I did:** `--run wiki-shots --seed 1` (5.51.0; seed 1552426275 on 5.50.0). **What happened:** `FAIL hawk: the shadow reaching the view didn't happen within 40 s`; a later `murmuration` can then time out waiting for the hawk to end. **What I expected:** the picture as the shadow crosses the view. Likely cause: the hawk flies through a random focus point (`Storyteller.cs:143`) that is not always in view, while `WikiShots.cs` waits for it within 2 units of the view centre. Seeds 2 and 3 pass. `tools/make-wiki-images.ps1` uses a random seed, so it fails now and then. **Status:** open.
 
 ### Fixed
 

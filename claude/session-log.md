@@ -1,6 +1,6 @@
 # Session Log
 
-Session count: 67.
+Session count: 68.
 
 **Writing this log:** one row per session, one or two lines: version, what was built or decided, what is next. Checks go on the board card, design in `vision.md`, choices and rejections in `decisions.md`, mistakes in `lessons.md`. Keep the last 15 rows; at wrap up move older ones to `archive/session-log-archive.md` (same table). Full old rows: sessions 1-35 in `archive/history-to-session-35.md`, 36-64 (with the old long header) in `archive/session-log-before-2026-11-29.md`. Search those when needed; don't read them at session start.
 
@@ -14,9 +14,9 @@ Session count: 67.
 
 ## Open reminders
 - Test 5.47.0 (learned feeding spots, good pours) and the rest of Core 1, 5.41-5.47 (card `core1`).
-- Next build: tools plan Phase 2, bench (`tools-plan.md`, card `tools`). Phases 0a (5.49.0), 0b (5.50.0) and 1 (5.51.0, check-shots) are built, waiting for the owner's exit-test check and commit; Raykit is in git (`dontdoubtdusty/raykit`). The 5.45 feel pass waits until after the plan.
+- Next build: tools plan Phase 2, bench (`tools-plan.md`, card `tools`). Phases 0a (5.49.0), 0b (5.50.0) and 1 (5.51.0, check-shots) are built and committed (582e5e9); the owner checks their exit tests; Raykit is in git (`dontdoubtdusty/raykit`). The 5.45 feel pass waits until after the plan.
 - Release card `relzip`: zip size, a clean-PC test, auto-updates, then the first GitHub release.
-- Open bugs: none (`qa-plan.md` section 6).
+- Open bugs: B3, the wiki "hawk" picture fails for some seeds (`qa-plan.md` section 6).
 
 ## Unlogged versions (reconstructed from the files, 2026-11-29)
 - 5.44 (2026-11-11): store changes in `Dial.cs`, `SeedStore.cs` and the store's turn in `GameEngine.cs`; details lost.
@@ -26,7 +26,6 @@ Session count: 67.
 ## Sessions
 | # | Date | Version | Done | Next |
 |---|---|---|---|---|
-| 53 | 11-07 | 5.31 | Review and reuse rules; first duplication pass (`MathEx.Smooth`, `Flat`, `Approach`). | - |
 | 54 | 11-07 | 5.31 | Birds stuck between rocks and stacked roosts fixed; rock code moved to `BirdMover.Rocks.cs`. | - |
 | 55 | 11-08 | 5.32-5.33 | World 72x72 (FormatVersion 3); a creek through the whole land and a bigger pond. | - |
 | 56 | 11-09 | 5.34-5.36 | Halo Puck, control deck with power button and rocker, day dial. | - |
@@ -41,3 +40,4 @@ Session count: 67.
 | 65 | 11-29 | 5.48.1 | Docs only, from the GitHub root kit: `decisions.md`, `lessons.md`, `code-rules.md` (plan archived), log slimmed, unlogged versions reconstructed, cards `tv`, `materials`, `chunkyrocker`, `blenderbirbs` done (owner tested), new cards `checkshots`, `seedsave`; old `.glb` files to `tools/blender/old/`. | Build `--check-shots`. |
 | 66 | 11-29 | 5.48.1 | Docs only, from the GitHub root: area status table in `vision.md` (game kit section 6); Jello board replaced by the read-only `Board.bat` page (shared board kit), Jello deleted. | Test 5.47.0; build `--check-shots`. |
 | 67 | 12-10 | 5.48.1 | Docs only. Tools plan (`tools-plan.md`): 7 playtest tools, then bug key and scenarios, hot reload and presets, play log, wrap-up script; formats and Node tools in the root kit, C# pieces in Raykit. Owner: input wrapper, play log on for all, GameRandom now. | Phase 0a (`next-session-plan.md`). |
+| 68 | 12-11 | 5.51.0 | Tools plan phases 0a (5.49.0, built 12-10, unlogged then: Harness smoke, GameRandom), 0b (5.50.0: Raykit `Input`, record/replay, 40 s replay matched) and 1 (5.51.0: `--run shots`, `CheckShots.cs`, `ShotStage.cs`, `Check Shots.bat`, kit `shot-diff.js`/`before-after.ps1`; looks read the `Input` clock; wind rolled in `Weather.Reset` so same seed gives same pixels). Committed and pushed (582e5e9). | Owner checks exit tests 0a-1. Phase 2: bench. Wiki hawk scene fails for some seeds (seed 1 now). |
