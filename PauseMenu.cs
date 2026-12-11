@@ -6,8 +6,8 @@ using Raylib_cs;
 // Drawn with plain Raylib in the same panel style as the HUD.
 public class PauseMenu
 {
-    private enum Page { Main, Settings, Controls, ConfirmQuit, ConfirmNewWorld }
-    private enum Choice { Resume, Designer, Wiki, Fullscreen, Settings, FullscreenType, NameTags, HandYellow, Quality, Lightning, TableSet, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
+    private enum Page { Main, Settings, Accessibility, Controls, ConfirmQuit, ConfirmNewWorld }
+    private enum Choice { Resume, Designer, Wiki, Fullscreen, Settings, FullscreenType, NameTags, HandYellow, Quality, Lightning, TableSet, Accessibility, ColorAid, TextSize, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
 
     public bool IsOpen { get; private set; }
     public bool QuitRequested { get; private set; }
@@ -16,17 +16,19 @@ public class PauseMenu
     private Page page = Page.Main;
     private bool wasPaused;    // the pause state from before the menu opened
 
-    // LAYOUT
-    private const int PanelWidth = 340;
-    private const int Pad = 20;
-    private const int TitleSize = 20;
-    private const int TextSize = 12;
-    private const int LineHeight = 18;
-    private const int ButtonHeight = 36;
-    private const int ButtonGap = 10;
+    // LAYOUT, in pixels at 100% text size; the player's text size (Raykit TextSize) scales all of it.
+    private static int PanelWidth => Px(340);    // one column of buttons
+    private static int Pad => Px(20);
+    private static int TitleSize => Px(20);
+    private static int BodySize => Px(12);
+    private static int LineHeight => Px(18);
+    private static int ButtonHeight => Px(36);
+    private static int ButtonGap => Px(10);
     private static readonly Color Shade = new Color(0, 0, 0, 140);
-    private const int SliderRowHeight = 38;    // label line plus the track under it
-    private const int TrackHeight = 6;
+    private static int SliderRowHeight => Px(38);    // label line plus the track under it
+    private static int TrackHeight => Px(6);
+    private const int ScreenMargin = 16;             // the panel keeps this far from the window's top and bottom
+    private static int Px(float pixels) => Raykit.TextSize.Px(pixels);
 
     // SLIDERS (Settings page). The volume ones read and write a level in Sounds; the last sets the hands' shade.
     // Func is "a bit of code that returns a value", Action is "a bit of code that takes one".
@@ -112,6 +114,19 @@ public class PauseMenu
         engine.HoveredBird = null;
     }
 
+    // Tool runs (check pictures): show one page by name ("Settings", "Accessibility"), and shut the menu without
+    // saving settings, since a tool run never writes the player's files.
+    internal void ShowPageForShot(GameEngine engine, string name)
+    {
+        if (!IsOpen) Open(engine);
+        page = Enum.Parse<Page>(name);
+    }
+    internal void HideForShot(GameEngine engine)
+    {
+        IsOpen = false;
+        engine.Paused = wasPaused;
+    }
+
     // Settings are only changed in here (or by the F key and the radio knob, caught on quit), so they're saved on the way out.
     private void Close(GameEngine engine)
     {
@@ -138,6 +153,9 @@ public class PauseMenu
             case Choice.Quality: CycleQuality(engine.Renderer); break;
             case Choice.Lightning: CycleLightning(engine.Renderer); break;
             case Choice.TableSet: engine.PutOnTable(engine.OnTable == TableSetKind.Radio ? TableSetKind.Tv : TableSetKind.Radio); break;
+            case Choice.Accessibility: page = Page.Accessibility; break;
+            case Choice.ColorAid: ColorFilter.Cycle(); break;
+            case Choice.TextSize: Raykit.TextSize.Cycle(); break;
             case Choice.Controls: page = Page.Controls; break;
             case Choice.NewWorld: page = Page.ConfirmNewWorld; break;
             case Choice.YesNewWorld:
@@ -171,6 +189,13 @@ public class PauseMenu
                     (Choice.TableSet, engine.OnTable == TableSetKind.Tv ? "On the table: TV" : "On the table: Radio"),
                     (Choice.Back, "Back"),
                 };
+            case Page.Accessibility:
+                return new()
+                {
+                    (Choice.ColorAid, ColorFilter.Label),
+                    (Choice.TextSize, Raykit.TextSize.Label),
+                    (Choice.Back, "Back"),
+                };
             case Page.ConfirmQuit:
                 return new() { (Choice.YesQuit, "Yes, quit"), (Choice.Back, "Cancel") };
             case Page.ConfirmNewWorld:
@@ -183,6 +208,7 @@ public class PauseMenu
                     (Choice.Wiki, "Wiki (opens in your browser)"),
                     (Choice.Fullscreen, engine.Window.IsFullscreen ? "Windowed" : "Fullscreen"),
                     (Choice.Settings, "Settings"),
+                    (Choice.Accessibility, "Accessibility"),
                     (Choice.Controls, "Controls"),
                     (Choice.NewWorld, "New world"),
                     (Choice.Quit, "Quit"),
@@ -240,6 +266,7 @@ public class PauseMenu
         {
             case Page.Controls: return "CONTROLS";
             case Page.Settings: return "SETTINGS";
+            case Page.Accessibility: return "ACCESSIBILITY";
             case Page.ConfirmQuit: return "QUIT BIRB CUBE?";
             case Page.ConfirmNewWorld: return "START A NEW WORLD?";
             default: return "PAUSED";
@@ -252,6 +279,7 @@ public class PauseMenu
         {
             case Page.Controls: return UIHandler.ControlLines;
             case Page.Settings: return new[] { "True fullscreen keeps Windows popups,", "like the volume bar, off the game.", "Settings are kept between runs." };
+            case Page.Accessibility: return new[] { "Colorblind aid shifts the colors that eye mixes up", "into ones it can tell apart.", "Text size changes the panels and menus." };
             case Page.ConfirmQuit: return new[] { "Your terrarium is saved and will be here next time." };
             case Page.ConfirmNewWorld: return new[] { "The birds, seed, feeders, feathers and bags here", "will be gone for good." };
             default: return new[] { GameEngine.Version };
@@ -260,35 +288,54 @@ public class PauseMenu
 
     // ---------------- LAYOUT ----------------
 
-    // Title, then text lines, then sliders, then buttons, centered on screen. The panel grows to fit.
+    // Title, then text lines, then sliders, then buttons, centered on screen. The panel grows to fit; when one
+    // column would run off the window (large text, small window), the sliders and buttons go in two.
     private static Rectangle PanelRect(int buttonCount, int textLines, int sliderCount)
     {
-        int height = Pad + TitleSize + Pad
-                   + textLines * LineHeight + Pad
-                   + sliderCount * SliderRowHeight
-                   + buttonCount * (ButtonHeight + ButtonGap) - ButtonGap + Pad;
-        float x = (Raylib.GetScreenWidth() - PanelWidth) / 2f;
-        float y = (Raylib.GetScreenHeight() - height) / 2f;
-        return new Rectangle(x, y, PanelWidth, height);
+        int columns = Columns(buttonCount, textLines, sliderCount);
+        int width = columns == 1 ? PanelWidth : PanelWidth * 2 - Pad;
+        int height = Height(ButtonRows(buttonCount, columns), textLines, ButtonRows(sliderCount, columns));
+        float x = (Raylib.GetScreenWidth() - width) / 2f;
+        float y = MathF.Max(ScreenMargin, (Raylib.GetScreenHeight() - height) / 2f);
+        return new Rectangle(x, y, width, height);
     }
 
-    // Buttons stack up from the bottom of the panel.
+    private static int Height(int buttonRows, int textLines, int sliderRows) =>
+        Pad + TitleSize + Pad + textLines * LineHeight + Pad + sliderRows * SliderRowHeight
+        + buttonRows * (ButtonHeight + ButtonGap) - ButtonGap + Pad;
+
+    // One column unless that is taller than the window allows.
+    private static int Columns(int buttonCount, int textLines, int sliderCount) =>
+        Height(buttonCount, textLines, sliderCount) > Raylib.GetScreenHeight() - ScreenMargin * 2 && buttonCount > 1 ? 2 : 1;
+
+    private static int ButtonRows(int buttonCount, int columns) => (buttonCount + columns - 1) / columns;
+
+    // Buttons stack up from the bottom of the panel, filling the left column first.
     private static Rectangle ButtonRect(Rectangle panel, int index, int buttonCount)
     {
-        float top = panel.Y + panel.Height - Pad - buttonCount * (ButtonHeight + ButtonGap) + ButtonGap;
-        return new Rectangle(panel.X + Pad, top + index * (ButtonHeight + ButtonGap), PanelWidth - Pad * 2, ButtonHeight);
+        int columns = panel.Width > PanelWidth ? 2 : 1;
+        int rows = ButtonRows(buttonCount, columns);
+        float columnWidth = columns == 1 ? panel.Width - Pad * 2 : (panel.Width - Pad * 3) / 2f;
+        float top = panel.Y + panel.Height - Pad - rows * (ButtonHeight + ButtonGap) + ButtonGap;
+        int row = index % rows, column = index / rows;
+        return new Rectangle(panel.X + Pad + column * (columnWidth + Pad), top + row * (ButtonHeight + ButtonGap), columnWidth, ButtonHeight);
     }
 
-    // Sliders stack down under the text lines. The row is the click area; the track sits near its bottom.
+    // Sliders stack down under the text lines, filling the left column first when there are two. The row is the
+    // click area; the track sits near its bottom.
     private Rectangle SliderRect(Rectangle panel, int index)
     {
+        int columns = panel.Width > PanelWidth ? 2 : 1;
+        int rows = ButtonRows(SliderCount(), columns);
+        float columnWidth = columns == 1 ? panel.Width - Pad * 2 : (panel.Width - Pad * 3) / 2f;
         float top = panel.Y + Pad + TitleSize + Pad + PageText().Length * LineHeight + Pad;
-        return new Rectangle(panel.X + Pad, top + index * SliderRowHeight, PanelWidth - Pad * 2, SliderRowHeight);
+        int row = index % rows, column = index / rows;
+        return new Rectangle(panel.X + Pad + column * (columnWidth + Pad), top + row * SliderRowHeight, columnWidth, SliderRowHeight);
     }
 
     private static Rectangle TrackRect(Rectangle row)
     {
-        return new Rectangle(row.X, row.Y + row.Height - TrackHeight - 8, row.Width, TrackHeight);
+        return new Rectangle(row.X, row.Y + row.Height - TrackHeight - Px(8), row.Width, TrackHeight);
     }
 
     // ---------------- DRAW (no simulation changes) ----------------
@@ -311,7 +358,7 @@ public class PauseMenu
 
         foreach (string line in lines)
         {
-            UiText.Draw(line, x, y, TextSize, Palette.DimText);
+            UiText.Draw(line, x, y, BodySize, Palette.DimText);
             y += LineHeight;
         }
 
@@ -338,10 +385,10 @@ public class PauseMenu
         float value = slider.Get();
         bool hovered = held || Raylib.CheckCollisionPointRec(Input.GetMousePosition(), row);
 
-        UiText.Draw(slider.Label, (int)row.X, (int)row.Y + 4, TextSize, Palette.Text);
+        UiText.Draw(slider.Label, (int)row.X, (int)row.Y + Px(4), BodySize, Palette.Text);
         string percent = $"{(int)MathF.Round(value * 100)}%";
-        int percentWidth = UiText.Measure(percent, TextSize);
-        UiText.Draw(percent, (int)(row.X + row.Width) - percentWidth, (int)row.Y + 4, TextSize, Palette.DimText);
+        int percentWidth = UiText.Measure(percent, BodySize);
+        UiText.Draw(percent, (int)(row.X + row.Width) - percentWidth, (int)row.Y + Px(4), BodySize, Palette.DimText);
 
         Rectangle track = TrackRect(row);
         Raylib.DrawRectangleRec(track, Palette.PanelDark);
@@ -358,11 +405,11 @@ public class PauseMenu
         Hands hands = GameEngine.Instance.Hands;
         bool hovered = held || Raylib.CheckCollisionPointRec(Input.GetMousePosition(), row);
 
-        UiText.Draw(slider.Label, (int)row.X, (int)row.Y + 4, TextSize, Palette.Text);
+        UiText.Draw(slider.Label, (int)row.X, (int)row.Y + Px(4), BodySize, Palette.Text);
         if (hands.Yellow)
         {
             const string Note = "Groening yellow";
-            UiText.Draw(Note, (int)(row.X + row.Width) - UiText.Measure(Note, TextSize), (int)row.Y + 4, TextSize, Palette.DimText);
+            UiText.Draw(Note, (int)(row.X + row.Width) - UiText.Measure(Note, BodySize), (int)row.Y + Px(4), BodySize, Palette.DimText);
         }
 
         Rectangle track = TrackRect(row);
@@ -384,7 +431,7 @@ public class PauseMenu
     // The shared flat button plus a border, so the choices stand out over the shaded screen.
     private static void DrawButton(Rectangle r, string label, Color accent)
     {
-        UiDraw.Button(r, label, accent);
+        UiDraw.Button(r, label, accent, textSize: Px(20));
         bool hovered = Raylib.CheckCollisionPointRec(Input.GetMousePosition(), r);
         Raylib.DrawRectangleLinesEx(r, 1f, Raylib.Fade(accent, hovered ? 0.9f : 0.4f));
     }

@@ -151,16 +151,33 @@ The Hologram View is for the birds only, not the store.
 == menu | The Esc menu | Getting started
 @info Open: Esc
 @cat Getting started, Interface
-@see saving, controls
+@see saving, controls, accessibility
 Esc opens the menu and pauses the garden; closing it puts things back as they were.
 - Resume: back to the game.
 - Birb Designer: see [[designer]].
 - Wiki: opens this wiki in your browser.
 - Fullscreen or Windowed.
 - Settings: volumes (master, the hologram's hum, birds, effects), hand color (a strip of shades, or Groening yellow), fullscreen type, name tags (birds you named, all birds, or off), hologram quality (high, medium, low), lightning glow (soft, faint, off), and what stands on the table beside the cube: the [[radio]] or the [[tv|TV]].
+- Accessibility: a colorblind aid and the text size; see [[accessibility]].
 - Controls: the list of keys and clicks.
 - New world: starts over with fresh ground, a new pond and creek, and no birds. It asks first. Your settings stay.
 - Quit: asks first, then saves and closes.
+
+== accessibility | Accessibility | Getting started
+@info Open: Esc menu, Accessibility
+@info Saved: With your settings
+@cat Getting started, Interface
+@see menu, panels, controls
+The Esc menu's Accessibility page has two settings. Both are kept with your other settings.
+
+## Colorblind aid
+Off, red-weak (protanopia), green-weak (deuteranopia) or blue-weak (tritanopia). The aid works over the whole screen, menus and panels included: it shifts the colors that kind of eye mixes up into ones it can tell apart, so the seed bags, the hologram and the bird colors stay different from each other. Pick the one that matches your eyes; if you are not sure, try each and keep the one where the seed bags' colored stripes look most different.
+
+## Text size
+100%, 125% or 150%. It changes the [[panels|side columns]] (the bucket, the stats, the map), the bird and feeder cards, the Esc menu and the tool windows. The side columns grow only as far as the window has room, so a small window shows them a little smaller than asked; fullscreen gives them the most room. When the Esc menu would not fit, its buttons go into two columns. Labels on things in the room (the pedestal, the radio, the TV, price tags and the ledger) stay as they are.
+
+## Keyboard
+Birb Cube is played with the mouse: picking birds, pouring seed and turning the cube all need it. The keyboard has shortcuts (see [[controls]]), but there is no way to play with the keyboard alone.
 
 == saving | Saving and time away | Getting started
 @info Saves: Every couple of minutes and on quit

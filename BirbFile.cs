@@ -29,7 +29,7 @@ public static class BirbFiles
 
     // Saves belong in the project's resources/birbs, so they survive rebuilds and the build copies them into the game.
     // With no project around, the game's own resources folder is used.
-    public static string Folder { get; } = Assets.ProjectFolder != null
+    public static string Folder => Assets.ProjectFolder != null
         ? Path.Combine(Assets.ProjectFolder, "resources", "birbs")
         : Assets.PathTo("birbs");
 

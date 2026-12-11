@@ -8,3 +8,4 @@ Older rows moved out of `claude/session-log.md` at wrap up, oldest first. Same t
 | 51 | 11-06 | 5.26-5.30 | Reconstructed later: thunderstorms, rainbows, creek trickle, feather tiers, recipe birbs (`PartKit`, `Recipes`, `RecipeGallery`). | - |
 | 52 | 11-07 | 5.31 | PartKit fixes on rendered sheets; Designer preview sized to the cube with a plain floor. | - |
 | 53 | 11-07 | 5.31 | Review and reuse rules; first duplication pass (`MathEx.Smooth`, `Flat`, `Approach`). | - |
+| 54 | 11-07 | 5.31 | Birds stuck between rocks and stacked roosts fixed; rock code moved to `BirdMover.Rocks.cs`. | - |

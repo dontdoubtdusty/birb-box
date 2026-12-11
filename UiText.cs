@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using Raylib_cs;
+using Raykit;
 
 // All in-game text (everything except the ImGui windows) is drawn through here. Larger text is in
 // Arkhane, the game's own font; small text is in Chakra Petch (see SmallMaxSize). Arkhane is not a .ttf: it is a glyph atlas (resources/fonts/arkhane.png) plus a
@@ -44,7 +45,8 @@ public static class UiText
     private const float SmallSizeScale = 1.4f;   // Chakra Petch's capitals are short for the size, so it is drawn larger.
     private const float SmallLift = 0.2f;        // Nudges small text up to sit where the old text did.
 
-    // Chakra Petch loaded once per size, the first time that size is used, so every size stays sharp.
+    // Chakra Petch loaded once per pixel size, the first time that size is used, so every size stays sharp. Inside
+    // Raykit's UiSpace (the side panels at a larger text size) it is loaded at the size it lands on screen.
     private static readonly Dictionary<int, Font> smallFonts = new();
 
     // Draws one line of text with its top-left corner at x, y.
@@ -53,7 +55,7 @@ public static class UiText
         if (size <= SmallMaxSize)
         {
             Font font = SmallFont(size);
-            Raylib.DrawTextEx(font, text, new Vector2(x, y - (int)(size * SmallLift)), font.BaseSize, 0f, color);
+            Raylib.DrawTextEx(font, text, new Vector2(x, y - (int)(size * SmallLift)), font.BaseSize / SpaceScale, 0f, color);
             return;
         }
         Load();
@@ -78,7 +80,7 @@ public static class UiText
         if (size <= SmallMaxSize)
         {
             Font font = SmallFont(size);
-            return (int)Raylib.MeasureTextEx(font, text, font.BaseSize, 0f).X;
+            return (int)Raylib.MeasureTextEx(font, text, font.BaseSize / SpaceScale, 0f).X;
         }
         Load();
         float k = size * CapRatio / capPixels;
@@ -90,14 +92,17 @@ public static class UiText
 
     private static Font SmallFont(int size)
     {
-        if (!smallFonts.TryGetValue(size, out Font font))
+        int pixelSize = (int)MathF.Round(size * SmallSizeScale * SpaceScale);
+        if (!smallFonts.TryGetValue(pixelSize, out Font font))
         {
-            int pixelSize = (int)MathF.Round(size * SmallSizeScale);
             font = Raylib.LoadFontEx(Assets.PathTo(SmallFontFile), pixelSize, null!, 0);
-            smallFonts[size] = font;
+            smallFonts[pixelSize] = font;
         }
         return font;
     }
+
+    // How much bigger than its size the text lands on screen (UiSpace's scale while drawing in it, else 1).
+    private static float SpaceScale => UiSpace.Active ? UiSpace.Scale : 1f;
 
     public static void Unload()
     {

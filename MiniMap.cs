@@ -61,7 +61,7 @@ public class MiniMap
     // In the store, clicking the zoo camera fogs the box back to the birds.
     private void HandleZooCamClick(GameEngine engine, bool mouseBlockedByImGui)
     {
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
         zooCamHovered = !mouseBlockedByImGui && !engine.Mode.IsSwitching && !engine.Tag.IsMouseOver(engine.Store)
                         && Raylib.CheckCollisionPointRec(mouse, mapArea);
 
@@ -73,7 +73,7 @@ public class MiniMap
 
     private void HandleDragging(GameEngine engine, bool mouseBlockedByImGui)
     {
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
 
         if (Input.IsMouseButtonPressed(MouseButton.Left) && !mouseBlockedByImGui
             && Raylib.CheckCollisionPointRec(mouse, mapArea))
@@ -97,7 +97,7 @@ public class MiniMap
     {
         if (!Input.IsMouseButtonPressed(MouseButton.Left) || mouseBlockedByImGui) return;
 
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
         if (Raylib.CheckCollisionPointRec(mouse, zoomInButton)) engine.View.StepZoom(1);
         if (Raylib.CheckCollisionPointRec(mouse, zoomOutButton)) engine.View.StepZoom(-1);
     }
@@ -105,7 +105,7 @@ public class MiniMap
     // Scrolling on the map zooms the hologram, and the map zooms toward the cursor.
     private void HandleWheel(GameEngine engine, bool mouseBlockedByImGui)
     {
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
         float wheel = Input.GetMouseWheelMove();
         if (wheel == 0f || mouseBlockedByImGui || !Raylib.CheckCollisionPointRec(mouse, mapArea)) return;
 
@@ -181,7 +181,8 @@ public class MiniMap
         Vector2 ToMap(Vector3 worldPos) => WorldToMap(MathEx.Flat(worldPos));
 
         // Scissor mode clips drawing to the map area, so the view square can't spill past the edge.
-        Raylib.BeginScissorMode((int)mapArea.X, (int)mapArea.Y, MapSize, MapSize);
+        Rectangle clip = UiSpace.ToScreen(new Rectangle(mapArea.X, mapArea.Y, MapSize, MapSize));    // scissors work in screen pixels
+        Raylib.BeginScissorMode((int)clip.X, (int)clip.Y, (int)MathF.Ceiling(clip.Width), (int)MathF.Ceiling(clip.Height));
         Raylib.DrawRectangleRec(mapArea, new Color(51, 38, 26, 255));
 
         // The pool at its real size (its circles; the blend between them is too small to see here), then rocks, under everything else
@@ -303,7 +304,7 @@ public class MiniMap
     // A small square button with a + or - drawn from bars. Dimmed when there's no further level that way.
     private static void DrawZoomButton(Rectangle r, bool isPlus, bool enabled, Color accent)
     {
-        bool hovered = enabled && Raylib.CheckCollisionPointRec(Input.GetMousePosition(), r);
+        bool hovered = enabled && Raylib.CheckCollisionPointRec(UiSpace.Mouse, r);
         Color color = enabled ? accent : Raylib.Fade(accent, 0.3f);
 
         if (hovered) Raylib.DrawRectangleRec(r, Raylib.Fade(accent, 0.2f));

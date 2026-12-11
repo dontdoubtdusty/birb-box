@@ -24,16 +24,17 @@ public static class UiDraw
         Raylib.DrawRectangle(x + w - 2, y + h - tick, 2, tick, accent);
     }
 
-    // A flat button with its label in the middle. Lit means switched on (like Follow while following).
-    public static void Button(Rectangle r, string label, Color accent, bool lit = false)
+    // A flat button with its label in the middle. Lit means switched on (like Follow while following). The Esc menu
+    // passes a text size (it scales itself); the side panels are scaled whole by UiSpace.
+    public static void Button(Rectangle r, string label, Color accent, bool lit = false, int textSize = ButtonTextSize)
     {
-        bool hovered = Raylib.CheckCollisionPointRec(Input.GetMousePosition(), r);
+        bool hovered = Raylib.CheckCollisionPointRec(UiSpace.MouseHere, r);
         Color fill = lit ? Raylib.Fade(accent, 0.8f) : Raylib.Fade(accent, hovered ? 0.35f : 0.18f);
         Raylib.DrawRectangleRec(r, fill);
 
-        int textWidth = UiText.Measure(label, ButtonTextSize);
+        int textWidth = UiText.Measure(label, textSize);
         int x = (int)(r.X + (r.Width - textWidth) / 2);
-        int y = (int)(r.Y + (r.Height - ButtonTextSize) / 2);
-        UiText.Draw(label, x, y, ButtonTextSize, lit ? Palette.BrassDark : Palette.Text);
+        int y = (int)(r.Y + (r.Height - textSize) / 2);
+        UiText.Draw(label, x, y, textSize, lit ? Palette.BrassDark : Palette.Text);
     }
 }

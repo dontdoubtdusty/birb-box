@@ -53,8 +53,7 @@ public class UIHandler
 
     private void DrawControlPanel(GameEngine engine)
     {
-        ImGui.SetNextWindowPos(new Vector2(12, 150), ImGuiCond.FirstUseEver);
-        ImGui.SetNextWindowSize(new Vector2(290, 0), ImGuiCond.FirstUseEver);
+        Raykit.TextSize.PlaceNextWindow("Birb Cube", new Vector2(12, 150), Raykit.TextSize.Px(new Vector2(290, 0)));    // grows with the text size
         ImGui.Begin("Birb Cube");
 
         ImGui.Text($"Window center: {engine.View.Center.X:0.0}, {engine.View.Center.Y:0.0}");
@@ -64,7 +63,7 @@ public class UIHandler
         ImGui.Text($"slow frames {pacing.RecentSlowFrames} last min, {pacing.SlowFrames} total   {pacing.RefreshRate} Hz {(pacing.TimerCap ? "timer" : "vsync")}");
         ImGui.Text($"Birds {World.Instance.GetAllEntities<Bird>().Count}   food {World.Instance.GetAllEntities<Food>().Count}   sprouts {World.Instance.GetAllEntities<Sprout>().Count}");
 
-        if (ImGui.Button(engine.Paused ? "Play" : "Pause", new Vector2(80, 0)))
+        if (ImGui.Button(engine.Paused ? "Play" : "Pause", new Vector2(Raykit.TextSize.Px(80), 0)))
         {
             engine.Paused = !engine.Paused;
         }
@@ -101,7 +100,7 @@ public class UIHandler
         Checkbox("Natural seed drops", ref t.NaturalDrops, d.NaturalDrops);
         Slider("Drops", ref t.DropsPerMinute, d.DropsPerMinute, 0f, 60f, "%.1f per min");
         Slider("Max food", ref t.MaxFood, d.MaxFood, 50, 1000);
-        ImGui.SetNextItemWidth(100);
+        ImGui.SetNextItemWidth(Raykit.TextSize.Px(100));
         ImGui.InputInt("Amount", ref scatterCount);
         scatterCount = Math.Clamp(scatterCount, 1, 100);
         if (ImGui.Button("Scatter in view")) food.ScatterInView(scatterCount, engine.View);
@@ -377,8 +376,8 @@ public class UIHandler
 
     private void DrawBirdTracker(GameEngine engine)
     {
-        ImGui.SetNextWindowPos(new Vector2(ImGui.GetIO().DisplaySize.X - 262, 270), ImGuiCond.FirstUseEver);
-        ImGui.SetNextWindowSize(new Vector2(250, 230), ImGuiCond.FirstUseEver);
+        Raykit.TextSize.PlaceNextWindow("Birbs Tracker", new Vector2(ImGui.GetIO().DisplaySize.X - Raykit.TextSize.Px(262), 270),
+                                        Raykit.TextSize.Px(new Vector2(250, 230)));
         ImGui.Begin("Birbs Tracker");
 
         ImGui.Checkbox("Only birds in view", ref onlyBirdsInView);
@@ -458,8 +457,8 @@ public class UIHandler
     private void DrawEventLog()
     {
         Vector2 display = ImGui.GetIO().DisplaySize;
-        ImGui.SetNextWindowPos(new Vector2(display.X - 412, display.Y - 380), ImGuiCond.FirstUseEver);
-        ImGui.SetNextWindowSize(new Vector2(400, 130), ImGuiCond.FirstUseEver);
+        Raykit.TextSize.PlaceNextWindow("Bird Log", new Vector2(display.X - Raykit.TextSize.Px(412), display.Y - Raykit.TextSize.Px(380)),
+                                        Raykit.TextSize.Px(new Vector2(400, 130)));
         ImGui.Begin("Bird Log");
 
         foreach (string entry in EventLog.Entries)
@@ -482,7 +481,7 @@ public class UIHandler
     // The panels use Chakra Petch, a squared-off sci-fi font. All other in-game text is Arkhane (see UiText).
     public static void LoadFont()
     {
-        ImGui.GetIO().Fonts.AddFontFromFileTTF(Assets.PathTo("fonts/ChakraPetch-Medium.ttf"), 16f);
+        Raykit.TextSize.AddImGuiFont(Assets.PathTo("fonts/ChakraPetch-Medium.ttf"), 16f);    // one sharp copy per text size step
     }
 
     // Dark panels with teal accents to match the hologram.

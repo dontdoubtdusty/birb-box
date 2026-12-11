@@ -136,7 +136,7 @@ public static class RecipeFiles
     };
 
     // Next to the designs and species: the project's resources/recipes while developing, the game's own otherwise.
-    public static string Folder { get; } = Assets.ProjectFolder != null
+    public static string Folder => Assets.ProjectFolder != null
         ? Path.Combine(Assets.ProjectFolder, "resources", "recipes")
         : Assets.PathTo("recipes");
 

@@ -97,7 +97,7 @@ public class Hud
 
         bool enter = Input.IsKeyPressed(KeyboardKey.Enter) || Input.IsKeyPressed(KeyboardKey.KpEnter);
         bool clickedAway = Input.IsMouseButtonPressed(MouseButton.Left)
-                           && !Raylib.CheckCollisionPointRec(Input.GetMousePosition(), nameRect);
+                           && !Raylib.CheckCollisionPointRec(UiSpace.Mouse, nameRect);
 
         if (enter || clickedAway)
         {
@@ -180,7 +180,7 @@ public class Hud
     public bool IsMouseOver(GameEngine engine)
     {
         Layout(engine);
-        return cardVisible && Raylib.CheckCollisionPointRec(Input.GetMousePosition(), cardRect);
+        return cardVisible && Raylib.CheckCollisionPointRec(UiSpace.Mouse, cardRect);
     }
 
     // The stats rectangle comes from the side column, which lays itself out first each frame.
@@ -217,7 +217,7 @@ public class Hud
         Bird? bird = engine.SelectedBird;
         if (bird == null || mouseBlockedByImGui || !Input.IsMouseButtonPressed(MouseButton.Left)) return;
 
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
         if (Raylib.CheckCollisionPointRec(mouse, followButton))
         {
             engine.FollowedBird = engine.FollowedBird == bird ? null : bird;
@@ -239,7 +239,7 @@ public class Hud
     {
         if (mouseBlockedByImGui || !Input.IsMouseButtonPressed(MouseButton.Left)) return;
 
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
         if (Raylib.CheckCollisionPointRec(mouse, followButton)) engine.MoveSelectedFeeder();
         else if (Raylib.CheckCollisionPointRec(mouse, centerButton)) engine.JumpToSpot(selected.Position);
     }
@@ -498,7 +498,7 @@ public class Hud
         List<FeatherTier> collected = engine.Feathers.Collected();
         if (collected.Count == 0) return;
 
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
         FeatherTier? hovered = null;
         int shown = Math.Min(collected.Count, SidePanels.FeatherMaxShown);
         for (int i = 0; i < shown; i++)
@@ -543,7 +543,7 @@ public class Hud
         int x = (int)cardRect.X + Pad;
         int y = (int)cardRect.Y + Pad;
         int innerWidth = CardWidth - Pad * 2;
-        bool nameHovered = Raylib.CheckCollisionPointRec(Input.GetMousePosition(), nameRect);
+        bool nameHovered = Raylib.CheckCollisionPointRec(UiSpace.Mouse, nameRect);
 
         UiText.Draw("SELECTED", x, y, HeaderSize, accent);
         string hint = IsEditingName ? "ENTER: SAVE   ESC: CANCEL" : nameHovered ? "CLICK TO RENAME" : "";
@@ -623,7 +623,7 @@ public class Hud
         int wordColumn = Traits.All.Max(trait => UiText.Measure(Traits.Get(trait).Name, SliderWordSize));
         float trackLeft = x + nameColumn + SliderGap + PipGlow / 2f;
         float trackRight = x + innerWidth - wordColumn - SliderGap - PipGlow / 2f;
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
         float time = (float)Input.GetTime();
         (TraitScale Scale, Trait? Trait)? hovered = null;
 

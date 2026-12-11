@@ -60,6 +60,9 @@ public class SaveGame
         }
     }
 
+    // What Save would write, without writing it (chaos mode runs it mid-drag, as closing the window would).
+    public string SaveText(GameEngine engine) => JsonSerializer.Serialize(Capture(engine), Options);
+
     // On start: the saved world if there is one, otherwise a fresh one.
     // A save that can't be read is set aside under another name instead of being overwritten.
     public void LoadOrStartNew(GameEngine engine)

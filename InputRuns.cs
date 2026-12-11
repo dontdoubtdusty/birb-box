@@ -10,6 +10,8 @@ using Raykit;
 //   BirbCube.exe --run replay [--in <file>]
 //       plays that recording back in the same throwaway world, frame for frame, and checks the world ends the same.
 //       REPLAY PASS means the game did exactly what it did for the player: the base for bug replays and chaos runs.
+//       A recording saved by chaos mode (ChaosRun.cs, Reports\chaos\found\) is played by ChaosRun.Replay instead.
+// Both run in a sandbox folder (Assets.UseSandbox), so nothing clicked can change the player's files.
 public static class InputRuns
 {
     // Lets the player play while every frame of input is kept, then saves the recording.
@@ -52,6 +54,11 @@ public static class InputRuns
             return;
         }
         InputRecording recording = InputRecording.Load(run.InputFile);
+        if (recording.Header.ContainsKey("chaos"))
+        {
+            ChaosRun.Replay(engine, run, recording);    // a chaos find: did its problem happen again?
+            return;
+        }
         report.Line("Recording", $"{Path.GetFileName(run.InputFile)}: {recording.Frames.Count} frames, {recording.Seconds:0.0} s, made with {recording.Header.GetValueOrDefault("version", "?")}");
         if (recording.Header.GetValueOrDefault("version") != GameEngine.Version) report.Line("Notes", "recorded with another version; a different ending may be a real change, not a bug");
         if (recording.Seed != run.Seed) report.Line("Notes", $"recorded with seed {recording.Seed}, replayed with seed {run.Seed}");
@@ -94,7 +101,7 @@ public static class InputRuns
 
     // How the world and the player's view stand: the smoke test's world lines plus what input changes directly.
     // Any difference here means the replay did not do what the player did.
-    private static List<string> EndState(GameEngine engine, double simSeconds)
+    internal static List<string> EndState(GameEngine engine, double simSeconds)
     {
         List<string> lines = SmokeTest.WorldLines(engine, simSeconds);
         lines.Add($"paused {engine.Paused}, speed {engine.SimSpeed:0.##}, box on {engine.Projector.IsOn}, showing {engine.Mode.Showing}, Designer open {engine.Designer.IsOpen}");

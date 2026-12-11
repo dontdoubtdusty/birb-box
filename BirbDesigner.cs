@@ -132,8 +132,7 @@ public class BirbDesigner
     {
         if (!IsOpen) return;
 
-        ImGui.SetNextWindowPos(new Vector2(12, 60), ImGuiCond.FirstUseEver);
-        ImGui.SetNextWindowSize(new Vector2(380, 680), ImGuiCond.FirstUseEver);
+        Raykit.TextSize.PlaceNextWindow("Birb Designer", new Vector2(12, 60), Raykit.TextSize.Px(new Vector2(380, 680)));    // grows with the text size
         bool stayOpen = true;
         ImGui.Begin("Birb Designer", ref stayOpen);
 

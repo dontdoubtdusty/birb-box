@@ -9,8 +9,11 @@ public class Program
     //                         a tool run (Raykit Harness, kit format in ../claude/kit/tools/README.md): a throwaway world
     //                         from the seed, never saved; writes a report ending in a verdict line, exit code 0 or 1.
     //                         Modes: smoke (SmokeTest.cs), shots [--scenes a,b] (CheckShots.cs, pictures into --out),
-    //                         wiki-shots (WikiShots.cs, pictures into --out),
-    //                         record [--seconds <n>] and replay [--in <file>] (InputRuns.cs)
+    //                         wiki-shots (WikiShots.cs, pictures into --out), bench [--scenes a,b] (BenchRun.cs, frame times),
+    //                         playtest [--minutes <n>] (PlaytestBot.cs, a bot plays; default 60 sim minutes),
+    //                         record [--seconds <n>] and replay [--in <file>] (InputRuns.cs),
+    //                         chaos [--minutes <n>] [--plant] (ChaosRun.cs, random input; finds go to Reports\chaos\found\),
+    //                         colors (ColorsRun.cs, text and background pairs for contrast-check.js; Contrast.bat)
     //   --wiki-shots <folder> the same as --run wiki-shots --out <folder> (tools/make-wiki-images.ps1 uses it)
     static void Main(string[] args)
     {
@@ -48,11 +51,22 @@ public class Program
             ["smoke"] = run => new GameEngine().RunTool(run, r => SmokeTest.Run(GameEngine.Instance, r)),
             ["wiki-shots"] = run => new GameEngine().RunTool(run, r => WikiShots.Run(GameEngine.Instance, r)),
             ["shots"] = run => new GameEngine().RunTool(run, r => CheckShots.Run(GameEngine.Instance, r)),
-            ["record"] = run => new GameEngine().RunTool(run, r => InputRuns.Record(GameEngine.Instance, r, seconds)),
-            ["replay"] = run => new GameEngine().RunTool(run, r => InputRuns.Replay(GameEngine.Instance, r)),
+            ["bench"] = run => new GameEngine().RunTool(run, r => BenchRun.Run(GameEngine.Instance, r)),
+            ["playtest"] = run => new GameEngine().RunTool(run, r => PlaytestBot.Run(GameEngine.Instance, r)),
+            ["record"] = run => Sandboxed(run).RunTool(run, r => InputRuns.Record(GameEngine.Instance, r, seconds)),
+            ["replay"] = run => Sandboxed(run).RunTool(run, r => InputRuns.Replay(GameEngine.Instance, r)),
+            ["chaos"] = run => Sandboxed(run).RunTool(run, r => ChaosRun.Run(GameEngine.Instance, r)),
+            ["colors"] = run => new GameEngine().RunTool(run, r => ColorsRun.Run(GameEngine.Instance, r)),
         };
         string version = GameEngine.Version.Replace("Birb Cube ", "");
         Harness.Run(args, "Birb Cube", version, modes);
+    }
+
+    // A game whose files all go to a throwaway folder beside the run's report (modes driven by input, which can click Save).
+    private static GameEngine Sandboxed(ToolRun run)
+    {
+        Assets.UseSandbox(Path.Combine(run.OutFolder, "sandbox"));
+        return new GameEngine();
     }
 
     // Writes the wiki page for the build. Problems (broken links, missing pictures, or the error that stopped it) go

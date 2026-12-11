@@ -2,7 +2,7 @@
 
 Goal: tools that run from a .bat and write a short report ending in a verdict line, so the owner reads one line and
 Claude reads a report only when something fails. Order set by the owner: the seven playtest tools first, then the four
-production tools. Each phase is its own change, with an exit test the owner checks before the next phase starts. The
+production tools. Changed 2026-12-11 (owner): after Phase 2, Phases 7 and 8 come together, then 3, then the rest by number. Changed again 2026-12-11 (owner): after 4, Phases 5, 6 and 12; 9, 10 and 11 wait, and Phase 12 leaves out the bug key and play log. Each phase is its own change, with an exit test the owner checks before the next phase starts. The
 owner commits between phases (Birb Cube, Raykit and the GitHub root are three separate repos).
 
 ## Rule: as much as possible goes in the root kit (owner, 2026-12-10)

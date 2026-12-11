@@ -2,9 +2,9 @@ using System.Numerics;
 using Raylib_cs;
 using Raykit;
 
-// What the picture runs share (wiki-shots in WikiShots.cs, shots in CheckShots.cs): the window size, stepping the
-// game with a set time step, the garden every scene starts from, and small set-up helpers. A run calls Begin, then
-// uses these with `using static ShotStage;` so its scenes read as plain steps.
+// What the picture and bench runs share (wiki-shots in WikiShots.cs, shots in CheckShots.cs, bench in BenchRun.cs):
+// the window size, stepping the game with a set time step, the garden every scene starts from, and small set-up
+// helpers. A picture run calls Begin (a bench calls Stage), then uses these with `using static ShotStage;` so its scenes read as plain steps.
 public static class ShotStage
 {
     internal const float Step = 1f / 30f;                   // sim seconds per update, the same every run
@@ -17,12 +17,18 @@ public static class ShotStage
     internal static Shots shots = null!;
     internal static Vector2 home;                           // the feeders' spot, where the birds gather
 
-    // Sizes the window and starts a shots run whose pictures are this game's own screenshots of the next frame.
-    internal static void Begin(GameEngine e, ToolRun run)
+    // Sizes the window, so every run draws the same number of pixels.
+    internal static void Stage(GameEngine e)
     {
         engine = e;
         Raylib.SetWindowSize(Width, Height);
         Frames(3);
+    }
+
+    // Sizes the window and starts a shots run whose pictures are this game's own screenshots of the next frame.
+    internal static void Begin(GameEngine e, ToolRun run)
+    {
+        Stage(e);
         shots = new Shots(run, (path, crop) =>
         {
             Frames(3);    // a few settling frames, then the next one saved

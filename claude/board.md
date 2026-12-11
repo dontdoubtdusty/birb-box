@@ -44,17 +44,17 @@
   - [ ] Auto-updates before the first GitHub release (decided 2026-11-29): Raykit.Updater (../raykit/src/Updater.cs; Dotburg's Updates.cs is the worked example), a release bat through ../claude/kit/release/make-release.ps1, the app's own update prompt. Save and settings move out of the install folder first (they sit next to the exe today).
 
 ## Up next
-- **Tools plan: playtest and production tools** `tools` [High, Tools]: Decided 2026-12-10. Phases 0a to 12 in `claude/tools-plan.md`. Done: 0a (5.49.0: Harness, smoke, GameRandom), 0b (5.50.0: Raykit Input, `--run record` / `--run replay`, replay matched a 40 s recording exactly), 1 (5.51.0: `--run shots`, `Check Shots.bat`, kit `shot-diff.js` and `before-after.ps1`). Next: Phase 2, bench. Shared pieces go in the root kit (`../claude/kit/tools/`, `../claude/tools/`) and Raykit; only game-specific parts here. Estimate 800k-1.3M tokens over several sessions.
+- **Tools plan: playtest and production tools** `tools` [High, Tools]: Decided 2026-12-10. Phases 0a to 12 in `claude/tools-plan.md`. Done: 0a (5.49.0: Harness, smoke, GameRandom), 0b (5.50.0: Raykit Input, `--run record` / `--run replay`, replay matched a 40 s recording exactly), 1 (5.51.0: `--run shots`, `Check Shots.bat`, kit `shot-diff.js` and `before-after.ps1`), 2 (5.52.0: `--run bench`, `Bench.bat`, Raykit `Bench`, kit `bench-compare.js`; two runs in a row agreed within 1%), 7 and 8 (kit `file-map.js`, run by `Build Birb Cube.bat`, and `wrap-up.js`), 3 (5.53.0: `--run playtest`, `PlaytestBot.cs`, `Playtest.bat`, Raykit `Bot`, kit `playtest-compare.js`; 60 sim minutes in 6 s, the same seed gave the same report twice), 4 (5.54.0: `--run chaos`, `ChaosRun.cs`, `GameRules.cs`, `Chaos.bat`, Raykit `Chaos`; input-driven runs sandboxed; a planted crash and the E5 creek arrival both found and reproduced). Order (owner, 2026-12-11): 2 bench, then 7 and 8 together, then 3, then the rest by number. Next: Phase 5, accessibility. Shared pieces go in the root kit (`../claude/kit/tools/`, `../claude/tools/`) and Raykit; only game-specific parts here. Estimate 800k-1.3M tokens over several sessions.
   - [ ] 0a formats, runner, report, GameRandom
   - [ ] 0b input wrapper
-  - [ ] 1 check-shots
-  - [ ] 2 bench
-  - [ ] 3 player bot
-  - [ ] 4 chaos mode
+  - [x] 1 check-shots (owner: Check Shots.bat gave SHOTS SAME, 2026-12-11)
+  - [x] 2 bench (owner: Bench.bat gave BENCH OK, 2026-12-11)
+  - [ ] 7 file map refresher (with 8)
+  - [ ] 8 wrap-up script (with 7)
+  - [x] 3 player bot (owner: Playtest.bat gave PLAYTEST OK, 2026-12-11)
+  - [ ] 4 chaos mode (built 5.54.0; check: `Chaos.bat plant` says CHAOS FAIL with a planted crash in Found, then `Chaos.bat replay` says REPRODUCED. Plain `Chaos.bat` may fail on the E5 creek arrival, card `stream`)
   - [ ] 5 accessibility toggles and contrast check
   - [ ] 6 AI-wording check
-  - [ ] 7 file map refresher
-  - [ ] 8 wrap-up script
   - [ ] 9 bug key and scenarios
   - [ ] 10 hot reload and presets
   - [ ] 11 play log

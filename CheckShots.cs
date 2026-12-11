@@ -81,6 +81,68 @@ public static class CheckShots
             Frames(60);
         });
 
+        // The colorblind aid (Esc > Accessibility) for each kind, and what each kind of eye sees without it.
+        shots.Scene("colorblind", () =>
+        {
+            ParkMouse();
+            foreach (ColorVision vision in new[] { ColorVision.Protanopia, ColorVision.Deuteranopia, ColorVision.Tritanopia })
+            {
+                ColorFilter.Vision = vision;
+                string kind = vision.ToString().ToLowerInvariant();
+                ColorFilter.Mode = ColorFilterMode.See;
+                shots.Picture($"see-{kind}");
+                ColorFilter.Mode = ColorFilterMode.Aid;
+                shots.Picture($"aid-{kind}");
+            }
+            ColorFilter.Vision = ColorVision.Normal;
+        });
+
+        // The largest text size: the room with every panel, a bird's card, the Tab tools panel and the Designer (ImGui),
+        // and the Esc menu's tallest pages, the
+        // Settings page also in the game's starting window size (1280 x 720), where it is tightest.
+        shots.Scene("text-size", () =>
+        {
+            TextSize.Set(TextSize.Steps[^1]);
+            try
+            {
+                ParkMouse();
+                shots.Picture("text-large-room");
+                Bird bird = NearestBird(home) ?? throw new InvalidOperationException("no bird about");
+                engine.SelectedBird = bird;
+                Frames(5);
+                shots.Picture("text-large-bird");
+                engine.SelectedBird = null;
+                engine.UI.ShowTools = true;    // the Tab tools panel (ImGui)
+                Frames(5);
+                shots.Picture("text-large-tools");
+                engine.UI.ShowTools = false;
+                engine.Designer.Open(engine);
+                Frames(60);
+                ParkMouse();
+                shots.Picture("text-large-designer");
+                engine.Designer.Close(engine);
+                Frames(60);
+                foreach (string page in new[] { "Main", "Settings", "Accessibility", "Controls" })
+                {
+                    engine.Menu.ShowPageForShot(engine, page);
+                    shots.Picture($"text-large-menu-{page.ToLowerInvariant()}");
+                }
+                Raylib.SetWindowSize(1280, 720);
+                Frames(3);
+                engine.Menu.ShowPageForShot(engine, "Settings");
+                shots.Picture("text-large-menu-settings-720");
+                engine.Menu.HideForShot(engine);
+            }
+            finally
+            {
+                engine.Menu.HideForShot(engine);
+                engine.SelectedBird = null;
+                engine.UI.ShowTools = false;
+                TextSize.Set(1f);
+                Stage(engine);    // back to the shooting window size
+            }
+        });
+
         shots.Finish();
     }
 

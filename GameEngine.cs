@@ -9,7 +9,7 @@ public class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.51.0 Alpha";
+    public const string Version = "Birb Cube 5.55.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -239,6 +239,7 @@ public class GameEngine
         Rocker.Unload();
         BirbBuilder.Unload();
         UiText.Unload();
+        ColorFilter.Unload();
         Radio.Unload();
         Tv.Unload();
         Sounds.Unload();
@@ -859,6 +860,8 @@ public class GameEngine
             Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Designer, TableSet, Projector, Hands, Rocker);
             drawPhases.Mark("renderer");
             if (!HideUi) DrawPanels(accent);
+            ColorFilter.Apply();    // the colorblind aid, over everything drawn (Esc > Accessibility)
+            drawPhases.Mark("colorblind aid");
             drawPhases.Finish();
 
             // Measured before EndDrawing, which waits for the screen to be ready.
@@ -874,10 +877,12 @@ public class GameEngine
     // The 2D layer over the room: side columns, HUD, map, bucket, store panels, ImGui windows and the Esc menu.
     private void DrawPanels(Color accent)
     {
-        Sides.Draw(this, accent);
-        Hud.Draw(this, accent);
-        Map.Draw(this, accent);
-        Bucket.Draw(accent);
+        UiSpace.Begin();    // the columns, HUD, map and bucket, grown with the player's text size (SidePanels.Layout)
+            Sides.Draw(this, accent);
+            Hud.Draw(this, accent);
+            Map.Draw(this, accent);
+            Bucket.Draw(accent);
+        UiSpace.End();
         Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
         Ledger.Draw(Store, Camera.HologramCamera, accent);    // and the ledger's to the book
         TableSet.DrawLabel(Camera.Camera, accent);

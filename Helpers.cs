@@ -141,7 +141,40 @@ public static class Assets
     // The project folder (the one holding BirdsApp.csproj), or null when there isn't one (a copy given to a friend).
     // The game runs either from bin\ inside the project or from the "Birb Cube" folder next to it, so every folder
     // above the game is checked, both itself and a BirdsApp folder inside it.
-    public static string? ProjectFolder { get; } = FindProjectFolder();
+    public static string? ProjectFolder => sandbox ?? found;
+    private static readonly string? found = FindProjectFolder();
+    private static string? sandbox;
+
+    // Tool runs driven by input (record, replay, chaos): everything the game reads from or writes beside the project
+    // (save, settings, Designer birbs, species and recipes, radio and TV lists, screenshots) goes to this throwaway
+    // folder instead, so a random click on Save or a settings change never touches the player's files. The folder is
+    // emptied, then given copies of the species, recipes and birbs (the world needs them) and the radio and TV lists
+    // (not the music). Call before the GameEngine is made.
+    public static void UseSandbox(string folder)
+    {
+        string from = found ?? AppContext.BaseDirectory;
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        foreach (string kind in new[] { "birbs", "species", "recipes" })
+        {
+            string source = found != null ? Path.Combine(found, "resources", kind) : PathTo(kind);
+            CopyFiles(source, Path.Combine(folder, "resources", kind), "*.json");
+        }
+        CopyFiles(Path.Combine(from, "Radio"), Path.Combine(folder, "Radio"), "*.json", "*.txt");
+        CopyFiles(Path.Combine(from, "TV"), Path.Combine(folder, "TV"), "*.txt");
+        Directory.CreateDirectory(folder);
+        sandbox = folder;
+    }
+
+    // Copies the top-level files matching the patterns (no subfolders).
+    private static void CopyFiles(string from, string to, params string[] patterns)
+    {
+        if (!Directory.Exists(from)) return;
+        Directory.CreateDirectory(to);
+        foreach (string pattern in patterns)
+        {
+            foreach (string file in Directory.GetFiles(from, pattern)) File.Copy(file, Path.Combine(to, Path.GetFileName(file)), true);
+        }
+    }
 
     private static string? FindProjectFolder()
     {

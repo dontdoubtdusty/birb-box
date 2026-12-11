@@ -24,6 +24,7 @@ public class SidePanels
     private const int ButtonRadius = 15;
     private const int ButtonSpacing = 40;
     private const int ButtonRowGap = 10;    // between the stats screen and the buttons under it
+    private const int RoomForCube = 500;    // the middle of the window kept clear for the cube when the panels grow (text size)
 
     // SLIDING AWAY (the Hologram View)
     private const float PeekBand = 28f;     // pixels from the screen's edge that bring a column back
@@ -50,7 +51,7 @@ public class SidePanels
         Layout();
         if (mouseBlockedByImGui || !Input.IsMouseButtonPressed(MouseButton.Left)) return;
 
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
         for (int i = 0; i < buttonCenters.Length; i++)
         {
             if (Vector2.Distance(mouse, buttonCenters[i]) > ButtonRadius) continue;
@@ -70,10 +71,10 @@ public class SidePanels
     // is at its edge of the screen or on it (or holding the button down on it, so a drag on the map isn't cut short).
     public void UpdateSlide(float dt, bool hideable)
     {
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
         bool held = Input.IsMouseButtonDown(MouseButton.Left);
         bool wantLeft = !hideable || mouse.X <= PeekBand || (leftShown > 0.5f && (held || Near(mouse, LeftColumn)));
-        bool wantRight = !hideable || mouse.X >= Raylib.GetScreenWidth() - PeekBand
+        bool wantRight = !hideable || mouse.X >= UiSpace.ScreenWidth - PeekBand
                          || (rightShown > 0.5f && (held || Near(mouse, RightColumn)));
         float step = dt / SlideTime;
         leftShown = Math.Clamp(leftShown + (wantLeft ? step : -step), 0f, 1f);
@@ -96,7 +97,7 @@ public class SidePanels
     // True when the mouse is over either column, so clicks and the wheel don't fall through to the hologram.
     public bool IsMouseOver()
     {
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
         return Raylib.CheckCollisionPointRec(mouse, LeftColumn) || Raylib.CheckCollisionPointRec(mouse, RightColumn);
     }
 
@@ -109,10 +110,12 @@ public class SidePanels
         return StatsBaseHeight + rows * FeatherRowHeight + 8 + (collectedSpecies > FeatherMaxShown ? FeatherOverflowHeight : 0);
     }
 
-    // Recalculated every frame so it follows window resizes.
+    // Recalculated every frame so it follows window resizes. Everything here is in UiSpace's panel pixels: the
+    // columns, bucket, HUD and map grow with the player's text size as far as the window has room.
     public void Layout()
     {
-        int width = Raylib.GetScreenWidth();
+        UiSpace.Scale = UiSpace.Fit(TextSize.Scale, (Margin + ColumnWidth) * 2 + RoomForCube, BucketPanel.PanelHeight + (Margin + RimPad) * 2);
+        float width = UiSpace.ScreenWidth;
         float leftX = Margin - SlideOffset(leftShown);
 
         // Left column: just the bucket
@@ -168,7 +171,7 @@ public class SidePanels
     // Round brass buttons. The active one is lit with the hologram color.
     private void DrawButtons(GameEngine engine, Color accent)
     {
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
 
         for (int i = 0; i < buttonCenters.Length; i++)
         {

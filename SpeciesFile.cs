@@ -82,7 +82,7 @@ public static class SpeciesFiles
     };
 
     // Next to the designs: the project's resources/species while developing, the game's own resources folder otherwise.
-    public static string Folder { get; } = Assets.ProjectFolder != null
+    public static string Folder => Assets.ProjectFolder != null
         ? Path.Combine(Assets.ProjectFolder, "resources", "species")
         : Assets.PathTo("species");
 

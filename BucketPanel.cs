@@ -62,7 +62,7 @@ public class BucketPanel
     {
         hoveredSeed = null;
         Layout();
-        Vector2 mouse = Input.GetMousePosition();
+        Vector2 mouse = UiSpace.Mouse;
         bool leftClick = Input.IsMouseButtonPressed(MouseButton.Left) && !mouseBlockedByImGui;
         bool rightClick = Input.IsMouseButtonPressed(MouseButton.Right) && !mouseBlockedByImGui;
 
@@ -88,7 +88,7 @@ public class BucketPanel
     }
 
     // Pours from the bag's supply, as much as the bag has and the bucket has room for.
-    private void PourFromBag(SeedType seed, float amount)
+    public void PourFromBag(SeedType seed, float amount)
     {
         if (BagSupply[seed] <= 0.01f)
         {
@@ -297,6 +297,7 @@ public class BucketPanel
                 Raylib.ClearBackground(Color.Blank);
                 RenderContents(new BucketShape(new Rectangle(0, 0, area.Width, area.Height)));
             Raylib.EndTextureMode();
+            UiSpace.Reapply();    // EndTextureMode dropped the panels' text-size scale
             contentsVersion = Bucket.Version;
         }
 
