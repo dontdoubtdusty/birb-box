@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -61,9 +62,9 @@ public class BucketPanel
     {
         hoveredSeed = null;
         Layout();
-        Vector2 mouse = Raylib.GetMousePosition();
-        bool leftClick = Raylib.IsMouseButtonPressed(MouseButton.Left) && !mouseBlockedByImGui;
-        bool rightClick = Raylib.IsMouseButtonPressed(MouseButton.Right) && !mouseBlockedByImGui;
+        Vector2 mouse = Input.GetMousePosition();
+        bool leftClick = Input.IsMouseButtonPressed(MouseButton.Left) && !mouseBlockedByImGui;
+        bool rightClick = Input.IsMouseButtonPressed(MouseButton.Right) && !mouseBlockedByImGui;
 
         if (!mouseBlockedByImGui)
         {
@@ -76,7 +77,7 @@ public class BucketPanel
         if (hoveredSeed != null)
         {
             SeedType seed = hoveredSeed.Value;
-            bool shift = Raylib.IsKeyDown(KeyboardKey.LeftShift) || Raylib.IsKeyDown(KeyboardKey.RightShift);
+            bool shift = Input.IsKeyDown(KeyboardKey.LeftShift) || Input.IsKeyDown(KeyboardKey.RightShift);
 
             if (leftClick) PourFromBag(seed, shift ? SeedBucket.Capacity : ScoopSize);
             if (rightClick) ReturnToBag(seed, ScoopSize);

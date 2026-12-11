@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -43,7 +44,7 @@ public class Ledger
 
     public bool IsMouseOver()
     {
-        return IsOpen && Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), rect);
+        return IsOpen && Raylib.CheckCollisionPointRec(Input.GetMousePosition(), rect);
     }
 
     // Every trade between neighbouring collected tiers, both ways, lowest tier first.
@@ -90,11 +91,11 @@ public class Ledger
         List<Offer> offers = Offers();
         if (IsMouseOver() && offers.Count > MaxRows)
         {
-            scroll = Math.Clamp(scroll - (int)Raylib.GetMouseWheelMove(), 0, offers.Count - MaxRows);
+            scroll = Math.Clamp(scroll - (int)Input.GetMouseWheelMove(), 0, offers.Count - MaxRows);
         }
-        if (!Raylib.IsMouseButtonPressed(MouseButton.Left)) return;
+        if (!Input.IsMouseButtonPressed(MouseButton.Left)) return;
 
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
         if (Raylib.CheckCollisionPointRec(mouse, closeRect))
         {
             Close();
@@ -167,7 +168,7 @@ public class Ledger
     // The trades on offer: a dot in the tier it gives, then "3 Common Feathers  >  1 Uncommon Feather", dimmed if you can't afford it.
     private void DrawList(List<Offer> offers, Color accent)
     {
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
         int shown = Math.Min(MaxRows, offers.Count);
         for (int row = 0; row < shown; row++)
         {

@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -83,7 +84,7 @@ public class Pouring
     public void Update(float dt, bool blocked, MousePicking mouse, SeedBucket bucket, FoodSpawner spawner, ViewWindow view)
     {
         Vector3? point = blocked ? null : mouse.FloorPoint();
-        bool down = Raylib.IsMouseButtonDown(MouseButton.Right) && point != null;
+        bool down = Input.IsMouseButtonDown(MouseButton.Right) && point != null;
 
         // Glide toward the mouse; shown only while pouring. Hovering hides it and keeps its spot right under the mouse,
         // so it appears there when the button goes down.

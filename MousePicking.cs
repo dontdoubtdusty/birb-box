@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -20,13 +21,13 @@ public class MousePicking
     // The ray from the camera through the mouse, among the things in the room (the radio, the pedestal).
     public Ray RayInRoom()
     {
-        return Raylib.GetScreenToWorldRay(Raylib.GetMousePosition(), camera.Camera);
+        return Raylib.GetScreenToWorldRay(Input.GetMousePosition(), camera.Camera);
     }
 
     // The same ray in the hologram's own space, where its floor is at height 0 (see HoloCamera.HoloLift).
     public Ray RayInHologram()
     {
-        return Raylib.GetScreenToWorldRay(Raylib.GetMousePosition(), camera.HologramCamera);
+        return Raylib.GetScreenToWorldRay(Input.GetMousePosition(), camera.HologramCamera);
     }
 
     // The ray in the hologram, turned back into box space,

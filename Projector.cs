@@ -66,7 +66,7 @@ public class Projector
         flickerTimer -= dt;
         if (flickerTimer <= 0f)
         {
-            flicker = Rng.Range(0.25f, 1f);
+            flicker = Rng.Loose.Range(0.25f, 1f);
             flickerTimer = FlickerStep;
         }
 

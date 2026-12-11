@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -83,27 +84,27 @@ public class Hud
         }
 
         // GetCharPressed hands back each typed character once. Only plain ASCII letters and symbols are kept.
-        int c = Raylib.GetCharPressed();
+        int c = Input.GetCharPressed();
         while (c > 0)
         {
             string longer = nameDraft + (char)c;
             if (c >= 32 && c <= 126 && UiText.Measure(longer, NameSize) <= NameMaxWidth) nameDraft = longer;
-            c = Raylib.GetCharPressed();
+            c = Input.GetCharPressed();
         }
 
-        bool backspace = Raylib.IsKeyPressed(KeyboardKey.Backspace) || Raylib.IsKeyPressedRepeat(KeyboardKey.Backspace);
+        bool backspace = Input.IsKeyPressed(KeyboardKey.Backspace) || Input.IsKeyPressedRepeat(KeyboardKey.Backspace);
         if (backspace && nameDraft.Length > 0) nameDraft = nameDraft[..^1];
 
-        bool enter = Raylib.IsKeyPressed(KeyboardKey.Enter) || Raylib.IsKeyPressed(KeyboardKey.KpEnter);
-        bool clickedAway = Raylib.IsMouseButtonPressed(MouseButton.Left)
-                           && !Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), nameRect);
+        bool enter = Input.IsKeyPressed(KeyboardKey.Enter) || Input.IsKeyPressed(KeyboardKey.KpEnter);
+        bool clickedAway = Input.IsMouseButtonPressed(MouseButton.Left)
+                           && !Raylib.CheckCollisionPointRec(Input.GetMousePosition(), nameRect);
 
         if (enter || clickedAway)
         {
             bird.Rename(nameDraft);
             IsEditingName = false;
         }
-        else if (Raylib.IsKeyPressed(KeyboardKey.Escape))
+        else if (Input.IsKeyPressed(KeyboardKey.Escape))
         {
             IsEditingName = false;
         }
@@ -130,7 +131,7 @@ public class Hud
             for (int i = 0; i < pipSpots.Length; i++) pipSpots[i] = AverageSpot(Traits.Scales[i]);
         }
 
-        float ease = MathF.Min(1f, Raylib.GetFrameTime() * PipSlide);
+        float ease = MathF.Min(1f, Input.GetFrameTime() * PipSlide);
         for (int i = 0; i < pipSpots.Length; i++)
         {
             pipSpots[i] += (SpotOf(bird, Traits.Scales[i]) - pipSpots[i]) * ease;
@@ -179,7 +180,7 @@ public class Hud
     public bool IsMouseOver(GameEngine engine)
     {
         Layout(engine);
-        return cardVisible && Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), cardRect);
+        return cardVisible && Raylib.CheckCollisionPointRec(Input.GetMousePosition(), cardRect);
     }
 
     // The stats rectangle comes from the side column, which lays itself out first each frame.
@@ -190,7 +191,7 @@ public class Hud
 
         feeder = engine.SelectedFeeder;
         cardVisible = engine.SelectedBird != null || feeder != null;
-        showAllTraits = Raylib.IsKeyDown(KeyboardKey.LeftAlt);
+        showAllTraits = Input.IsKeyDown(KeyboardKey.LeftAlt);
         Rectangle left = engine.Sides.LeftColumn;
         int height = feeder != null ? FeederCardHeight(feeder) : BirdCardHeight(engine.SelectedBird);
         cardRect = new Rectangle(left.X + left.Width + Margin, Margin, CardWidth, height);
@@ -214,9 +215,9 @@ public class Hud
         }
 
         Bird? bird = engine.SelectedBird;
-        if (bird == null || mouseBlockedByImGui || !Raylib.IsMouseButtonPressed(MouseButton.Left)) return;
+        if (bird == null || mouseBlockedByImGui || !Input.IsMouseButtonPressed(MouseButton.Left)) return;
 
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
         if (Raylib.CheckCollisionPointRec(mouse, followButton))
         {
             engine.FollowedBird = engine.FollowedBird == bird ? null : bird;
@@ -236,9 +237,9 @@ public class Hud
     // The feeder card's buttons share the bird card's spots: Move on the left, Center on the right.
     private void HandleFeederCardClicks(GameEngine engine, Feeder selected, bool mouseBlockedByImGui)
     {
-        if (mouseBlockedByImGui || !Raylib.IsMouseButtonPressed(MouseButton.Left)) return;
+        if (mouseBlockedByImGui || !Input.IsMouseButtonPressed(MouseButton.Left)) return;
 
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
         if (Raylib.CheckCollisionPointRec(mouse, followButton)) engine.MoveSelectedFeeder();
         else if (Raylib.CheckCollisionPointRec(mouse, centerButton)) engine.JumpToSpot(selected.Position);
     }
@@ -355,7 +356,7 @@ public class Hud
     // it rains, and a strip on the right where streaks fall (more of them, and faster, the harder it rains).
     private void DrawWeather(Weather weather, WorldClock clock, int x, int y, int width, Color accent)
     {
-        float time = (float)Raylib.GetTime();
+        float time = (float)Input.GetTime();
         float rain = weather.Rain;
         bool wet = rain > 0.05f;
 
@@ -497,7 +498,7 @@ public class Hud
         List<FeatherTier> collected = engine.Feathers.Collected();
         if (collected.Count == 0) return;
 
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
         FeatherTier? hovered = null;
         int shown = Math.Min(collected.Count, SidePanels.FeatherMaxShown);
         for (int i = 0; i < shown; i++)
@@ -542,7 +543,7 @@ public class Hud
         int x = (int)cardRect.X + Pad;
         int y = (int)cardRect.Y + Pad;
         int innerWidth = CardWidth - Pad * 2;
-        bool nameHovered = Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), nameRect);
+        bool nameHovered = Raylib.CheckCollisionPointRec(Input.GetMousePosition(), nameRect);
 
         UiText.Draw("SELECTED", x, y, HeaderSize, accent);
         string hint = IsEditingName ? "ENTER: SAVE   ESC: CANCEL" : nameHovered ? "CLICK TO RENAME" : "";
@@ -622,8 +623,8 @@ public class Hud
         int wordColumn = Traits.All.Max(trait => UiText.Measure(Traits.Get(trait).Name, SliderWordSize));
         float trackLeft = x + nameColumn + SliderGap + PipGlow / 2f;
         float trackRight = x + innerWidth - wordColumn - SliderGap - PipGlow / 2f;
-        Vector2 mouse = Raylib.GetMousePosition();
-        float time = (float)Raylib.GetTime();
+        Vector2 mouse = Input.GetMousePosition();
+        float time = (float)Input.GetTime();
         (TraitScale Scale, Trait? Trait)? hovered = null;
 
         if (shown.Count == 0) UiText.Draw("Nothing stands out", x, y + 3, SliderWordSize, Raylib.Fade(Palette.DimText, 0.7f));
@@ -760,7 +761,7 @@ public class Hud
         Raylib.DrawRectangleLinesEx(nameRect, 1f, accent);
         UiText.Draw(nameDraft, x, y, NameSize, nameColor);
 
-        bool cursorOn = (int)(Raylib.GetTime() * 2.0) % 2 == 0;
+        bool cursorOn = (int)(Input.GetTime() * 2.0) % 2 == 0;
         if (cursorOn)
         {
             int cursorX = x + UiText.Measure(nameDraft, NameSize) + 2;

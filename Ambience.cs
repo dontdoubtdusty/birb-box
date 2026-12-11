@@ -126,7 +126,7 @@ public static class Ambience
         shotWait -= dt;
         if (shotWait <= 0f)
         {
-            shotWait = Rng.Range(GapMin, GapMax);
+            shotWait = Rng.Loose.Range(GapMin, GapMax);
             PlayShot();
         }
     }
@@ -147,8 +147,8 @@ public static class Ambience
         playing = true;
         Raylib.SetMusicVolume(bed, 0f);
         Raylib.PlayMusicStream(bed);
-        Raylib.SeekMusicStream(bed, Rng.Range(0f, Raylib.GetMusicTimeLength(bed)));
-        shotWait = Rng.Range(FirstGapMin, GapMax);
+        Raylib.SeekMusicStream(bed, Rng.Loose.Range(0f, Raylib.GetMusicTimeLength(bed)));
+        shotWait = Rng.Loose.Range(FirstGapMin, GapMax);
     }
 
     // Stops the bed once it has faded out.
@@ -163,15 +163,15 @@ public static class Ambience
     {
         if (shots.Length == 0 || level < 0.05f) return;
 
-        int pick = Rng.Next(shots.Length);
+        int pick = Rng.Loose.Next(shots.Length);
         if (shots.Length > 1 && pick == lastShot) pick = (pick + 1) % shots.Length;
         lastShot = pick;
 
         Sound shot = shots[pick];
-        Raylib.SetSoundPitch(shot, 1f + Rng.Range(-PitchSpread, PitchSpread));
-        Raylib.SetSoundVolume(shot, ShotVolume * shotGain[pick] * level * Rng.Range(ShotVolumeMin, 1f));
+        Raylib.SetSoundPitch(shot, 1f + Rng.Loose.Range(-PitchSpread, PitchSpread));
+        Raylib.SetSoundVolume(shot, ShotVolume * shotGain[pick] * level * Rng.Loose.Range(ShotVolumeMin, 1f));
         lastShotAge = 0f;
-        Raylib.SetSoundPan(shot, 0.5f + Rng.Range(-PanSpread, PanSpread));
+        Raylib.SetSoundPan(shot, 0.5f + Rng.Loose.Range(-PanSpread, PanSpread));
         Raylib.PlaySound(shot);
     }
 }

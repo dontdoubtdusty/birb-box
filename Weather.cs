@@ -105,7 +105,7 @@ public class Weather
     public float FairCover { get; private set; }        // this dry spell's cloudiness when fair (0 clear to FairCoverMax)
     public float Cover { get; private set; }            // how much of the sky the drifting clouds cover right now (0 to 1)
     public Vector2 CloudDrift { get; private set; }     // how far the clouds have drifted (world units; not saved)
-    private float windAngle = Rng.Range(0f, MathF.Tau); // which way the wind blows (not saved)
+    private float windAngle;                            // which way the wind blows (not saved; rolled in Reset)
 
     // Which way the wind blows, as a unit direction in world X and Z (the rain slants this way).
     public Vector2 Wind => new Vector2(MathF.Cos(windAngle), MathF.Sin(windAngle));
@@ -146,6 +146,8 @@ public class Weather
         RainAway = 0f;
         Rainbow = 0f;
         Puddles.Clear();
+        windAngle = Rng.Range(0f, MathF.Tau);    // here, not when the weather is made, so the world's seed decides it
+        CloudDrift = Vector2.Zero;
     }
 
     // ---------------- TIME PASSING ----------------

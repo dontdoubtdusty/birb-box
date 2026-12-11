@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Raykit;
 
 // The things sitting on the dining table around the Birb Cube and the Gilded Granary.
 // They're there to show how big the toys are, so they're kept to real sizes (1 unit is about 7.5 cm).
@@ -49,7 +50,7 @@ public class TableProps
     public void Draw(Backdrop backdrop)
     {
         UnitShapes shapes = backdrop.Shapes;
-        float time = (float)Raylib.GetTime();
+        float time = (float)Input.GetTime();
 
         backdrop.SetMaterial(RoomMaterial.Glaze);
             DrawMug(shapes);

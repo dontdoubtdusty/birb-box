@@ -1,14 +1,14 @@
-<title>Mechanic Intersectionality Tool</title>
+<title>Design page</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="mechanics-kit" content="1.0.0">
+<meta name="mechanics-kit" content="1.4.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 
-<!-- MECHANICS DATA START: everything between the START and END lines belongs to the project. The rest of the file is the shared kit page (claude/kit/mechanics in the GitHub root); replace it to upgrade, keep this block. -->
+<!-- MECHANICS DATA START: everything between the START and END lines belongs to the project (the mechanics and areas data, and the design answers). The rest of the file is the shared kit page (claude/kit/mechanics in the GitHub root); replace it to upgrade, keep this block. -->
 <script type="application/json" id="mechanics-data">
 {
   "project": "Birb Cube",
-  "eyebrow": "Birb Cube design tool",
+  "eyebrow": "Birb Cube design page",
   "accent": { "light": "#1f8f86", "dark": "#5fe0d2" },
   "about": "Mechanic Intersectionality Tool data. Hand-kept: add a mechanic, link or idea here, then reopen the local page (claude/mechanics-page.html; not published). A link means the player can SEE mechanic 'from' change mechanic 'to' (code links with no visible effect do not count). Direct effects only: pouring feeds birds through ground seed, so pour->seed and seed->needs are links; pour->needs counts only what the pour itself does (since 5.43, birds noticing your seed land), not the feeding. Levels: 1 flavor (a cosmetic touch), 2 nudge (changes odds or choices), 3 drives (B depends on A). Ideas are proposed links, not built. Checked against the code Nov 11 (5.43); pour links updated Nov 25 (5.47.0). Keep current: when a version adds or removes a visible link, edit this file and republish the page (rule in session-log.md).",
   "updated": "2026-11-25",
@@ -206,8 +206,29 @@
   "onPurpose": [
     { "id": "tv", "why": "The TV is the last extra (vision, Core pass FOCUS). It stays apart from the garden on purpose." },
     { "id": "radio", "why": "Only the planned DJ party and radio dance should tie it in; nothing else needs to." }
+  ],
+  "areasUpdated": "2026-11-29",
+  "areasNote": "Weakest that matter now: the core loop (finish Core pass step 1 and judge it in play), with game feel right behind it, which needs `--check-shots` first.",
+  "areas": [
+    { "area": "core-loop", "status": "rough", "source": "docs", "focus": true, "notes": "The Core pass (Nov 11) exists because a session felt flat. Step 1 (feeding comes alive) is under way: bucket, learned spots and good pours in 5.47.0. Steps 2 to 6 are not built." },
+    { "area": "game-feel", "status": "rough", "source": "docs", "focus": true, "notes": "Hands, the chunky rocker, the dive into the Hologram View, birds that blink and preen. The 5.45 feel pass is picked; `--check-shots` (needed to judge it) is not built yet." },
+    { "area": "agency", "status": "rough", "source": "docs", "notes": "Pouring, feeders, the store and the Designer. Shaping the garden (nest boxes, perches, plants) and gifts are planned in the Core pass." },
+    { "area": "progression", "status": "rough", "source": "docs", "notes": "Regulars who return, feathers, Designer species. Bird lives (week-long lives, pairs, nests, chicks, the chronicle) are steps 2 to 6." },
+    { "area": "balance", "status": "deliberately minimal", "source": "docs", "notes": "Cozy rule: nothing punishes, nothing dies of neglect. The feeding numbers (`code-rules.md`) and store prices are first guesses, tuned by play." },
+    { "area": "rewards", "status": "rough", "source": "docs", "notes": "Feathers per tier buy seeds and feeders. Store pricing by tier is not settled (Species section), and garden pieces and gifts are not built." },
+    { "area": "world", "status": "good", "source": "docs", "notes": "The hearthsickness company, the medieval-future flavor, the readability rule. The company's name and species heraldry are undecided." },
+    { "area": "levels", "status": "good", "source": "docs", "notes": "Uneven ground, the pool, the creek, rocks, sprouts, puddles. Trees, reeds, lily pads, stepping stones and critters are planned." },
+    { "area": "story", "status": "rough", "source": "docs", "notes": "The Storyteller, events cast real birds, each bird keeps a record. Squabble, Lost fledgling, Gilded Hour and the chronicle journal are planned." },
+    { "area": "art", "status": "good", "source": "docs", "notes": "A subtle hologram, walnut and brass, one material model for the room, faceted Blender birbs. Low-poly hands are planned." },
+    { "area": "sound", "status": "rough", "source": "docs", "notes": "Bird calls, creek, rain, thunder, rocker clacks and the radio. Storyteller events have no sounds yet." },
+    { "area": "ux", "status": "rough", "source": "docs", "notes": "Many panels are ImGui stand-ins; the HUD clock waits for the day dial. The order of replacing them with in-world controls is an open decision." },
+    { "area": "tech", "status": "rough", "source": "docs", "notes": "Hologram quality settings, saves and settings kept apart, the wiki. `--check-shots`, sample saves with `--load-check`, and the first release with auto-updates are still to come." },
+    { "area": "identity", "status": "good", "source": "docs", "notes": "A holographic bird terrarium on a spaceship table, sold by a company curing homesickness with a half-remembered Middle Ages." }
   ]
 }
+</script>
+<script type="application/json" id="design-answers">
+{}
 </script>
 <!-- MECHANICS DATA END -->
 
@@ -244,56 +265,56 @@
   --l1: color-mix(in srgb, var(--holo) 28%, var(--panel)); --l2: color-mix(in srgb, var(--holo) 58%, var(--panel));
   color-scheme: dark;
 }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
 .wrap { max-width: 1320px; margin: 0 auto; padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
-h1 { font-size: 28px; font-weight: 700; }
-h2 { font-size: 17px; font-weight: 600; }
-h3 { font-size: 15px; font-weight: 600; }
-.eyebrow { font-family: var(--font-display); font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--brass); }
+h1 { font-size: 32px; font-weight: 700; }
+h2 { font-size: 20px; font-weight: 600; }
+h3 { font-size: 17px; font-weight: 600; }
+.eyebrow { font-family: var(--font-display); font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--brass); }
 .sub { color: var(--muted); max-width: 70ch; margin: 6px 0 0; }
 header { display: grid; gap: 4px; }
 .stats { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 10px; font-variant-numeric: tabular-nums; }
 .stats div { display: grid; }
-.stats b { font-family: var(--font-display); font-size: 20px; font-weight: 600; }
-.stats span { font-size: 12px; color: var(--muted); }
+.stats b { font-family: var(--font-display); font-size: 22px; font-weight: 600; }
+.stats span { font-size: 13.5px; color: var(--muted); }
 .controls { display: grid; gap: 10px; }
 .crow { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
 .crow label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
-.clabel { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.clabel { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .gchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.gchip { font: inherit; font-size: 12.5px; padding: 3px 10px 3px 8px; border-radius: 99px; border: 1px solid var(--holo); background: color-mix(in srgb, var(--holo) 14%, transparent); color: var(--ink); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.gchip { font: inherit; font-size: 14px; padding: 3px 10px 3px 8px; border-radius: 99px; border: 1px solid var(--holo); background: color-mix(in srgb, var(--holo) 14%, transparent); color: var(--ink); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .gchip svg { width: 12px; height: 12px; }
 .gchip[aria-pressed="false"] { border-color: var(--line); background: none; color: var(--muted); text-decoration: line-through; }
 .gchip[aria-pressed="false"] svg { visibility: hidden; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 12px; align-items: center; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 14px; align-items: center; }
 .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; border: 1px solid var(--line); }
 .main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
 @media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
 .col { display: grid; gap: 20px; min-width: 0; }
-section.box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
-.hint { color: var(--muted); font-size: 12.5px; margin: 0; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.hint { color: var(--muted); font-size: 14.5px; margin: 0; }
 
 /* ranked list */
 .rank { display: grid; gap: 2px; }
-.rrow { display: grid; grid-template-columns: 26px minmax(110px, 190px) minmax(0, 1fr) minmax(0, 1fr) 62px; gap: 10px; align-items: center; padding: 5px 6px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; background: none; color: inherit; font: inherit; text-align: left; width: 100%; }
+.rrow { display: grid; grid-template-columns: 26px minmax(110px, 190px) minmax(0, 1fr) minmax(0, 1fr) 80px; gap: 10px; align-items: center; padding: 5px 6px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; background: none; color: inherit; font: inherit; text-align: left; width: 100%; }
 .rrow:hover { background: color-mix(in srgb, var(--holo) 8%, transparent); }
 .rrow.sel { border-color: var(--holo); background: color-mix(in srgb, var(--holo) 12%, transparent); }
-.rrow.head { cursor: default; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.rrow.head { cursor: default; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .rrow.head:hover { background: none; }
 .rrow.dim { opacity: 0.45; }
-.num { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; text-align: right; }
+.num { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13.5px; text-align: right; }
 .nm { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar { position: relative; height: 10px; background: color-mix(in srgb, var(--line) 60%, transparent); border-radius: 5px; overflow: hidden; }
 .bar i { position: absolute; inset: 0 auto 0 0; background: var(--holo); border-radius: 5px; }
 .bar i.plus { background: var(--idea); opacity: 0.75; }
-.pct { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+.pct { font-variant-numeric: tabular-nums; font-size: 13.5px; color: var(--muted); }
 .barcell { display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 6px; align-items: center; }
 @media (max-width: 560px) { .rrow { grid-template-columns: 22px minmax(0, 1fr) 70px 70px; } .rrow .tc { display: none; } }
 
 /* matrix */
 .mscroll { overflow-x: auto; }
-table.mx { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+table.mx { border-collapse: separate; border-spacing: 2px; font-size: 13.5px; }
 table.mx th { font-weight: 500; color: var(--muted); }
 table.mx thead th { vertical-align: bottom; height: 150px; padding: 0; }
 table.mx thead th div { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; padding: 4px 0; margin: 0 auto; }
@@ -316,29 +337,140 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
 .readout { display: grid; gap: 12px; }
 .readout p { margin: 0; }
 .lk { display: grid; gap: 2px; padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, var(--line) 30%, transparent); }
-.lk .t { font-weight: 600; font-size: 13px; }
-.lk .w { color: var(--muted); font-size: 12.5px; }
+.lk .t { font-weight: 600; font-size: 15px; }
+.lk .w { color: var(--muted); font-size: 14.5px; }
 .lk.idea { background: color-mix(in srgb, var(--idea) 12%, transparent); }
-.chip { display: inline-block; font-size: 11px; font-family: var(--font-display); letter-spacing: 0.04em; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.chip { display: inline-block; font-size: 12.5px; font-family: var(--font-display); letter-spacing: 0.04em; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .chip.lv1 { border-color: var(--l2); } .chip.lv2 { border-color: var(--l2); color: var(--ink); } .chip.lv3 { background: var(--l3); border-color: var(--l3); color: var(--panel); }
 .chip.fit { border-color: var(--idea); color: var(--idea); }
-.note { border-left: 3px solid var(--brass); padding: 4px 10px; color: var(--muted); font-size: 12.5px; }
+.note { border-left: 3px solid var(--brass); padding: 4px 10px; color: var(--muted); font-size: 14.5px; }
 .list { display: grid; gap: 6px; }
 .empty { color: var(--muted); font-style: italic; }
 .ideas { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .ideas .lk { align-content: start; }
 .err { color: var(--err); }
 .linkbtn { background: none; border: none; padding: 0; color: var(--holo); font: inherit; cursor: pointer; text-decoration: underline; }
-@media (prefers-reduced-motion: no-preference) { .rrow, td.c, .gchip { transition: background-color 0.12s, opacity 0.12s; } }
+@media (prefers-reduced-motion: no-preference) { .rrow, td.c, .gchip, .tab { transition: background-color 0.12s, opacity 0.12s; } }
+
+/* tabs */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-top: 10px; }
+.tab { font: inherit; font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: 0.02em; padding: 9px 20px 10px; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0; background: none; color: var(--muted); cursor: pointer; margin-bottom: -1px; display: inline-flex; gap: 8px; align-items: center; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); background: var(--panel); border-color: var(--line); border-bottom: 1px solid var(--panel); }
+.tab .pct { font-family: var(--font-body); font-weight: 500; }
+.panel { display: grid; gap: 20px; }
+.panel[hidden] { display: none; }
+.intro { display: grid; gap: 4px; }
+
+/* areas: status colours run weakest (alarm) to strongest (accent) */
+.arow { grid-template-columns: 26px minmax(120px, 220px) 92px minmax(0, 1fr); }
+@media (max-width: 560px) { .arow { grid-template-columns: 22px minmax(0, 1fr) 70px; } .arow .tc { display: none; } }
+.meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.meter i { height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--line) 60%, transparent); }
+.meter.s1 i:nth-child(-n+1) { background: var(--idea); }
+.meter.s2 i:nth-child(-n+2) { background: var(--l2); }
+.meter.s3 i { background: var(--l3); }
+.meter.s0 { outline: 1px dashed var(--err); outline-offset: 2px; border-radius: 3px; }
+.meter.apart i { background: repeating-linear-gradient(45deg, var(--line) 0 2px, transparent 2px 5px); }
+.achips { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; min-width: 0; }
+.achips .meter { width: 92px; margin-right: 4px; }
+.chip.st0 { border-color: var(--err); color: var(--err); }
+.chip.st1 { border-color: var(--idea); color: var(--idea); }
+.chip.st2 { border-color: var(--l2); color: var(--ink); }
+.chip.st3 { background: var(--l3); border-color: var(--l3); color: var(--panel); }
+.chip.focus { border-color: var(--brass); color: var(--brass); }
+.chip.docs { border-style: dashed; }
+.stats .tally { display: flex; height: 12px; max-width: 640px; border-radius: 6px; overflow: hidden; gap: 2px; }
+.tally i { display: block; min-width: 4px; }
+.kv { display: grid; gap: 2px; }
+.kv .k { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+/* design tab: the game kit's skeleton with this game's answers. Rounds keep fixed hues so they read the same in every game. */
+:root { --r1: #c9492f; --r2: #2f5fc4; --r3: #a8740a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --r1: #f0826b; --r2: #85a6f2; --r3: #e5b54a; } }
+:root[data-theme="dark"] { --r1: #f0826b; --r2: #85a6f2; --r3: #e5b54a; }
+.saver { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 14.5px; color: var(--muted); }
+.saver .chip.on { border-color: var(--holo); color: var(--ink); }
+.rounds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 1150px) { .rounds { grid-template-columns: minmax(0, 1fr); } }
+.round { display: grid; gap: 10px; }
+.round > header { border-top: 4px solid var(--rc); padding-top: 8px; gap: 0; }
+.round > header h2 { color: var(--rc); }
+.round > header p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.qc { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--rc); border-radius: 8px; padding: 12px 14px; display: grid; gap: 8px; }
+.qc h3 { font-family: var(--font-body); font-size: 17px; line-height: 1.4; }
+.qc .qid { font-family: var(--font-display); color: var(--rc); margin-right: 6px; }
+.gives { justify-self: start; font-size: 12.5px; font-weight: 600; color: var(--panel); background: var(--rc); border-radius: 4px; padding: 1px 8px; }
+.ans { background: color-mix(in srgb, var(--rc) 8%, var(--panel)); border-radius: 6px; padding: 8px 10px; display: grid; gap: 6px; }
+.ans .txt { white-space: pre-wrap; margin: 0; }
+.ans .txt.none { color: var(--muted); font-style: italic; }
+.ans .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13.5px; color: var(--muted); }
+.chip.new { border-color: var(--r1); color: var(--r1); font-weight: 600; }
+.pen { margin-left: auto; width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; }
+.pen:hover { color: var(--ink); border-color: var(--holo); }
+.pen svg { width: 15px; height: 15px; }
+.ans textarea { font: inherit; font-size: 16px; width: 100%; min-height: 110px; resize: vertical; padding: 8px; border-radius: 6px; border: 1px solid var(--holo); background: var(--panel); color: var(--ink); }
+.btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn { font: inherit; font-weight: 600; padding: 6px 14px; min-height: 36px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+.btn.go { background: var(--holo); border-color: var(--holo); color: var(--panel); }
+.fu { margin: 0; padding-left: 20px; color: var(--muted); font-size: 15px; display: grid; gap: 4px; }
+.old { font-size: 15px; color: var(--muted); margin: 0; }
+.old b { color: var(--ink); font-weight: 600; }
+.src { justify-self: start; font-size: 12.5px; color: var(--muted); background: color-mix(in srgb, var(--muted) 12%, transparent); border-radius: 4px; padding: 1px 7px; }
+.after { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1150px) { .after { grid-template-columns: minmax(0, 1fr); } }
+.after .qc { --rc: var(--brass); }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.checks ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.flags { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin: 0; padding: 0; list-style: none; }
+@media (max-width: 700px) { .flags { grid-template-columns: minmax(0, 1fr); } }
+.flags li { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 7px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.flags b { font-family: var(--font-display); color: var(--r1); width: 3.2em; flex: none; }
+.flags span:first-of-type { flex: 1 1 14em; }
+.dsec { display: grid; gap: 12px; }
+.dsec h2 { font-size: 24px; }
+.dsec[hidden], .dsec > [hidden] { display: none; }
+.wrap { grid-template-columns: minmax(0, 1fr); }
+.panel, .dsec, .round, .qc, .after > *, .checks > * { min-width: 0; }
+.qc, .checks .box { align-content: start; }
+.qc > .src, .qc > .gives { align-self: start; }
+
+/* collapsible sections: a click on the heading opens or closes it; open or closed is remembered per project */
+.fold > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 4px 0; border-radius: 6px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: ""; flex: none; width: 9px; height: 9px; margin: 0 4px 0 2px; border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted); transform: rotate(-45deg); }
+.fold[open] > summary::before { transform: rotate(45deg); margin-top: -4px; }
+.fold > summary:hover::before { border-color: var(--ink); }
+.fold > summary:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.fold > summary .hint { flex: 1 1 18em; }
+.fold > summary[hidden] { display: none; }
+.fold[open] > summary { margin-bottom: 12px; }
+.box.fold[open] > summary { margin-bottom: 0; }
+.dsec > .fold { border-top: 1px solid var(--line); padding-top: 12px; }
+.dsec > .fold:has(> summary[hidden]) { border-top: none; padding-top: 0; }
+.dsec { gap: 20px; }
+.more > summary { cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 500; justify-self: start; }
+.more > summary:hover { color: var(--ink); }
+.more[open] > summary { margin-bottom: 8px; }
+.more > div { display: grid; gap: 8px; }
+@media (prefers-reduced-motion: no-preference) { .fold > summary::before { transition: transform 0.15s; } }
 </style>
 
 <div class="wrap">
   <header>
-    <div class="eyebrow" id="eyebrow">Design tool</div>
-    <h1>Mechanic Intersectionality Tool</h1>
+    <div class="eyebrow" id="eyebrow">Design page</div>
+    <h1 id="pageTitle">Design page</h1>
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" type="button" role="tab" id="tab-design" aria-controls="panel-design" data-tab="design"><span id="designTabName">Design</span> <span class="pct" id="areasCount" title="Areas at good, done or minimal on purpose"></span></button>
+      <button class="tab" type="button" role="tab" id="tab-mechanics" aria-controls="panel-mechanics" data-tab="mechanics">Mechanics</button>
+    </div>
+  </header>
+
+  <div class="panel" id="panel-mechanics" role="tabpanel" aria-labelledby="tab-mechanics">
+  <div class="intro">
     <p class="sub">How strongly each mechanic visibly changes the others. A link counts only when the player can see A change B; code links with no visible effect don't. Percent is the average strength across every other mechanic, so 100% would mean it drives everything.</p>
     <div class="stats" id="stats"></div>
-  </header>
+  </div>
 
   <div class="controls">
     <div class="crow">
@@ -353,41 +485,88 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
 
   <div class="main">
     <div class="col">
-      <section class="box">
-        <div>
-          <h2>Most isolated first</h2>
-          <p class="hint">Out: how much it changes others. In: how much others change it. Pick a row to see its links and ideas.</p>
-        </div>
+      <details class="box fold" data-fold="rank" open>
+        <summary><h2>Most isolated first</h2></summary>
+        <p class="hint">Out: how much it changes others. In: how much others change it. Pick a row to see its links and ideas.</p>
         <div class="rank" id="rank"></div>
-      </section>
+      </details>
 
-      <section class="box">
-        <div>
-          <h2>Matrix</h2>
-          <p class="hint">Row changes column. Pick a cell for the reason.</p>
-        </div>
+      <details class="box fold" data-fold="matrix" open>
+        <summary><h2>Matrix</h2></summary>
+        <p class="hint">Row changes column. Pick a cell for the reason.</p>
         <div class="mscroll"><table class="mx" id="mx"></table></div>
-      </section>
+      </details>
 
-      <section class="box">
-        <div>
-          <h2 id="ideasTitle">Ideas</h2>
-          <p class="hint" id="ideasHint">Proposed links, not built. Each names the step it fits.</p>
-        </div>
+      <details class="box fold" data-fold="ideas" open>
+        <summary><h2 id="ideasTitle">Ideas</h2></summary>
+        <p class="hint" id="ideasHint">Proposed links, not built. Each names the step it fits.</p>
         <div class="ideas" id="ideas"></div>
-      </section>
+      </details>
     </div>
 
     <aside>
       <section class="box readout" id="readout"></section>
     </aside>
   </div>
+  </div>
+
+  <div class="panel" id="panel-design" role="tabpanel" aria-labelledby="tab-design" hidden>
+    <div class="dsec" id="designTop">
+      <div class="intro">
+        <p class="sub">The game kit's design skeleton with this game's answers. Claude asks the questions in three rounds and writes the answers here; you can change any answer with its pencil. A change you make is flagged until Claude has read it, so the page always shows what both of us work from.</p>
+        <div class="saver" id="saver"></div>
+      </div>
+      <details class="fold" data-fold="interview" open>
+        <summary><h2>The interview</h2><span class="hint">Nine questions in three rounds. Each card's follow-ups and sources open under it.</span></summary>
+        <div class="rounds" id="rounds"></div>
+      </details>
+      <details class="fold" data-fold="after" open>
+        <summary><h2>After the interview</h2><span class="hint">What you make yourself, the order of priorities, and what every system must support.</span></summary>
+        <div class="after" id="after"></div>
+      </details>
+    </div>
+
+    <div class="dsec" id="designChecks">
+      <details class="fold" data-fold="checks">
+        <summary><h2>Checks along the way</h2><span class="hint">The risky-part prototype, every phase, and stop-and-play points.</span></summary>
+        <div class="checks" id="checks"></div>
+      </details>
+      <details class="fold" data-fold="flags">
+        <summary><h2>Red flags</h2><span class="hint">Claude names one as soon as it sees it, and goes through the whole list at every stop-and-play point.</span></summary>
+        <section class="box"><ul class="flags" id="flags"></ul></section>
+      </details>
+    </div>
+
+    <div class="dsec" id="areas">
+    <details class="fold" data-fold="areas" id="areasFold" open>
+    <summary id="areasSum"><h2 id="areasHead">The 14 areas</h2><span class="hint">Mechanics are not the game: how far each of the other parts has come.</span></summary>
+    <div class="intro">
+      <p class="sub" id="areaIntro">Working mechanics are a small part of a finished game. Each area below is judged on its own: not started, rough, good or done, or kept minimal on purpose. A status from docs is Claude's reading of the docs and code; only the owner's play makes it certain.</p>
+      <div class="stats" id="areaStats"></div>
+    </div>
+    <div class="main">
+      <div class="col">
+        <section class="box">
+          <div>
+            <h2>Focus first, then weakest</h2>
+            <p class="hint">Areas marked focus matter for the next exit test. Areas kept minimal on purpose or frozen sit at the bottom, dimmed. Pick a row for its notes.</p>
+          </div>
+          <div class="rank" id="areaRank"></div>
+        </section>
+      </div>
+      <aside>
+        <section class="box readout" id="areaReadout"></section>
+      </aside>
+    </div>
+    </details>
+    </div>
+  </div>
 </div>
 
 <script>
 // Reads the data block at the top of this file, scores every mechanic and draws the ranked list, matrix, readout and ideas.
 (function () {
-  const state = { data: null, sel: null, cell: null, offGroups: new Set(), withIdeas: false, key: "mit" };
+  const state = { data: null, sel: null, cell: null, area: null, offGroups: new Set(), withIdeas: false, key: "mit" };
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const CHECK = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -410,8 +589,9 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
   // Applies the project's name and accent color from the data.
   function brand(d) {
     const name = d.project || "Project";
-    $("eyebrow").textContent = d.eyebrow || name + " design tool";
-    document.title = name + " mechanics";
+    $("eyebrow").textContent = d.eyebrow || name + " design page";
+    $("pageTitle").textContent = name;
+    document.title = name + " design page";
     const a = d.accent;
     const light = typeof a === "string" ? a : a && a.light, dark = typeof a === "string" ? a : a && (a.dark || a.light);
     if (light) document.documentElement.style.setProperty("--accent-light", light);
@@ -457,7 +637,7 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
     const mean = sc.length ? Math.round(sc.reduce((a, s) => a + (state.withIdeas ? s.totalI : s.total), 0) / sc.length) : 0;
     $("stats").innerHTML = [
       [ms.length, "mechanics"], [links + " of " + pairs, "pairs linked"], [mean + "%", "average connection"],
-      [lonely, "nearly isolated (under 8%)"], [ideas, "ideas proposed"], ["v" + esc(state.data.version), "checked " + esc(state.data.updated)]
+      [lonely, "nearly isolated (under 8%)"], [ideas, "ideas proposed"], [(/^d/.test(state.data.version) ? "v" : "") + esc(state.data.version), "checked " + esc(state.data.updated)]
     ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
   }
 
@@ -577,11 +757,267 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
     render();
   }
 
+  // ---- Areas tab: the game kit's section 6 areas (or the app kit's, with "areaSet": "app"), one status each. ----
+
+  // The fourteen game areas and their questions, in the game kit's order (claude/kit/game/README.md, section 6).
+  const GAME_AREAS = [
+    ["core-loop", "Core loop", "What does the player repeat every half minute, and what pulls them into the next round?"],
+    ["game-feel", "Game feel", "Does every action answer at once with sound, motion and impact?"],
+    ["agency", "Player agency", "Do the player's choices change what happens, or only the order it happens in?"],
+    ["progression", "Progression", "What grows over an hour, and over ten hours?"],
+    ["balance", "Challenge and balance", "Is the difficulty curve right, is there no single best strategy, does losing feel fair?"],
+    ["rewards", "Reward systems", "What does the player get, how often, and why do they want it?"],
+    ["world", "Worldbuilding", "Where is this, and what rules hold it together?"],
+    ["levels", "Level and environment design", "Do the spaces teach, set the pace and surprise?"],
+    ["story", "Story and narrative", "What is told, and how much of it through play rather than text?"],
+    ["art", "Art direction", "Is there one consistent look, readable at a glance?"],
+    ["sound", "Sound and music", "Does every action have a sound; does the music set and follow the mood?"],
+    ["ux", "UX and interface", "Can a new player learn it without being told; is every screen clear?"],
+    ["tech", "Technical quality", "Steady frame rate, quick loads, no crashes, saves that never break?"],
+    ["identity", "Originality and identity", "What would someone remember and tell a friend?"]
+  ].map(([id, name, question], order) => ({ id, name, question, order }));
+
+  // The fourteen app areas, in the app kit's order (claude/kit/mobile/README.md, section 6). Used when the data says "areaSet": "app".
+  const APP_AREAS = [
+    ["core-job", "Core job", "What does someone open this for, and can they do it in under ten seconds?"],
+    ["first-run", "First run and empty states", "Does a new person know what to do on every empty screen?"],
+    ["daily-loop", "Daily loop", "What brings them back tomorrow without nagging?"],
+    ["data-safety", "Data safety", "Can saved data be lost by eviction, a bad update, a full disk or a corrupt save, and is there a backup they can restore?"],
+    ["sync", "Sync", "When two devices disagree, what wins, and is the loser recoverable?"],
+    ["notifications", "Notifications", "Are they wanted, timed by the person, and do we know when one did not arrive?"],
+    ["offline-errors", "Offline and errors", "Does every failure say what happened and what to do, in plain words?"],
+    ["touch", "Touch and reach", "Are targets big enough and frequent actions easy to reach one-handed?"],
+    ["accessibility", "Accessibility", "Does it work at the largest font size, with TalkBack, and without colour alone?"],
+    ["speed", "Speed on the real phone", "Do start-up and every tap feel instant on the owner's phone, not just the PC?"],
+    ["privacy", "Privacy and security", "Who can read this data, are the rules tested, and is nothing sensitive in logs?"],
+    ["platform", "Platform fit", "Install, Back button, share sheet, badges, dark mode, keyboard not covering inputs?"],
+    ["release", "Release and rollback", "Is every publish checked first, and is there a known way back?"],
+    ["seeing-problems", "Seeing problems", "Will we learn about an error on the phone without the owner noticing it first?"]
+  ].map(([id, name, question], order) => ({ id, name, question, order }));
+
+  // Words that differ between a game page and an app page.
+  const GAME_WORDS = { owner: "Owner played", ownerTitle: "The owner played it and judged it", ownerKey: "Owner played: judged by playing.", whole: "the game",
+    docsNote: "Read from the docs and code, not from play. Worth checking by playing before trusting it." };
+  const APP_WORDS = { owner: "Owner used", ownerTitle: "The owner used it on the phone and judged it", ownerKey: "Owner used: judged by using it on the phone.", whole: "the app",
+    docsNote: "Read from the docs, code and check tools, not from use. Worth checking on the phone before trusting it.",
+    intro: "Working features are a small part of a finished app. Each area below is judged on its own: not started, rough, good or done, or kept minimal on purpose. A status from docs is Claude's reading of the docs, code and check tools; only the owner's use on the phone makes it certain." };
+  let AREAS = GAME_AREAS, WORDS = GAME_WORDS, APP = false;
+
+  // Status words: rank 0-3 for real statuses, "apart" for areas kept small on purpose.
+  const STATUS = {
+    "not started": { rank: 0, label: "Not started" }, "rough": { rank: 1, label: "Rough" },
+    "good": { rank: 2, label: "Good" }, "done": { rank: 3, label: "Done" },
+    "deliberately minimal": { apart: true, label: "Minimal on purpose" }, "frozen": { apart: true, label: "Frozen" }
+  };
+
+  // Joins the kit's area list with the project's entries; areas missing from the data come back as "not filled in".
+  function areaRows() {
+    const given = Object.fromEntries((state.data.areas || []).map(a => [a.area, a]));
+    return AREAS.map(def => {
+      const a = given[def.id];
+      const st = a ? STATUS[String(a.status).toLowerCase()] || { rank: 0, label: String(a.status), unknown: true } : { rank: -1, label: "Not filled in", missing: true };
+      return { def, a: a || {}, st };
+    });
+  }
+
+  // Sort key: focus areas first, then weakest status, then kit order; apart areas last.
+  function areaSorted() {
+    return areaRows().sort((x, y) =>
+      (x.st.apart ? 1 : 0) - (y.st.apart ? 1 : 0) || (y.a.focus ? 1 : 0) - (x.a.focus ? 1 : 0) ||
+      (x.st.rank ?? 9) - (y.st.rank ?? 9) || x.def.order - y.def.order);
+  }
+
+  const meter = st => `<span class="meter ${st.apart ? "apart" : "s" + Math.max(0, st.rank)}" aria-hidden="true"><i></i><i></i><i></i></span>`;
+  const statusChip = st => `<span class="chip ${st.apart ? "" : "st" + Math.max(0, st.rank)}">${esc(st.label)}</span>`;
+  const sourceChip = a => a.source ? `<span class="chip${a.source === "docs" ? " docs" : ""}" title="${a.source === "docs" ? "Claude's reading of the docs and code, not checked by " + (APP ? "use" : "play") : WORDS.ownerTitle}">${esc(a.source === "docs" ? "From docs" : a.source === "owner" ? WORDS.owner : a.source)}</span>` : "";
+
+  // Header numbers and a bar of how many areas sit at each status.
+  function drawAreaStats(rows) {
+    const count = f => rows.filter(f).length;
+    const nums = [
+      [count(r => r.st.missing), "not filled in", "var(--err)"], [count(r => r.st.rank === 0 && !r.st.missing), "not started", "var(--err)"],
+      [count(r => r.st.rank === 1), "rough", "var(--idea)"], [count(r => r.st.rank === 2), "good", "var(--l2)"],
+      [count(r => r.st.rank === 3), "done", "var(--l3)"], [count(r => r.st.apart), "minimal or frozen", "var(--line)"]
+    ];
+    const docs = count(r => r.a.source === "docs");
+    $("areaStats").innerHTML = nums.filter(([n], i) => n || i > 1).map(([n, s]) => `<div><b>${n}</b><span>${s}</span></div>`).join("") +
+      `<div><b>${docs}</b><span>from docs, not ${APP ? "use" : "play"}</span></div>` +
+      (state.data.areasUpdated ? `<div><b>${esc(state.data.areasUpdated)}</b><span>last checked</span></div>` : "") +
+      `<div style="flex-basis:100%"><div class="tally" role="img" aria-label="${esc(nums.filter(([n]) => n).map(([n, s]) => n + " " + s).join(", "))}">${nums.filter(([n]) => n).map(([n, , c]) => `<i style="flex:${n};background:${c}"></i>`).join("")}</div></div>`;
+    $("areasCount").textContent = rows.filter(r => r.st.rank >= 2 || r.st.apart).length + "/" + rows.length;
+  }
+
+  // The ranked list of areas.
+  function drawAreaRank(rows) {
+    $("areaRank").innerHTML = `<div class="rrow arow head"><span></span><span>Area</span><span>Status</span><span class="tc">Marks</span></div>` +
+      rows.map((r, i) => `<button class="rrow arow${state.area === r.def.id ? " sel" : ""}${r.st.apart ? " dim" : ""}" data-area="${r.def.id}" type="button">
+        <span class="num">${i + 1}</span><span class="nm" title="${esc(r.def.question)}">${esc(r.def.name)}</span>${meter(r.st)}
+        <span class="achips tc">${statusChip(r.st)}${r.a.focus ? `<span class="chip focus">Focus</span>` : ""}${sourceChip(r.a)}</span></button>`).join("");
+    $("areaRank").querySelectorAll("[data-area]").forEach(b => b.onclick = () => { state.area = state.area === b.dataset.area ? null : b.dataset.area; renderAreas(); });
+  }
+
+  // Right-hand readout for areas: the picked area, or the focus note and the key.
+  function drawAreaReadout(rows) {
+    const box = $("areaReadout"), d = state.data;
+    const bad = (d.areas || []).filter(a => !AREAS.some(x => x.id === a.area)).map(a => a.area);
+    const warn = bad.length ? `<p class="err">Unknown area ids in the data block: ${esc(bad.join(", "))}. Use the ids listed in the kit README.</p>` : "";
+    const r = rows.find(x => x.def.id === state.area);
+    if (r) {
+      box.innerHTML = `<div class="eyebrow">Area</div><h2>${esc(r.def.name)}</h2>
+        <p class="hint">${esc(r.def.question)}</p>
+        <div class="achips">${meter(r.st)} ${statusChip(r.st)}${r.a.focus ? `<span class="chip focus">Focus</span>` : ""}${sourceChip(r.a)}</div>
+        ${r.st.missing ? `<p class="note">Not in the data block yet. The kit asks for a line per area: the plan, or "deliberately minimal" and why.</p>` : ""}
+        ${r.st.unknown ? `<p class="err">Unknown status "${esc(r.a.status)}". Use not started, rough, good, done, deliberately minimal or frozen.</p>` : ""}
+        ${r.a.notes ? `<div class="kv"><span class="k">Where it stands</span><p>${esc(r.a.notes)}</p></div>` : ""}
+        ${r.a.next ? `<div class="kv"><span class="k">Next</span><p>${esc(r.a.next)}</p></div>` : ""}
+        ${r.a.source === "docs" ? `<p class="note">${WORDS.docsNote}</p>` : ""}
+        ${warn}`;
+    } else {
+      box.innerHTML = `<div class="eyebrow">Readout</div><h2>${d.areas && d.areas.length ? "Pick an area" : "No areas yet"}</h2>
+        ${d.areasNote ? `<div class="kv"><span class="k">Matters now</span><p>${esc(d.areasNote)}</p></div>` : ""}
+        ${d.areas && d.areas.length ? "" : `<p class="hint">Add an "areas" list to the data block (see the kit README).</p>`}
+        <div class="kv"><span class="k">Status</span><p class="hint">Not started, rough, good, done. Minimal on purpose and frozen are kept small by choice and do not count against ${WORDS.whole}.</p></div>
+        <div class="kv"><span class="k">Source</span><p class="hint">From docs: Claude's reading, dashed outline. ${WORDS.ownerKey}</p></div>
+        <p class="note">Progress is reported against this list, not against working ${APP ? "features" : "mechanics"}. When asking "what next?", start at the top.</p>
+        ${warn}`;
+    }
+  }
+
+  function renderAreas() { const sorted = areaSorted(); drawAreaStats(sorted); drawAreaRank(sorted); drawAreaReadout(sorted); }
+
+  // ---- Design tab: the game kit's skeleton (claude/kit/game/README.md sections 1 to 3, red flags from design-extras.md) with this game's answers. ----
+  // The questions, checks and red flags are copied from the game kit; change both together.
+
+  const ROUNDS = [
+    { id: 1, name: "Round 1: Intent", sub: "Why it exists and for whom" },
+    { id: 2, name: "Round 2: Design", sub: "What the player does and decides" },
+    { id: 3, name: "Round 3: Reality", sub: "Players, time, and whether it can be built" }
+  ];
+  const QUESTIONS = [
+    { id: "c1", round: 1, q: "Why should this game exist, and what is it about beneath its genre?", fu: ["Does the play itself say it, not only the story?", "What counts as success: fun for me, practice, a statement, a release?", "Would I play it if someone else had made it?"], old: "why did it exist in its year, and did its play say what it was about?", src: "Reddit thread, Schell, Sylvester" },
+    { id: "c2", round: 1, q: "Which two to four feelings should the player have, and what in the game produces each one?", fu: ["Name them instead of \"fun\" (MDA: sensation, fantasy, narrative, challenge, fellowship, discovery, expression, submission).", "Where will the player first get bored?"], old: "what does it actually make players feel, and where do they get bored?", src: "Schell, MDA, Sylvester" },
+    { id: "c3", round: 1, q: "Who is it for, and why would they put down what they already play?", fu: ["Often \"me\": then what am I playing now, and what is missing from it?", "Anchor (familiar) and hook (new) in one sentence.", "How long is a session, and when in the day?"], old: "whom did it serve, and what were its anchor and hook in its year?", src: "Quantic Foundry, Meier, Zukowski" },
+    { id: "c4", round: 2, gives: "Gives the pitch", q: "What does the player do most of the time, and is it fun in an ugly prototype?", fu: ["Minute to minute, over an hour, over many hours, and what makes it different.", "Does every input answer at once?", "What brings the player back next session?"], old: "is the minute-to-minute play still fun with the novelty and the looks stripped away?", src: "Nintendo, Reddit thread" },
+    { id: "c5", round: 2, q: "Are the player's decisions interesting, readable, and still interesting when the player optimises?", fu: ["Is there one best strategy, and is doing it fun?", "Can the player see what they need before they commit?", "Do the rules react to each other, or only add up?"], old: "which strategies turned out to dominate, and did it need a guide to be playable?", src: "Meier, Sylvester" },
+    { id: "c6", round: 2, gives: "Gives the pillars", q: "Does every part serve one vision, and what should be cut?", fu: ["Three to five one-line rules, ranked, each with what it rules out.", "Does the fiction explain each mechanic?", "Which pillar wins when two clash?"], old: "what were its real pillars, and which parts feel left over?", src: "Schell, Sylvester, God of War" },
+    { id: "c7", round: 3, q: "Can a newcomer understand and enjoy it fast, and who is shut out?", fu: ["What happens in the first 5, 30 and 120 minutes?", "Is failing cheap to retry?", "Remappable keys, readable text, never colour alone."], old: "does it teach a player today who lacks the context of its time?", src: "Reddit thread, Game Accessibility Guidelines, Celeste" },
+    { id: "c8", round: 3, q: "Does it respect the player's time and attention, so they look back on it as time well spent?", fu: ["What friction does not earn its place (grind, long walks back, waiting)?", "Are rewards only given for things the player already wants to do?"], old: "which systems kept players playing without giving anything back?", src: "Sylvester, Oxford Internet Institute" },
+    { id: "c9", round: 3, gives: "Gives the stop rule", q: "How will I know it works, and can I build it well at a pace I can keep?", fu: ["What result means rework, shelve or stop, written now?", "What is the smallest version that delivers the core?"], old: "only visible through symptoms: launch state, cut content, promises against the shipped game.", src: "Schell, Sylvester, Supercell" }
+  ];
+  const AFTER = [
+    { id: "made", q: "Made by me", fu: ["Three or four areas the owner makes by hand: art (sprites up to 16-bit, basic 3D), sound and music, writing, feel and tuning, levels. Code stays with Claude.", "The owner makes the first of each kind of content; Claude makes the rest in that style."], src: "Owner's rule, kit 1.3.1" },
+    { id: "priorities", q: "Priorities, in order", fu: ["For example features, then looks, then performance, balance last."], src: "r/aigamedev guide" },
+    { id: "requirements", q: "Hard requirements from line one", fu: ["Anything every system must support: saving, a multiplayer host, a switch to turn it off."], src: "r/aigamedev guide" }
+  ];
+  const CHECKS = [
+    { name: "Prototype the risky part", items: [["Tofu test: the core action is fun with placeholder art, no goals, no content.", "Nintendo"], ["Prototype how systems act on each other, not only single actions.", "Breath of the Wild"], ["Does the theme fit the mechanic?", "Splatoon"]] },
+    { name: "Every phase", items: [["Its own version, commit and short report with pictures; an exit test the owner checks; an out-of-scope list.", "r/aigamedev guide"], ["New ideas wait in ideas.md until the next phase is planned, and get in only if they serve a pillar.", "Dotburg's scope-creep decision"], ["Deepen before adding: many shallow systems is the failure to fear most. Feel and sound start in the first ring.", "r/aigamedev guide"]] },
+    { name: "Stop-and-play points", items: [["Play after a few days away; note where you got stuck or bored, then fix.", "Into the Breach, Fortnite"], ["Replay the first prototype: has the feel drifted?", "Miyamoto"], ["Go through the red flags. Does each feature serve a pillar? Expect to cut a third.", "Meier"], ["Stop adding content in time to polish.", ""]] }
+  ];
+  const FLAGS = [
+    ["RF1", "No one-sentence identity.", "Concord, Highguard"], ["RF3", "\"It'll all come together at the end\", with nothing to show it.", "Suicide Squad, Anthem"],
+    ["RF4", "The game I describe keeps changing.", "Redfall, Skull and Bones, Anthem"], ["RF8", "The core action feels bad, or the loop is unclear.", "Balan Wonderworld, Superman 64"],
+    ["RF9", "Ambition bigger than one person, the time or the engine.", "Gollum, MindsEye, Anthem"], ["RF10", "Grind there to keep you playing, not because it is fun.", "Battlefront II, Dungeon Keeper"],
+    ["RF11", "The player cannot stop but feels nothing afterwards.", "Sylvester, Cow Clicker"], ["RF12", "A guide or wiki is needed to play.", "Sylvester"],
+    ["RF13", "One best strategy crowds out the rest.", "Ultima Online"], ["RF14", "A mechanic the interface cannot explain.", "Into the Breach"],
+    ["RF18", "Warnings or signals that lie or leave things out.", "enemy-telegraph commentary"], ["RF19", "Holding the player past where they would stop.", "Reddit thread, Oxford Internet Institute"],
+    ["RF20", "No stop rule.", "Duke Nukem Forever"], ["RF21", "Features added mid-phase, or a plan that grows while the core is unfinished.", "Dotburg's scope-creep decision"]
+  ];
+  const PEN = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2L5 13H3v-2z M10 4l2 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  const srcTag = s => s ? `<span class="src">${s.includes(",") ? "Sources" : "Source"}: ${esc(s)}</span>` : "";
+  const design = { answers: {}, token: null, editing: null, error: null, loadError: null };
+  let openMore = new Set();
+
+  // One question card: the question, what it gives, this game's answer (read-only, or a text box while editing), follow-ups, old-game line and sources.
+  function qCard(x, rc) {
+    const a = design.answers[x.id] || {}, has = a.text && a.text.trim();
+    let ans;
+    if (design.editing === x.id) {
+      ans = `<div class="ans"><label class="clabel" for="ed-${x.id}">Your answer</label><textarea id="ed-${x.id}">${esc(a.text || "")}</textarea>
+        <div class="btns"><button class="btn go" type="button" data-save="${x.id}">Save</button><button class="btn" type="button" data-cancel>Cancel</button>${design.error ? `<span class="err">${esc(design.error)}</span>` : ""}</div></div>`;
+    } else {
+      const who = a.by === "owner" ? "Edited by you" : a.by ? "From the interview" : "";
+      ans = `<div class="ans"><p class="txt${has ? "" : " none"}">${has ? esc(a.text) : "Not answered yet."}</p>
+        <div class="meta">${a.changed ? `<span class="chip new" title="Claude has not read this change yet">Changed, not yet read by Claude</span>` : ""}${who ? `<span>${who}${a.date ? ", " + esc(a.date) : ""}</span>` : ""}
+        ${design.token ? `<button class="pen" type="button" data-edit="${x.id}" aria-label="Edit this answer" title="Edit this answer">${PEN}</button>` : ""}</div></div>`;
+    }
+    return `<article class="qc" style="--rc:${rc}">${x.gives ? `<span class="gives">${x.gives}</span>` : ""}<h3>${/^c\d$/.test(x.id) ? `<span class="qid">${x.id.toUpperCase()}</span>` : ""}${esc(x.q)}</h3>
+      ${ans}<details class="more" data-q="${x.id}"${openMore.has(x.id) ? " open" : ""}><summary>Follow-ups${x.old ? ", old game" : ""} and sources</summary><div><ul class="fu">${x.fu.map(f => `<li>${esc(f)}</li>`).join("")}</ul>${x.old ? `<p class="old"><b>Old game:</b> ${esc(x.old)}</p>` : ""}${srcTag(x.src)}</div></details></article>`;
+  }
+
+  // Draws the interview, the after-interview answers, the checks, the red flags and the saver status.
+  function renderDesign() {
+    const hues = { 1: "var(--r1)", 2: "var(--r2)", 3: "var(--r3)" };
+    openMore = new Set([...document.querySelectorAll("details.more[open]")].map(d => d.dataset.q));
+    $("rounds").innerHTML = ROUNDS.map(r => `<div class="round" style="--rc:${hues[r.id]}"><header><h2>${r.name}</h2><p>${r.sub}</p></header>${QUESTIONS.filter(q => q.round === r.id).map(q => qCard(q, hues[r.id])).join("")}</div>`).join("");
+    $("after").innerHTML = AFTER.map(x => qCard(x, "var(--brass)")).join("");
+    $("checks").innerHTML = CHECKS.map(c => `<section class="box"><h3>${c.name}</h3><ul>${c.items.map(([t, s]) => `<li>${esc(t)} ${srcTag(s)}</li>`).join("")}</ul></section>`).join("");
+    $("flags").innerHTML = FLAGS.map(([id, t, s]) => `<li><b>${id}</b><span>${esc(t)}</span>${srcTag(s)}</li>`).join("");
+    const all = [...QUESTIONS, ...AFTER], done = all.filter(x => (design.answers[x.id] || {}).text).length, fresh = all.filter(x => (design.answers[x.id] || {}).changed).length;
+    $("saver").innerHTML = `<span class="chip">${done} of ${all.length} answered</span>${fresh ? `<span class="chip new">${fresh} changed, not yet read by Claude</span>` : ""}` +
+      (design.token ? `<span class="chip on">Saver on: use a pencil to edit</span>` : `<span>Read-only here. Open the game's Design.bat to edit answers.</span>`) +
+      (design.loadError ? `<span class="err">The answers block could not be read (${esc(design.loadError)}). Check it is valid JSON.</span>` : "");
+    document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { design.editing = b.dataset.edit; design.error = null; renderDesign(); const t = $("ed-" + b.dataset.edit); if (t) t.focus(); });
+    document.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => { design.editing = null; design.error = null; renderDesign(); });
+    document.querySelectorAll("[data-save]").forEach(b => b.onclick = () => saveAnswer(b.dataset.save));
+  }
+
+  // Sends one answer to the local saver (serve.js), which writes it into this file's answers block, flagged as changed by the owner.
+  async function saveAnswer(id) {
+    const text = $("ed-" + id).value;
+    try {
+      const r = await fetch("save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: design.token, key: id, text }) });
+      const out = await r.json();
+      if (!r.ok) throw new Error(out.error || "save failed");
+      design.answers[id] = out.entry; design.editing = null; design.error = null;
+    } catch (e) { design.error = "Not saved: " + e.message + ". Is the Design.bat window still open?"; }
+    renderDesign();
+  }
+
+  // Shows one tab and remembers it; the address bar hash (#design, #mechanics; old #areas links open Design) also picks a tab. An app page has only its Areas.
+  function showTab(name) {
+    const toAreas = name === "areas";
+    if (name !== "mechanics" || APP) name = "design";
+    document.querySelectorAll(".tab").forEach(t => { const on = t.dataset.tab === name; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; });
+    $("panel-mechanics").hidden = name !== "mechanics";
+    $("panel-design").hidden = name !== "design";
+    remember(state.key + "-tab", name);
+    try { if (!toAreas && location.hash.slice(1) !== name) history.replaceState(null, "", "#" + name); } catch (e) {}
+    if (toAreas) { $("areasFold").open = true; requestAnimationFrame(() => $("areas").scrollIntoView()); }
+  }
+  document.querySelectorAll(".tab").forEach(t => {
+    t.onclick = () => showTab(t.dataset.tab);
+    t.onkeydown = e => { if (APP) return; if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const other = t.dataset.tab === "design" ? "mechanics" : "design"; showTab(other); $("tab-" + other).focus(); } };
+  });
+  window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+
   // Parses the data block, restores this project's toggles and draws the page.
   try {
     const d = JSON.parse($("mechanics-data").textContent);
-    state.data = d; index(d); brand(d);
+    state.data = d; brand(d);
     state.key = "mit-" + String(d.project || "project").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    // Each collapsible section opens as it was last left in this browser.
+    document.querySelectorAll("details.fold[data-fold]").forEach(f => {
+      const v = recall(state.key + "-fold-" + f.dataset.fold, null);
+      if (v !== null) f.open = v === "1";
+      f.addEventListener("toggle", () => remember(state.key + "-fold-" + f.dataset.fold, f.open ? "1" : "0"));
+    });
+    // An app page ("areaSet": "app") shows only the Areas tab, with the app kit's areas; it needs no mechanics data.
+    if (d.areaSet === "app") {
+      APP = true; AREAS = APP_AREAS; WORDS = APP_WORDS;
+      $("tab-mechanics").style.display = "none"; $("panel-mechanics").hidden = true; $("areaIntro").textContent = APP_WORDS.intro;
+      $("designTop").hidden = true; $("designChecks").hidden = true; $("areasSum").hidden = true; $("areasFold").open = true; $("designTabName").textContent = "Areas";
+      showTab("design"); renderAreas();
+      return;
+    }
+    // The answers block sits next to the data block; the saver (serve.js) adds a meta tag with its token when it serves the page.
+    try { const el = $("design-answers"); design.answers = el ? JSON.parse(el.textContent) || {} : {}; } catch (e) { design.answers = {}; design.loadError = e.message; }
+    const tok = document.querySelector('meta[name="design-saver"]');
+    design.token = tok && location.protocol.startsWith("http") ? tok.content : null;
+    renderDesign();
+    index(d);
+    renderAreas();
+    showTab(location.hash.slice(1) || recall(state.key + "-tab", "design"));
     const ids = new Set(d.groups.map(g => g.id));
     state.offGroups = new Set(recall(state.key + "-off", "").split(",").filter(g => ids.has(g)));
     state.withIdeas = recall(state.key + "-ideas", "0") === "1";
@@ -589,7 +1025,8 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
     $("optIdeas").onchange = e => { state.withIdeas = e.target.checked; remember(state.key + "-ideas", state.withIdeas ? "1" : "0"); render(); };
     render();
   } catch (e) {
-    $("readout").innerHTML = `<p class="err">The data block at the top of this file could not be read (${esc(e.message)}). Check it is valid JSON: no trailing commas, every string in double quotes.</p>`;
+    const msg = `<p class="err">The data block at the top of this file could not be read (${esc(e.message)}). Check it is valid JSON: no trailing commas, every string in double quotes.</p>`;
+    $("readout").innerHTML = msg; $("areaReadout").innerHTML = msg;
   }
 })();
 </script>

@@ -1,10 +1,10 @@
 # Session Log
 
-Session count: 66.
+Session count: 67.
 
 **Writing this log:** one row per session, one or two lines: version, what was built or decided, what is next. Checks go on the board card, design in `vision.md`, choices and rejections in `decisions.md`, mistakes in `lessons.md`. Keep the last 15 rows; at wrap up move older ones to `archive/session-log-archive.md` (same table). Full old rows: sessions 1-35 in `archive/history-to-session-35.md`, 36-64 (with the old long header) in `archive/session-log-before-2026-11-29.md`. Search those when needed; don't read them at session start.
 
-**Board:** status and order live on the task board, one JSON file per card in `claude/board/birbcube/cards/` (columns in `claude/board/birbcube/game.json`: `ideas`, `next`, `doing`, `test` = built, needs testing, `done`). Read cards in `test` first, then the lowest `order` in `next`. Move a card by changing `columnId` and `order`; tick a subtask with `"completed": true`; a new card is a new file named by its id. Ideas the owner didn't ask for go in `ideas`. The owner views it with `Board.bat` (read-only, rebuilt each time it opens; kit `../claude/kit/board/`).
+**Board:** status and order live in `claude/board.md` (format: `../claude/kit/board/README.md`). Each card carries its id in backticks after the title (`core1`), which other docs cite. Read Needs testing first, then the top of Up next. A finished card is deleted. Ideas the owner didn't ask for go under Ideas. The owner reads it with `Board.bat`.
 
 **FOCUS (set 2026-11-11):** the core game, how you play it. The TV was the last extra; if a session drifts to room or decoration extras, say so.
 
@@ -14,7 +14,7 @@ Session count: 66.
 
 ## Open reminders
 - Test 5.47.0 (learned feeding spots, good pours) and the rest of Core 1, 5.41-5.47 (card `core1`).
-- Next build: `--check-shots` (card `checkshots`, 5.48.2), then the 5.45 feel pass (question round first).
+- Next build: tools plan Phase 2, bench (`tools-plan.md`, card `tools`). Phases 0a (5.49.0), 0b (5.50.0) and 1 (5.51.0, check-shots) are built, waiting for the owner's exit-test check and commit; Raykit is in git (`dontdoubtdusty/raykit`). The 5.45 feel pass waits until after the plan.
 - Release card `relzip`: zip size, a clean-PC test, auto-updates, then the first GitHub release.
 - Open bugs: none (`qa-plan.md` section 6).
 
@@ -26,7 +26,6 @@ Session count: 66.
 ## Sessions
 | # | Date | Version | Done | Next |
 |---|---|---|---|---|
-| 52 | 11-07 | 5.31 | PartKit fixes on rendered sheets; Designer preview sized to the cube with a plain floor. | - |
 | 53 | 11-07 | 5.31 | Review and reuse rules; first duplication pass (`MathEx.Smooth`, `Flat`, `Approach`). | - |
 | 54 | 11-07 | 5.31 | Birds stuck between rocks and stacked roosts fixed; rock code moved to `BirdMover.Rocks.cs`. | - |
 | 55 | 11-08 | 5.32-5.33 | World 72x72 (FormatVersion 3); a creek through the whole land and a bigger pond. | - |
@@ -41,3 +40,4 @@ Session count: 66.
 | 64 | 11-26 | 5.48.1 | Wiki code moved to `Raykit.Wiki` in `../raykit`; no player-visible change. | Game window code could move to Raykit too. |
 | 65 | 11-29 | 5.48.1 | Docs only, from the GitHub root kit: `decisions.md`, `lessons.md`, `code-rules.md` (plan archived), log slimmed, unlogged versions reconstructed, cards `tv`, `materials`, `chunkyrocker`, `blenderbirbs` done (owner tested), new cards `checkshots`, `seedsave`; old `.glb` files to `tools/blender/old/`. | Build `--check-shots`. |
 | 66 | 11-29 | 5.48.1 | Docs only, from the GitHub root: area status table in `vision.md` (game kit section 6); Jello board replaced by the read-only `Board.bat` page (shared board kit), Jello deleted. | Test 5.47.0; build `--check-shots`. |
+| 67 | 12-10 | 5.48.1 | Docs only. Tools plan (`tools-plan.md`): 7 playtest tools, then bug key and scenarios, hot reload and presets, play log, wrap-up script; formats and Node tools in the root kit, C# pieces in Raykit. Owner: input wrapper, play log on for all, GameRandom now. | Phase 0a (`next-session-plan.md`). |

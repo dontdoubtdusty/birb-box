@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -274,7 +275,7 @@ public static class Sounds
     // pitch: 1 as recorded; lower is deeper. A small random shift is added on top.
     private static void PlayVaried(Sound sound, float volume, float pitch = 1f)
     {
-        Raylib.SetSoundPitch(sound, pitch * Rng.Range(0.94f, 1.06f));
+        Raylib.SetSoundPitch(sound, pitch * Rng.Loose.Range(0.94f, 1.06f));
         Raylib.SetSoundVolume(sound, volume * EffectsLevel);
         Raylib.PlaySound(sound);
     }
@@ -284,11 +285,11 @@ public static class Sounds
     // One of the bird's species calls, at its own voice pitch. Remembered for the crowd hush, even when too far to hear.
     public static void PlayCall(Bird bird)
     {
-        recentCalls.Add((bird.Position, Raylib.GetTime()));
+        recentCalls.Add((bird.Position, Input.GetTime()));
         SoundPool[] options = CallsFor(bird.Species);
         if (options.Length == 0) return;
-        float pitch = bird.VoicePitch * bird.Species.VoicePitch * Rng.Range(0.97f, 1.03f);
-        PlayBird(options[Rng.Next(options.Length)], bird.Position, CallVolume, pitch);
+        float pitch = bird.VoicePitch * bird.Species.VoicePitch * Rng.Loose.Range(0.97f, 1.03f);
+        PlayBird(options[Rng.Loose.Next(options.Length)], bird.Position, CallVolume, pitch);
     }
 
     // A species' own calls (call_<key>_N.wav) if it has any, otherwise those of the built-in species whose voice it borrows.
@@ -306,7 +307,7 @@ public static class Sounds
     // True if some bird called within HushRadius of this spot in the last HushTime seconds.
     public static bool CalledNearby(Vector3 position)
     {
-        double now = Raylib.GetTime();
+        double now = Input.GetTime();
         recentCalls.RemoveAll(call => now - call.Time > HushTime);
         foreach ((Vector3 calledAt, _) in recentCalls)
         {
@@ -318,26 +319,26 @@ public static class Sounds
     // takeoff: true when leaving the ground, false when touching down
     public static void PlayFlap(Vector3 position, bool takeoff)
     {
-        PlayBird(takeoff ? flapTakeoff : flapLand, position, FlapVolume, Rng.Range(0.9f, 1.1f));
+        PlayBird(takeoff ? flapTakeoff : flapLand, position, FlapVolume, Rng.Loose.Range(0.9f, 1.1f));
     }
 
     public static void PlayPeck(Vector3 position)
     {
         if (pecks.Length == 0) return;
-        PlayBird(pecks[Rng.Next(pecks.Length)], position, PeckVolume, Rng.Range(0.85f, 1.15f));
+        PlayBird(pecks[Rng.Loose.Next(pecks.Length)], position, PeckVolume, Rng.Loose.Range(0.85f, 1.15f));
     }
 
     // At the pool: a tiny sip as the beak touches the water, and a splash while bathing.
     public static void PlaySip(Vector3 position)
     {
         if (sips.Length == 0) return;
-        PlayBird(sips[Rng.Next(sips.Length)], position, SipVolume, Rng.Range(0.9f, 1.15f));
+        PlayBird(sips[Rng.Loose.Next(sips.Length)], position, SipVolume, Rng.Loose.Range(0.9f, 1.15f));
     }
 
     public static void PlaySplash(Vector3 position)
     {
         if (splashes.Length == 0) return;
-        PlayBird(splashes[Rng.Next(splashes.Length)], position, SplashVolume, Rng.Range(0.85f, 1.15f));
+        PlayBird(splashes[Rng.Loose.Next(splashes.Length)], position, SplashVolume, Rng.Loose.Range(0.85f, 1.15f));
     }
 
     // Thunder after a lightning strike. distance: 0 overhead to 1 far off (see Weather.CloseBelow for "close").
@@ -350,8 +351,8 @@ public static class Sounds
         float volume = close ? ThunderNearVolume : ThunderFarVolume * float.Lerp(1f, 0.35f, MathEx.Smooth(0.4f, 1f, distance));
         float heard = volume * birdVolume * BirdLevel;
         if (heard < 0.01f) return;
-        float pitch = Rng.Range(0.9f, 1.08f) * (close ? 1f : float.Lerp(1f, 0.85f, distance));    // farther rolls sound deeper
-        pools[Rng.Next(pools.Length)].Play(heard, pitch);
+        float pitch = Rng.Loose.Range(0.9f, 1.08f) * (close ? 1f : float.Lerp(1f, 0.85f, distance));    // farther rolls sound deeper
+        pools[Rng.Loose.Next(pools.Length)].Play(heard, pitch);
     }
 
     // Any sound made in the garden (seed landing, see SeedSounds): heard like the birds, softer out in the fog.

@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -53,7 +54,7 @@ public class PauseMenu
     // Esc opens the menu, steps back from a sub-page, or closes it from the main page.
     public void Update(GameEngine engine)
     {
-        if (Raylib.IsKeyPressed(KeyboardKey.Escape))
+        if (Input.IsKeyPressed(KeyboardKey.Escape))
         {
             if (!IsOpen) Open(engine);
             else if (page != Page.Main) page = Page.Main;
@@ -67,10 +68,10 @@ public class PauseMenu
         Rectangle panel = PanelRect(buttons.Count, PageText().Length, SliderCount());
         UpdateSliders(panel);
 
-        if (!Raylib.IsMouseButtonPressed(MouseButton.Left)) return;
+        if (!Input.IsMouseButtonPressed(MouseButton.Left)) return;
         for (int i = 0; i < buttons.Count; i++)
         {
-            if (Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), ButtonRect(panel, i, buttons.Count)))
+            if (Raylib.CheckCollisionPointRec(Input.GetMousePosition(), ButtonRect(panel, i, buttons.Count)))
             {
                 Pick(buttons[i].choice, engine);
                 return;
@@ -82,10 +83,10 @@ public class PauseMenu
     // The value follows the mouse even if it slides off the track while held.
     private void UpdateSliders(Rectangle panel)
     {
-        if (!Raylib.IsMouseButtonDown(MouseButton.Left)) draggingSlider = -1;
+        if (!Input.IsMouseButtonDown(MouseButton.Left)) draggingSlider = -1;
 
-        Vector2 mouse = Raylib.GetMousePosition();
-        if (Raylib.IsMouseButtonPressed(MouseButton.Left))
+        Vector2 mouse = Input.GetMousePosition();
+        if (Input.IsMouseButtonPressed(MouseButton.Left))
         {
             for (int i = 0; i < SliderCount(); i++)
             {
@@ -335,7 +336,7 @@ public class PauseMenu
         }
 
         float value = slider.Get();
-        bool hovered = held || Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), row);
+        bool hovered = held || Raylib.CheckCollisionPointRec(Input.GetMousePosition(), row);
 
         UiText.Draw(slider.Label, (int)row.X, (int)row.Y + 4, TextSize, Palette.Text);
         string percent = $"{(int)MathF.Round(value * 100)}%";
@@ -355,7 +356,7 @@ public class PauseMenu
     private static void DrawHandColorSlider(Rectangle row, Slider slider, Color accent, bool held)
     {
         Hands hands = GameEngine.Instance.Hands;
-        bool hovered = held || Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), row);
+        bool hovered = held || Raylib.CheckCollisionPointRec(Input.GetMousePosition(), row);
 
         UiText.Draw(slider.Label, (int)row.X, (int)row.Y + 4, TextSize, Palette.Text);
         if (hands.Yellow)
@@ -384,7 +385,7 @@ public class PauseMenu
     private static void DrawButton(Rectangle r, string label, Color accent)
     {
         UiDraw.Button(r, label, accent);
-        bool hovered = Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), r);
+        bool hovered = Raylib.CheckCollisionPointRec(Input.GetMousePosition(), r);
         Raylib.DrawRectangleLinesEx(r, 1f, Raylib.Fade(accent, hovered ? 0.9f : 0.4f));
     }
 }

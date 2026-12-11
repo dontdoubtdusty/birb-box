@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -29,7 +30,7 @@ public class PriceTag
 
     public bool IsMouseOver(SeedStore store)
     {
-        return store.SelectedItem != null && Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), rect);
+        return store.SelectedItem != null && Raylib.CheckCollisionPointRec(Input.GetMousePosition(), rect);
     }
 
     // ---------------- UPDATE (no drawing) ----------------
@@ -37,9 +38,9 @@ public class PriceTag
     public void Update(SeedStore store)
     {
         ShelfItem? item = store.SelectedItem;
-        if (item == null || !Raylib.IsMouseButtonPressed(MouseButton.Left)) return;
+        if (item == null || !Input.IsMouseButtonPressed(MouseButton.Left)) return;
 
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
         if (Raylib.CheckCollisionPointRec(mouse, buyRect))
         {
             store.TryBuy(item);

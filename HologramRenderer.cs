@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Raykit;
 
 // Draws the whole scene. Nothing in here changes the simulation.
 //
@@ -322,7 +323,7 @@ public class HologramRenderer
     private void SetHologramUniforms(Camera3D camera, ViewWindow view, float swallow, float reveal, bool edges = true, float observer = 0f,
                                      bool clouds = true)
     {
-        float time = (float)Raylib.GetTime();
+        float time = (float)Input.GetTime();
         haze = Vector3.Lerp(HoloColor * 0.3f, NightHaze, light.Darkness * NightHazeShare);
         // Dawn, dusk and the blue hour: the fog takes the sky's own color (rose, gold, violet), dimmed, so a warm
         // morning isn't framed in teal. Midday and full night keep their haze. twilight peaks at golden hour and halfway into the dark.
@@ -450,7 +451,7 @@ public class HologramRenderer
     private void SetPostUniforms(int width, int height, float alphaFix)
     {
         Raylib.SetShaderValue(postShader, locResolution, new Vector2(width, height), ShaderUniformDataType.Vec2);
-        Raylib.SetShaderValue(postShader, locPostTime, (float)Raylib.GetTime(), ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(postShader, locPostTime, (float)Input.GetTime(), ShaderUniformDataType.Float);
         Raylib.SetShaderValue(postShader, locGlow, GlowStrength, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(postShader, locScanlines, ScanlineStrength, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(postShader, locAlphaFix, alphaFix, ShaderUniformDataType.Float);

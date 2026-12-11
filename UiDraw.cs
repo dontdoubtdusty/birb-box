@@ -1,3 +1,4 @@
+using Raykit;
 using Raylib_cs;
 
 // Panel and button drawing shared by the HUD, the minimap, the bucket and the Esc menu.
@@ -26,7 +27,7 @@ public static class UiDraw
     // A flat button with its label in the middle. Lit means switched on (like Follow while following).
     public static void Button(Rectangle r, string label, Color accent, bool lit = false)
     {
-        bool hovered = Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), r);
+        bool hovered = Raylib.CheckCollisionPointRec(Input.GetMousePosition(), r);
         Color fill = lit ? Raylib.Fade(accent, 0.8f) : Raylib.Fade(accent, hovered ? 0.35f : 0.18f);
         Raylib.DrawRectangleRec(r, fill);
 

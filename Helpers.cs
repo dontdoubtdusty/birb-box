@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Raykit;
 
 // Small shared pieces that several files used to define for themselves.
 
@@ -56,12 +57,40 @@ public static class Palette
     public static int GlowAlpha(int alpha, float brightness) => (int)MathF.Min(255f, alpha * brightness);
 }
 
-// One shared random number source.
+// The game's random numbers. Range, Chance and Next draw from one seeded generator (Raykit's GameRandom) that is
+// saved with the world, so a seed gives the same garden and the same birds every time (tool runs: --run smoke
+// --seed 1). Gameplay and world code use these; only the game's update may call them.
+// Sound, music, radio and other looks-only randomness that must not shift the game's sequence (or that runs off
+// the main thread) uses Rng.Loose instead.
 public static class Rng
 {
-    public static float Range(float min, float max) => min + Random.Shared.NextSingle() * (max - min);
-    public static bool Chance(double probability) => Random.Shared.NextDouble() < probability;
-    public static int Next(int maxExclusive) => Random.Shared.Next(maxExclusive);
+    private static readonly GameRandom world = new GameRandom(GameRandom.FreshSeed());
+
+    public static float Range(float min, float max) => world.Range(min, max);
+    public static bool Chance(double probability) => world.Chance(probability);
+    public static int Next(int maxExclusive) => world.Next(maxExclusive);
+
+    // The seed this world started from.
+    public static int Seed => world.Seed;
+
+    // Starts the sequence over from a seed (a new world).
+    public static void Start(int seed) => world.Start(seed);
+
+    // The sequence as saved with the world, and back. A save from before 5.49 has none and gets a fresh seed.
+    public static RandomSave ToSave() => new() { Seed = world.Seed, State = world.State };
+    public static void Restore(RandomSave? save)
+    {
+        if (save == null) world.Start(GameRandom.FreshSeed());
+        else world.Restore(save.Seed, save.State);
+    }
+
+    // Random numbers that are not part of the game's sequence: sounds, the radio, flicker. Unseeded and safe from
+    // any thread.
+    public static class Loose
+    {
+        public static float Range(float min, float max) => min + Random.Shared.NextSingle() * (max - min);
+        public static int Next(int maxExclusive) => Random.Shared.Next(maxExclusive);
+    }
 
     // A random-looking number from 0 to 1 that is always the same for the same inputs.
     // Used for looks that must not jump around between frames, like where each seed grain lies.
@@ -127,4 +156,11 @@ public static class Assets
         }
         return null;
     }
+}
+
+// The game's random sequence as saved with the world (Rng.ToSave).
+public class RandomSave
+{
+    public int Seed { get; set; }
+    public ulong State { get; set; }
 }

@@ -45,7 +45,7 @@ public class RadioStation
     public WebStations.MyStation? Mine;  // your saved entry, for a station you added (null for a genre's station)
 
     // DRIFT: each station's signal wanders a little on its own schedule
-    public readonly float DriftPhaseA = Rng.Range(0f, MathF.Tau), DriftPhaseB = Rng.Range(0f, MathF.Tau);
+    public readonly float DriftPhaseA = Rng.Loose.Range(0f, MathF.Tau), DriftPhaseB = Rng.Loose.Range(0f, MathF.Tau);
 
     // ---------------- FOLDER BROADCAST ----------------
 
@@ -58,7 +58,7 @@ public class RadioStation
         {
             Playing = NextInShuffle();
             if (Playing == null) return null;
-            songStartedAt = now - Rng.Range(0.1f, 0.8f) * Length(Playing, lengthOf);
+            songStartedAt = now - Rng.Loose.Range(0.1f, 0.8f) * Length(Playing, lengthOf);
         }
 
         double elapsed = now - songStartedAt;
@@ -101,7 +101,7 @@ public class RadioStation
         order = new List<string>(Files);
         for (int i = order.Count - 1; i > 0; i--)
         {
-            int j = Rng.Next(i + 1);
+            int j = Rng.Loose.Next(i + 1);
             (order[i], order[j]) = (order[j], order[i]);
         }
         if (order.Count > 1 && order[0] == Playing) (order[0], order[^1]) = (order[^1], order[0]);

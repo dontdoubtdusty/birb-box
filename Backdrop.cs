@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Raykit;
 
 // The room the Birb Cube sits in: a cabin on a space station during the night cycle.
 // A dark dining table with a woven runner, a chair at each end, and a panelled back wall
@@ -199,7 +200,7 @@ public class Backdrop
         Vector2 sky = SkyOffset(camera);
         Vector2 skySpan = new Vector2((WindowRight - WindowLeft) * SkyPixelsPerUnit / starfield.Width,
                                       (WindowTop - WindowBottom) * SkyPixelsPerUnit / starfield.Height);
-        Raylib.SetShaderValue(skyShader, locSkyTime, (float)Raylib.GetTime(), ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(skyShader, locSkyTime, (float)Input.GetTime(), ShaderUniformDataType.Float);
         Raylib.BeginShaderMode(skyShader);
             DrawGlass(starfield, z, sky, sky + skySpan, SkyTint);
         Raylib.EndShaderMode();
@@ -353,7 +354,7 @@ public class Backdrop
         // Truly far stars move one unit of glass (SkyPixelsPerUnit) for each 1/distance radians the view turns
         float pixelsPerRadian = SkyPixelsPerUnit * toWindow.Length() * WindowDepth;
         // The mirrored picture repeats every 2 widths, so the drift is kept below 2: small numbers stay precise in long sessions
-        float drift = (float)(Raylib.GetTime() * SkyDrift % 2.0);
+        float drift = (float)(Input.GetTime() * SkyDrift % 2.0);
         float u = drift + across * pixelsPerRadian / starfield.Width;
         float v = -up * pixelsPerRadian / starfield.Height;
         return new Vector2(u, v);

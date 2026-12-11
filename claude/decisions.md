@@ -40,9 +40,15 @@ rejects an idea or settles a question. Harvested on 2026-11-29 from `vision.md`,
 ## Working setup
 - 2026-11-11 Standing permission: run `Build Birb Cube.bat` after every change.
 - De-tangling is weekly, Thursday afternoon after the token reset; no every-5th-session rule.
-- 2026-11-29 Gameplay randomness: one seeded generator for new systems only; old code moves over when touched. Rejected: a retrofit pass now.
+- 2026-11-29 Gameplay randomness: one seeded generator for new systems only; old code moves over when touched. Rejected: a retrofit pass now. Changed 2026-12-10, see below.
 - 2026-11-29 Saves: sample saves per format plus a `--load-check` flag.
 - 2026-11-29 Auto-updates come with the first GitHub release (card `relzip`), not before.
 - 2026-11-29 A `--check-shots` mode so Claude can see its own changes in the real game; built before the 5.45 feel pass.
 - 2026-11-29 The five unused `.glb` files left `resources/` for `tools/blender/old/`.
 - 2026-11-29 Task board: the Jello server (drag and drop) was too heavy and laggy; replaced by a read-only page from the shared board kit (`Board.bat`). The owner only looks; Claude moves cards in the JSON files. Jello deleted.
+- 2026-12-09 Task board again: the JSON cards and HTML page were "too overdesigned" for one reader; now one `claude/board.md` (shared kit), finished cards deleted (owner picked "drop done entirely").
+- 2026-12-10 Tools before the feel pass: the tools plan (`tools-plan.md`, card `tools`) is built before the 5.45 feel pass, to cut tokens per session and give Claude eyes. Order (owner): the seven playtest tools (bot, chaos, check-shots, accessibility toggles, AI-wording check, file map refresher, bench), then wrap-up script, bug key with scenarios, hot reload with presets, play log. Rejected: running the playtest personas now (most could only read the game, not play it). Revisit if the plan stalls past Phase 3 with the core pass untouched.
+- 2026-12-10 Tools go in the most general place they work: formats and Node tools in the root kit, C# runtime pieces in Raykit, only game-specific parts here (owner: "as many as possible ... added to the rootkit").
+- 2026-12-10 Chaos and replay input: a Raykit input wrapper over the Raylib input calls. Rejected: real Windows input (takes over the mouse, no replay); game methods only (misses input routing bugs).
+- 2026-12-10 Play log: on in every copy, local only, never sent, said in Read Me First. Rejected: off by default; only the owner's copies.
+- 2026-12-10 GameRandom now (owner's call), with `Rng` drawing from it, so every existing `Rng` caller is seeded; seed and state saved with the world. Replaces the 2026-11-29 new-systems-only rule. Rejected: seeding `Rng` for tool runs only.

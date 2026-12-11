@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Raykit;
 
 // Keeps the terrarium between runs. There is one save file: it's written every couple of minutes and on quit,
 // and read back when the game starts. "New world" in the Esc menu starts over.
@@ -89,9 +90,12 @@ public class SaveGame
     }
 
     // Everything back to how a first run starts: an empty SaveData is a brand-new world, then wild seed is scattered.
-    public void StartNewWorld(GameEngine engine)
+    // The world's random sequence starts from the seed (a tool run's --seed), or a fresh one.
+    public void StartNewWorld(GameEngine engine, int? seed = null)
     {
-        Apply(new SaveData { Terrain = Terrain.Roll(engine.World.HalfSize) }, engine);    // a new world rolls fresh ground
+        Rng.Start(seed ?? GameRandom.FreshSeed());
+        TerrainSave terrain = Terrain.Roll(engine.World.HalfSize);    // a new world rolls fresh ground from the sequence
+        Apply(new SaveData { Terrain = terrain, Random = Rng.ToSave() }, engine);
         engine.SeedStartingWorld();
     }
 
@@ -107,6 +111,7 @@ public class SaveGame
             GameVersion = GameEngine.Version,
             SavedAt = DateTime.Now,
             SimTime = engine.SimTime,
+            Random = Rng.ToSave(),
             ClockDays = engine.Clock.Days,
             Weather = engine.Weather.ToSave(),
             Story = engine.Story.ToSave(),
@@ -158,6 +163,7 @@ public class SaveGame
     {
         World world = engine.World;
         world.Clear();
+        Rng.Restore(data.Random);    // first: everything below may roll (a save from before 5.49 gets a fresh seed)
         Terrain.FromSave(data.Terrain, world.HalfSize);    // first: everything below stands on it (no terrain saved = flat ground)
         engine.SelectedBird = null;
         engine.SelectedFeeder = null;
@@ -294,6 +300,7 @@ public class SaveData
 
     // THE PLAYER
     public float SimTime { get; set; }
+    public RandomSave? Random { get; set; }                           // the world's random sequence (Rng); null before 5.49 (a fresh seed)
     public TerrainSave? Terrain { get; set; }                         // the ground's seed and height; null before 5.23 (flat ground)
     public double? ClockDays { get; set; }                          // the world's calendar (WorldClock.Days); null before 4.92
     public WeatherSave? Weather { get; set; }                         // the rain, the clouds, the wet ground and its puddles; null before 4.96

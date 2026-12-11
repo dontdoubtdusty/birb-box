@@ -202,26 +202,8 @@ Flavor ideas (the order they'll be done in is on the board card `flair`):
 - Which weather comes after thunderstorms (wind or snow), and whether a forecast ever shows in the room (a barometer was offered and not picked).
 
 ## Beyond mechanics (game kit, section 6)
-Statuses: not started, rough, good, done, deliberately minimal. First filled by Claude on 2026-11-29 from this file,
-`decisions.md` and the session log, not from play: the owner corrects any row. Status of builds lives on the board; this
-table only says how far each area of the whole game has come. A build that moves an area updates its row.
-
-| Area | Status | Notes |
-|---|---|---|
-| Core loop | rough | The Core pass (Nov 11) exists because a session felt flat. Step 1 (feeding comes alive) is under way: bucket, learned spots and good pours in 5.47.0. Steps 2 to 6 are not built. |
-| Game feel | rough | Hands, the chunky rocker, the dive into the Hologram View, birds that blink and preen. The 5.45 feel pass is picked; `--check-shots` (needed to judge it) is not built yet. |
-| Player agency | rough | Pouring, feeders, the store and the Designer. Shaping the garden (nest boxes, perches, plants) and gifts are planned in the Core pass. |
-| Progression | rough | Regulars who return, feathers, Designer species. Bird lives (week-long lives, pairs, nests, chicks, the chronicle) are steps 2 to 6. |
-| Challenge and balance | deliberately minimal | Cozy rule: nothing punishes, nothing dies of neglect. The feeding numbers (`code-rules.md`) and store prices are first guesses, tuned by play. |
-| Reward systems | rough | Feathers per tier buy seeds and feeders. Store pricing by tier is not settled (Species section), and garden pieces and gifts are not built. |
-| Worldbuilding | good | The hearthsickness company, the medieval-future flavor, the readability rule. The company's name and species heraldry are undecided. |
-| Level and environment design | good | Uneven ground, the pool, the creek, rocks, sprouts, puddles. Trees, reeds, lily pads, stepping stones and critters are planned. |
-| Story and narrative | rough | The Storyteller, events cast real birds, each bird keeps a record. Squabble, Lost fledgling, Gilded Hour and the chronicle journal are planned. |
-| Art direction | good | A subtle hologram, walnut and brass, one material model for the room, faceted Blender birbs. Low-poly hands are planned. |
-| Sound and music | rough | Bird calls, creek, rain, thunder, rocker clacks and the radio. Storyteller events have no sounds yet. |
-| UX and interface | rough | Many panels are ImGui stand-ins; the HUD clock waits for the day dial. The order of replacing them with in-world controls is an open decision. |
-| Technical quality | rough | Hologram quality settings, saves and settings kept apart, the wiki. `--check-shots`, sample saves with `--load-check`, and the first release with auto-updates are still to come. |
-| Originality and identity | good | A holographic bird terrarium on a spaceship table, sold by a company curing homesickness with a half-remembered Middle Ages. |
-
-Weakest that matter now: the core loop (finish Core pass step 1 and judge it in play), with game feel right behind it,
-which needs `--check-shots` first.
+The status of each area (not started, rough, good, done, deliberately minimal), its notes and which areas matter now
+live on the Design tab (areas section) of `claude/design-doc.html` (data block, `areas`), moved there on 2026-11-29. Status of
+builds lives on the board; the areas only say how far each part of the whole game has come. A build
+that moves an area updates its entry there. Statuses marked "from docs" were Claude's reading, not play: the owner
+corrects any of them.

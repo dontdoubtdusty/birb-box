@@ -1,0 +1,133 @@
+# Birb Cube board
+
+## Doing
+- **Feathers: easier to see, hover feedback** `featerhover` [Feathers]: Feathers should be slightly easier to see, and give feedback on hover (glow or lift, maybe cursor). Look: `WorldDrawer.DrawFeathers`, `Feather.Length/Width`; hover can reuse the nearest-feather pick in `MousePicking`. Estimate 30-50k tokens.
+- **Chat labels blurry in hologram / up close** `labelblur` [Labels, Bug]: The 'entered the chat' lines blur inside the hologram and when close to the camera. Suspected cause: labels drawn into the low-resolution hologram texture then glowed by post.fs; fix may be drawing them after the post pass. Needs a screenshot to confirm. Estimate 40-90k tokens.
+- **Core 1: Feeding comes alive** `core1` [High, Core]: Core pass step 1 of 6 (vision.md, Core pass, decided Nov 11). Feeding is the thing you do every session and it feels flat: birds ignore it, it lacks weight and sound, and you can't see what it did. Answers (Nov 11): bucket follows the cursor, left-panel bucket stays for mixing; all four reactions; all four feel items; payoff is the mark only (no log line); build one version at a time with a check-in after each; sounds made in code for now. 5.41 checks: the bucket shows faintly over the floor and not over panels, the store, the Esc menu or the Designer; a right-click tap drops a small pinch; holding tips it over about a second and pours faster; seed comes from the lip, not from above the bucket; the ring snaps around a feeder when the bucket is over it and seed lands in it; the seed shown inside matches the top layer (or the stirred mix) and drops as the bucket empties; it glides, not lags badly. Note: the bucket already pours unstirred layers top first (SeedBucket.Take), so Core 3's stirring rule partly exists.
+  - [x] 5.41: in-hologram bucket over the garden (faint on hover, full while pouring, glides after the mouse), tilt to pour faster (tap = pinch), seed falls from its lip, landing ring (around the feeder when it'll land in one) and dotted drop line
+  - [x] 5.42 (built Nov 11, needs testing): sounds made in code (SeedSounds.cs): pour rattle with a hologram shimmer that follows the tip, thins as the bucket empties and rises in pitch as the target feeder fills; landing patter by surface (dirt, tray wood, tube glass, rock; water keeps its plip) with voice limits; overflow spill sound. Recordings replace them: sounds/pour.wav, seed_dirt_N / seed_tray_N / seed_tube_N / seed_rock_N / seed_spill_N.wav. Feeders: tube shows a stripe per run of seed, rising smoothly, dipping and springing back on each bite; a full feeder visibly overflows off the rim on two sides; the landing ring turns amber from 85% full and pulses when full. Checks: rattle starts and stops with the tip, never clicks or crackles; a long pour patters instead of one loud crack; pouring into a nearly full tube climbs in pitch; levels feel right against the birds and the hum (PourVolume, TickVolume, ShimmerLevel in SeedSounds.cs).
+  - [x] 5.43 (built Nov 11, needs testing): birds notice and come: when your seed lands, every hungry bird within 14 (Tab: Notice your seed, times its food range) stops, turns and looks toward it (nearest set off first), then hops over, or flies a low arc if more than 6 away; a feeder you just filled also draws up to 3 birds that are only peckish (a rush). Squabbles: a bird reaching seed on the ground that landed under 30 s ago, with another bird already eating it, may square up (Tab: Squabble, 0.35 times both birds' Boldness: Faint-hearted 0.4, Wary 0.7, Stout-hearted 1.8); both puff up and face off about a second (new Squabble pose), the bolder one (Boldness times size, a little luck) calls and keeps eating, the other flaps 1.6 away and keeps off that pile 12 s. Feeders never squabble. A mark over a bird on the first bite of a meal that is your seed: a pale flat sparkle, or a solid 3D pink heart when it's its own favorite seed (HeartMesh, lit and fogged by the hologram shader, springs up a touch past full size and turns about its upright); rises and fades over 2.4 s; no log line, none for flock birds. Your seed is tracked per layer (SeedLayer.Poured), not saved, so seed from before a reload counts as wild. Checks: pour near a hungry group and heads come up together, then they set off nearest first; a far bird flies over and lands beside the pile, not on a rock or in the water; fill a feeder and a few not-hungry birds come; a squabble reads as two birds facing off, not jitter, and the loser does not come straight back; marks sit above name tags and read at the default zoom; the heart reads as a solid in the hologram (lit side, rim glow, scanlines), not too dark at dusk or night; no marks for natural drops or Scatter. Tuning: Bird.Reactions.cs (LookMin, FlyOverReach, FreshAge, SquabbleTime, ShunTime), Noticing.RushBirds, ChatMessages MarkSize / MarkRise / HeartColor / HeartSize / HeartSpin / HeartPop.
+  - [x] 5.47.0 (built Nov 25, needs testing; planned as 5.44, the number went to other work): learned feeding spots and good pours. Answers: memory per bird; a good pour is size plus seed something eats; regulars first; one log line per visit. Spots (Bird.Spots.cs): finishing a meal that had a bite of your seed teaches the bird that spot (within 3 strengthens and nudges an old one; at most 3, the weakest goes); every new visit fades them to 0.8, faint ones forgotten; saved, carried by regulars. A returning regular flies straight to its strongest spot ('Pip is back, and flew straight to the Almoner's Tray, as always.' from strength 2). A hungry bird with nothing in reach flies over to check its strongest spot it isn't at, at most every 45 s, and moves its home there ('went to look for seed at ...', regulars and named birds, once a visit). Seed within 2.5 of a spot counts 1.6x closer when choosing food. Good pours (BirdSpawner GOOD POURS): one unbroken pour (press to release) of 3+ piles rolls Tab 'Big pour draws a bird' (0.5) times piles/8, cut by night and rain like arrivals; 2-5 s after you let go a bird glides in low (height 5-7) from 24 away to the pour's middle: an away regular that eats the seed first (favorite seed in the pour 3x), else a new bird by pull; 90 s rest after one comes. Checks: pour in one place for a few meals, let a bird leave, and when it comes back it lands there with the log line; a hungry regular in an empty garden flies off to a spot and doesn't ping-pong; a quick tap never draws a bird, a long pour often does, and you see it come in out of the fog rather than pop in; old saves load (no spots yet). Tuning: top of Bird.Spots.cs (SpotMerge, VisitFade, SpotPull, SpotCheckRest), GoodPour, FullPour, PourCallRest, MistDistance in BirdSpawner.cs, SimTuning.PourCallChance.
+  - [ ] 5.45 feel pass (picked Nov 11): seed materializes as it leaves the lip with a glowing dust puff where it lands; flick to scatter (a quick drag while pouring flings seed wide, a third way next to tap and hold); eating leaves traces (pecking sounds, husks and shells that fade); spoilage shows (old seed darkens and dulls before fading); ground feeders kick seed out of heaps. Plus plants: sowing on purpose and making sprouts more satisfying; ask a question round first, candidates are the sprout ideas in claude/mechanics.json. Not picked: seed behaving by kind, a refill ritual, a rake (a chore), hand-feeding (Core 2), treats (Core 3).
+- **Recipe birbs** `recipes` [High, Designer, Species]: Designer engine: species as short recipe files built from a part kit. See the file map (PartKit, BirbRecipe, Recipes, RecipeGallery).
+  - [x] Part kit, recipe files, compile and Designer gallery (built Nov 6)
+  - [ ] Fix the kit's weak spots: Pointed wings, Topknot crest, Slim vs Long body
+  - [ ] Polish the 9 draft recipes (Goldplume lacks gold, Thornshrike mask, Mallow Teal head)
+  - [ ] Decide which recipes leave Draft and become game species (ask: species count, tiers, lure seeds, tastes)
+- **World Beautification: uneven ground, pool dip, stream** `stream` [Garden, Water, Terrain]: Gentle uneven ground, then the pool and a stream carved into it. Step B (about 20 files assume flat ground at Y=0) is the bulk. Before Trees. Design: `vision.md`, World Beautification. Steps, questions and checks: `archive/next-session-plan-2026-11-09.md`, World Beautification.
+  - [x] BirdMover WATER split done (Nov 5; water code is in BirdMover.Water.cs)
+  - [x] Decide relief, order, old saves, water touches (Nov 5)
+  - [x] A. Terrain height grid per new world, saved; FormatVersion bump; old save loads flat and offers New world
+  - [x] B. Every ground thing reads HeightAt (birds, seed, feathers, rocks, feeders, sprouts, splashes, hawk, labels, clicks, Hologram View eye); seed rolls downhill; puddles in hollows
+  - [x] C. Floor becomes a lit mesh; fog still hides the cut at the walls
+  - [x] D. Pool sits in a dip: bed sinks 0.4 below the shore, flat water surface 0.12 below it (5.25, untested)
+  - [x] E1-E3 built (5.25-5.30, tested Nov 7): creek drawn with flowing glints, swells with wet ground; birds sip, bathe and cross it; seed drifts downstream; trickle sound; minimap; spring stones
+  - [x] E4 built (5.32-5.33, untested, card v533): world 72x72; a new world's creek runs through the whole land, fog to fog through a bigger pond, 3-4 wide with riffles
+  - [ ] E5, creek behavior at the new size (after testing v533): edge arrivals that walk in over the creek, sipping and bathing spots along the long banks, the trickle along the full length, birds on both halves
+  - [ ] F. Reeds, lily pads, stepping stones
+  - [ ] Checks: nothing floats or sinks, clicks on slopes, nobody walks the deep middle, draw ms
+
+## Needs testing
+- **Mechanic Intersectionality Tool** `mit` [High, Tool]: Mechanic Intersectionality Tool (the user's name for it, Nov 11, written down at the end of a session because tokens were nearly out). Purpose: analyze each game mechanic, weigh it against each other one, and decide a percentage of intersectionality. The goal: every mechanic influences the others in some way. Nothing is decided yet: scoring method, mechanic list source, and tool form (script in tools/, a doc, or an in-game Tab panel) are all open and need asking at the start of the next session. Pushback to raise then: a score for all N x N pairs will mostly be noise unless 'influence' is defined concretely, and forcing every pair to connect can make the game cluttered, so the tool should rank and suggest rather than demand 100%. It also touches the Core pass (vision.md), so check that before proposing links.
+  - [x] Ask first: decided Nov 11. A hand-kept list in claude/mechanics.json; influence = an effect the player can see (code-only links don't count), direct effects only; 4 levels shown as a % (none 0, flavor 33, nudge 66, drives 100), each with a one-line reason; shown on a published page.
+  - [x] Built Nov 11: 28 mechanics, 112 links checked against the code at 5.41. Page: https://claude.ai/artifact/XngwAv4GZbA4iouqQqF3oj (source claude/design-doc.html, data published beside it as mechanics.json; republish after editing the data). Ranked list (most isolated first), matrix, readout per mechanic and pair, toggles to leave out room and tools and to count ideas.
+  - [x] First 28 ideas written (mostly sprouts and feeding, each tagged with the step it fits). Not one per zero pair: most zero pairs should stay zero.
+  - [ ] Keep it current: when a feature adds or removes a visible link, update claude/mechanics.json and republish (check at each wrap up). Standing rule now in session-log.md's header (Nov 11). Done for 5.42 and 5.43: feeders to pour (flavor), pour to needs (nudge, birds notice your seed), Nerve squabbles added to traits to needs; 114 links.
+- **Shareable download for friends** `relzip` [Release]: Self-contained win-x64 zip for friends, made by `Make Release Zip.bat` into "..\Birb Cube Release" (radio defaults and Read Me First.txt included, no music). You upload it by hand on GitHub Releases. Risks: the unsigned exe triggers SmartScreen (explained in Read Me First); cimgui.dll may need the VC++ redistributable on a clean PC.
+  - [x] Release script: self-contained win-x64 publish, zipped, no shortcuts
+  - [x] README: Windows only, play from the zip, build from source; Read Me First.txt has controls
+  - [x] Run Make Release Zip.bat: it finishes and the zip appears in "Birb Cube Release" (Nov 5)
+  - [x] Unzip to a new folder and double-click BirbCube.exe: game starts (Nov 5)
+  - [ ] Zip size is reasonable (tell me if it is over ~250 MB)
+  - [ ] Test on a PC without the .NET SDK or runtime (a friend's, or a clean VM)
+  - [ ] Commit and push, then upload the zip to GitHub Releases
+  - [ ] Auto-updates before the first GitHub release (decided 2026-11-29): Raykit.Updater (../raykit/src/Updater.cs; Dotburg's Updates.cs is the worked example), a release bat through ../claude/kit/release/make-release.ps1, the app's own update prompt. Save and settings move out of the install folder first (they sit next to the exe today).
+
+## Up next
+- **Tools plan: playtest and production tools** `tools` [High, Tools]: Decided 2026-12-10. Phases 0a to 12 in `claude/tools-plan.md`. Done: 0a (5.49.0: Harness, smoke, GameRandom), 0b (5.50.0: Raykit Input, `--run record` / `--run replay`, replay matched a 40 s recording exactly), 1 (5.51.0: `--run shots`, `Check Shots.bat`, kit `shot-diff.js` and `before-after.ps1`). Next: Phase 2, bench. Shared pieces go in the root kit (`../claude/kit/tools/`, `../claude/tools/`) and Raykit; only game-specific parts here. Estimate 800k-1.3M tokens over several sessions.
+  - [ ] 0a formats, runner, report, GameRandom
+  - [ ] 0b input wrapper
+  - [ ] 1 check-shots
+  - [ ] 2 bench
+  - [ ] 3 player bot
+  - [ ] 4 chaos mode
+  - [ ] 5 accessibility toggles and contrast check
+  - [ ] 6 AI-wording check
+  - [ ] 7 file map refresher
+  - [ ] 8 wrap-up script
+  - [ ] 9 bug key and scenarios
+  - [ ] 10 hot reload and presets
+  - [ ] 11 play log
+  - [ ] 12 Dotburg Town hookup, Increment Valley report, kit audit check
+- **Seeded GameRandom and old-save load check** `seedsave` [Tools]: Two day-one game rules brought in late (decided 2026-11-29, game kit ../claude/kit/game/README.md). Run --load-check after any save change.
+  - [ ] GameRandom: one seeded generator for gameplay (seed saved with the world). Changed 2026-12-10: built in card `tools` Phase 0a, with `Rng` drawing from it so all existing callers are seeded
+  - [ ] tests/saves/: one real save per FormatVersion still loadable (1, 2, 3 if you still have them; at least the current one)
+  - [ ] --load-check: loads every save in tests/saves/ headless, reports pass/fail per file, exits non-zero on a failure
+- **Player-placed rocks** `playerrocks` [Rocks]: Player can add rocks, big and small. Open: control (in-world, as the project prefers, or an ImGui stand-in first), moving and removing, limits. Build after 5.16 and 5.17 compile and pass testing. Rocks already save; birds, food, pool and lush ring must respect new ones. Estimate 80-150k tokens.
+- **Run the design interview** `designinterview` [Design]: Game kit 1.3.0 added a design interview: nine core questions (`claude/kit/game/README.md` section 1). This game already exists, so use each question's **Old game** line where the answer is already built, and the new-game question where it is not. Pitch and pillars already in `vision.md` are checked against C4 and C6, not rewritten. Lessons by area: `claude/kit/game/design-extras.md`. Answers go on the design page's Design tab (`Design.bat` to edit).
+  - [ ] Claude runs the interview (C1 to C9, about three rounds of multiple choice)
+  - [ ] Answers written into claude/vision.md under Design answers
+  - [ ] Red flags (RF1 to RF20) checked against the game as it is now
+- **Step 11: Storyteller, more events** `s11` [High, Step 11, Simulation]: The pacer, Hawk's Shadow, Murmuration, Windfall and bird records are built (5.22, see its test card). Still to come: Rare visitor (needs per-species conditions), Lost fledgling (needs a young-bird behavior), Gilded Hour (light effect plus extra feathers), Squabble (with 12b), then the migration stopover (reuse Murmuration) and the DJ party. Questions: `archive/next-session-plan-2026-11-09.md`, Step 11.
+  - [x] Answer the questions: which events, how often, how they're announced, out of view too
+  - [x] Storyteller pacer with cooldowns
+  - [x] First events: Hawk's Shadow, Murmuration, Windfall
+  - [x] Tools panel buttons to fire each event
+  - [x] Events survive save and load, or drop cleanly
+  - [x] Checks: events never clump, each ends cleanly (tested Nov 5)
+  - [ ] Rare visitor
+  - [ ] Lost fledgling
+  - [ ] Gilded Hour
+- **De-tangling pass (weekly)** `detangle` [Upkeep]: The weekly pass, Thursday afternoons after the token reset. Split a file when it does several jobs, not because it's long. Next date and the watch list: `qa-plan.md` section 7.
+- **Medieval flair, pass 1: a name for the creek** `flair` [Flavor]: Strings only: a name for the creek (the weather words and the pool, the Wellspring, are done). Later passes, questions and checks: `archive/next-session-plan-2026-11-09.md`, Medieval flair pass. Style rule: `vision.md`, Flavor.
+  - [x] Weather words: Fair skies, Gathering, Mizzling, Showers, Downpour, Mending, Thunderstorm (in the code since 5.26-5.30, confirmed Nov 8)
+  - [ ] Name the creek and pick where it shows; check the Wellspring still fits a pond with no spring
+  - [ ] Smoke test (qa-plan.md section 3)
+  - [ ] The HUD word fits its slot and reads in order through a rain spell
+  - [ ] Commit
+- **Zoom up to the glass** `glasszoom` [Camera, Room]: Now that the device is smaller, zoom the room camera in up to the glass: you don't have to keep the control deck in view, you can zoom past it for a close look at the cube. The Hologram View stays as the closest, most immersive step, so there are three distances (framed room view, close look at the glass, standing in the garden). Design and open questions: `vision.md` (Camera and controls); sketch, checks and questions: `archive/next-session-plan-2026-11-09.md`, Zoom up to the glass.
+  - [ ] Lower the room camera's closest zoom (HoloCamera.MinDistance, now 18) so you can zoom past the deck up to the glass; tilt and aim as it comes in
+  - [ ] Check close range: near clip, cube edges and beams, label sizes, hologram render scale, wheel zoom with the minimap, pouring and the box's turn
+  - [ ] The Hologram View stays the closest, most immersive step: its dive starts cleanly from the closest zoom
+  - [ ] Decide how the deck is reached from up close (zoom out, or a key) and whether hands show
+- **Step 12b: Social** `s12b` [Step 12, Traits]: After Step 11. Quarrelsome birds shoo others off perches and seed piles, and the loser sulks on a rock (shared with the Squabble event). Nerve decides who gives way. Flock-kin follow a neighbor of their kind; Loners keep their distance.
+- **Step 14: Critters** `s14` [Step 14]: Small animals that come out of the fog, poke around, eat and leave, simulated like birds. Every question is still open: which critters and their names, feeders or only ground seed, how birds react, clickable or not, built in the Designer or from shapes, the pool and rain. Probably 2-3 sessions.
+
+## Ideas
+- **Wind (a Step 10b slice)** `wind` [Weather, Step 10]: Seed drifts and birds fly slower against it. Open: does it move the rain streaks too, which traits react.
+- **Snow (a Step 10b slice)** `snow` [Weather, Step 10]: The ground goes white, wear marks show as tracks, snow on the pool and puddles. Open: does snow replace rain in winter, a cold-hardy trait or Frostcrests leaning to it.
+- **Step 13c: Bird bath and comfort items** `s13c` [Step 13, Undecided]: Not decided. Bird bath: a store item placed like a feeder (`FeederPlacer` is the pattern), sipped and bathed at like the pool, perches on the rim; takes thirsty traffic off the pool (questions: shelf and price, how many, does it need filling). Comfort items on each species' shelf (dust bath, thistle sock, sunning stone) that change how long birds stay and how often they return; other garden pieces bought with feathers (a log, a berry bush) that change which birds come. Mulch (what rotted seed becomes). Weather tie-ins: rain helps sprouts, wind carries seed, snow buries ground seed, more bathers after rain stops.
+- **Step 12c: Mood** `s12c` [Step 12, Undecided]: Mood made from needs, weather and crowding, nudging behavior and shown on the card. The needs themselves landed in 5.10, so only mood is left here.
+- **Speed pass, then walk around the cabin** `speed` [Speed]: One focused speed pass first (`archive/next-session-plan-2026-11-09.md` section 4). Open decision in `vision.md`: WASD pans the view and would clash with walking.
+- **Birb Builder, character-creator style** `builder` [Designer]: Gap today: part offsets are measured from the birb's middle, not the parent (no sockets). Target: slots (Body, Head, Beak, Crest, Eyes, Wings, Tail, Legs, Feet) with mesh pickers from `slot_style` names, per-slot sliders and color presets, automatic symmetry, randomize; the raw editor stays as Advanced. Order: sockets, slot UI, sliders and colors, randomize (the species randomizer would reuse it; sockets first make random bodies hold together). Open: side window or full-screen workshop; can custom birbs be called anytime.
+- **More bird animation** `anim` [Animation]: All in `BirbAnimator.cs`, low risk. Still to do: anticipation and overshoot; follow-through springs on crest, tail and wingtips; look-at targets (food, birds, cursor); timing variety (holds and snaps); dust puffs, bouncing grains, wing gusts; an optional 12 fps toy mode. Done: squash and stretch, blink, fluff, wing stretch, sip, bathe, shake off, rain hunch, naps, preen, scratch.
+- **More garden** `garden` [Garden]: Not decided. Raked gravel curving round the rocks, moss patches on the ground, a stump or log, a shrub border. (Reeds, lily pads and stepping stones are part of World Beautification.)
+- **Bonds, memory and the chronicle** `bonds` [Simulation]: Not decided; after the staples. Bonds and families: birds that eat near each other become pals and travel together; rivals chase each other off feeders; a bonded pair nests (in a tree, once trees exist); chicks follow a parent and inherit looks and traits (each trait with a chance per parent). The biggest attachment payoff and the biggest build. Memory: a favorite feeder, a rival, the player's attention (a bird you follow or name grows used to you). The chronicle: a journal in the cabin recording notable moments in the house voice (firsts, rare visitors, last visits, pairs, hatchings, the first rainbow), doubling as a life list and collecting the birds' event records.
+- **Things you can make (no code)** `yours` [You]: Blender part models, Designer birbs, names and flavor lines, tuning numbers, reference footage, real sound recordings, music for the radio. Full list: `archive/next-session-plan-2026-11-09.md`, Backlog: what you can contribute.
+- **Forest ambience at night** `forestnight` [Sound, You]: Night version of the forest ambience (5.18 is daytime only; at night the Hologram View is silent apart from the hum). Needs a night recording from you; the code side is small. Reuses the stereo bed + random one-shots layout.
+  - [ ] A night recording: crickets or insects, an owl now and then, very few birds
+  - [ ] Same layout as the day set: forest_night_bed.ogg plus forest_night_N.wav one-shots in resources/sounds/ambience/
+  - [ ] Crossfade day and night beds through dusk and dawn (Ambience.cs now fades the day bed out with WorldClock Darkness; the night bed would fade in as it falls)
+  - [ ] Decide: dawn and dusk bird bouts (a bed of their own), and whether rain gets its own forest sound
+- **Trees that grow** `trees` [Garden, Simulation]: Saplings that grow into small trees birds perch, roost and shelter in. After World Beautification. Design: `vision.md` (The garden). Build sketch, questions and checks: `archive/next-session-plan-2026-11-09.md`, Trees.
+  - [ ] Answer the questions: how many, growth time, dying, self-seeding, berries, fog near walls
+  - [ ] Tree entity with growth, placed per world, saved
+  - [ ] Drawn from simple shapes in the hologram
+  - [ ] Branch perches, tree roosting, storm shelter
+  - [ ] Checks: height cap, perches free cleanly, nothing on water or rocks, draw ms full-grown
+- **Migration** `migration` [Species, Seasons]: Seasonal species, plus a stopover flock at a season's turn (a storyteller event close to the Murmuration). Design: `vision.md` (Species). Build sketch, questions and checks: `archive/next-session-plan-2026-11-09.md`, Migration.
+  - [ ] Answer the questions: which species when, goodbyes, flock-only species, out-of-view stopovers
+  - [ ] Seasons on Species, Birds.cs, species files and the Designer
+  - [ ] Arrivals and regulars follow the season
+  - [ ] Stopover flock event
+  - [ ] Checks: no out-of-season arrivals, flock comes and goes together, save and load
+- **Species randomizer** `randomizer` [Species, Designer]: A whole new species made at random, saved as a Designer species file. After migration, trees and the stream; Birb Builder sockets would help. Design: `vision.md` (Species). Build sketch, questions and checks: `archive/next-session-plan-2026-11-09.md`, Species randomizer.
+  - [ ] Answer the questions: trigger, stays or visits, name word lists, how far looks stray, rare ones
+  - [ ] Generator for SpeciesFile and BirbShape
+  - [ ] Checks: loads, saves, shows in LEDs and ATTRACTS; no repeated names; deleting works
+- **DJ dance party** `djparty` [Event, Step 11, Radio]: A rare storyteller event: two DJ birds turn up and the garden dances for about a song. Design: `vision.md` (Time, weather and events). Questions and checks: `archive/next-session-plan-2026-11-09.md`, DJ dance party.
+  - [ ] Answer the questions: radio or own tune, who and what the DJs are, rarity, who joins, event name
+  - [ ] The DJs and their spot
+  - [ ] Dance poses in BirbAnimator
+  - [ ] Soft color drift in light and fog
+  - [ ] Checks: no hard pulses, everyone settles back, save and load

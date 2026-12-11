@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -291,15 +292,15 @@ public class Tv : ITableSet
 
     public void HandleInput(Ray ray, bool blocked)
     {
-        if (held != Part.None && !Raylib.IsMouseButtonDown(MouseButton.Left)) held = Part.None;
+        if (held != Part.None && !Input.IsMouseButtonDown(MouseButton.Left)) held = Part.None;
 
         hovered = blocked && held == Part.None ? Part.None : PartUnderMouse(ray);
         if (hovered == Part.None && held == Part.None) return;
 
-        if (held == Part.None && Raylib.IsMouseButtonPressed(MouseButton.Left)) Press(hovered);
+        if (held == Part.None && Input.IsMouseButtonPressed(MouseButton.Left)) Press(hovered);
 
         // The wheel anywhere over the set turns the volume, but only while it's on (there's nothing to show otherwise)
-        float wheel = Raylib.GetMouseWheelMove();
+        float wheel = Input.GetMouseWheelMove();
         if (wheel != 0f && On) StepVolume(MathF.Sign(wheel) * VolumeStep);
     }
 
@@ -375,7 +376,7 @@ public class Tv : ITableSet
     public void PrepareDraw()
     {
         if (ShowingVideo) player.TakeFrame(UploadFrame);
-        else if (On && Raylib.GetTime() - snowMadeAt >= SnowFrameGap) MakeSnow();
+        else if (On && Input.GetTime() - snowMadeAt >= SnowFrameGap) MakeSnow();
 
         Raylib.BeginTextureMode(screen);
             Raylib.ClearBackground(GlassOff);
@@ -407,7 +408,7 @@ public class Tv : ITableSet
         }
         Raylib.UpdateTexture(snow, snowPixels);
         flicker = total / (SnowWide * SnowHigh * 128f);    // about 1, give or take
-        snowMadeAt = Raylib.GetTime();
+        snowMadeAt = Input.GetTime();
     }
 
     // Puts the player's newest frame into the video texture (made again when the video's size changes),

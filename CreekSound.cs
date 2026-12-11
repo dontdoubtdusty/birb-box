@@ -55,7 +55,7 @@ public static class CreekSound
             playing = true;
             Raylib.SetMusicVolume(loop, 0f);
             Raylib.PlayMusicStream(loop);
-            Raylib.SeekMusicStream(loop, Rng.Range(0f, Raylib.GetMusicTimeLength(loop)));    // no two visits start the same
+            Raylib.SeekMusicStream(loop, Rng.Loose.Range(0f, Raylib.GetMusicTimeLength(loop)));    // no two visits start the same
         }
         else if (playing && target <= AudibleBelow && level < AudibleBelow)
         {

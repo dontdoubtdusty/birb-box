@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Raykit;
 
 // The glowing edges of the hologram cube, drawn back to front in the hologram pass (Draw):
 //  - scanline walls on the four sides (fieldwall.fs): faint lines drifting up, fading toward the top and on the side facing the camera
@@ -40,7 +41,7 @@ public class FieldEdges
     {
         Raylib.SetShaderValue(wallShader, locWallViewPos, camera.Position, ShaderUniformDataType.Vec3);
         Raylib.SetShaderValue(wallShader, locWallHeight, wallHeight, ShaderUniformDataType.Float);
-        Raylib.SetShaderValue(wallShader, locWallTime, (float)Raylib.GetTime(), ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(wallShader, locWallTime, (float)Input.GetTime(), ShaderUniformDataType.Float);
     }
 
     // The cube's floor corner i (0 to 3, going around), turned by yaw, in scene space.

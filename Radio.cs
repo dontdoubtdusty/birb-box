@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -128,7 +129,7 @@ public class Radio : ITableSet
     // Mouse input. ray: from the camera through the mouse, in room space. blocked: a panel or ImGui has the mouse.
     public void HandleInput(Ray ray, bool blocked)
     {
-        if (held != Part.None && !Raylib.IsMouseButtonDown(MouseButton.Left))
+        if (held != Part.None && !Input.IsMouseButtonDown(MouseButton.Left))
         {
             if (held == Part.Tuning) tuningSettles = true;
             held = Part.None;
@@ -137,19 +138,19 @@ public class Radio : ITableSet
         hovered = blocked && held == Part.None ? Part.None : PartUnderMouse(ray);
         if (hovered == Part.None && held == Part.None) return;
 
-        if (held == Part.None && Raylib.IsMouseButtonPressed(MouseButton.Left)) Press(hovered);
+        if (held == Part.None && Input.IsMouseButtonPressed(MouseButton.Left)) Press(hovered);
 
         // Dragging a knob: right or up turns it up
         if (held == Part.Volume || held == Part.Tuning)
         {
-            Vector2 delta = Raylib.GetMouseDelta();
+            Vector2 delta = Input.GetMouseDelta();
             float turn = delta.X - delta.Y;
             if (held == Part.Volume) SetVolume(Player.Volume + turn * VolumeDragRate);
             else Player.Tuning = Math.Clamp(Player.Tuning + turn * TuneDragRate, 0f, 1f);
         }
 
         // The wheel turns whichever knob it's over
-        float wheel = Raylib.GetMouseWheelMove();
+        float wheel = Input.GetMouseWheelMove();
         if (wheel != 0f && held == Part.None)
         {
             if (hovered == Part.Volume) SetVolume(Player.Volume + wheel * VolumeWheelStep);

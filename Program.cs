@@ -1,10 +1,17 @@
 using System.Runtime.InteropServices;
+using Raykit;
 
 public class Program
 {
-    // Plays the game. Two flags for the build and the wiki instead:
+    // Plays the game. Flags for the build, the wiki and tool runs instead:
     //   --wiki-html <file>    writes the wiki page (Wiki.cs) and wiki-problems.txt beside it if links or pictures are broken, then exits
-    //   --wiki-shots <folder> takes the wiki's pictures into the folder (WikiShots.cs), then exits; never touches the save
+    //   --run <mode> [--seed <n>] [--out <folder>]
+    //                         a tool run (Raykit Harness, kit format in ../claude/kit/tools/README.md): a throwaway world
+    //                         from the seed, never saved; writes a report ending in a verdict line, exit code 0 or 1.
+    //                         Modes: smoke (SmokeTest.cs), shots [--scenes a,b] (CheckShots.cs, pictures into --out),
+    //                         wiki-shots (WikiShots.cs, pictures into --out),
+    //                         record [--seconds <n>] and replay [--in <file>] (InputRuns.cs)
+    //   --wiki-shots <folder> the same as --run wiki-shots --out <folder> (tools/make-wiki-images.ps1 uses it)
     static void Main(string[] args)
     {
         int wikiAt = Array.IndexOf(args, "--wiki-html");
@@ -14,17 +21,38 @@ public class Program
             return;
         }
         int shotsAt = Array.IndexOf(args, "--wiki-shots");
-        string? shots = shotsAt >= 0 && shotsAt + 1 < args.Length ? Path.GetFullPath(args[shotsAt + 1]) : null;
+        if (shotsAt >= 0 && shotsAt + 1 < args.Length) args = new[] { "--run", "wiki-shots", "--out", args[shotsAt + 1] };
+        if (Harness.RequestedMode(args) != null)
+        {
+            RunTool(args);
+            return;
+        }
 
         try
         {
             GameEngine gameEngine = new GameEngine();
-            gameEngine.Run(shots);
+            gameEngine.Run();
         }
         catch (Exception e)
         {
             ReportCrash(e);
         }
+    }
+
+    // A tool run. No message box on a crash: the report holds the error and the exit code says it failed.
+    private static void RunTool(string[] args)
+    {
+        float? seconds = float.TryParse(new Args(args).Value("--seconds"), out float s) ? s : null;    // record only
+        Dictionary<string, Action<ToolRun>> modes = new()
+        {
+            ["smoke"] = run => new GameEngine().RunTool(run, r => SmokeTest.Run(GameEngine.Instance, r)),
+            ["wiki-shots"] = run => new GameEngine().RunTool(run, r => WikiShots.Run(GameEngine.Instance, r)),
+            ["shots"] = run => new GameEngine().RunTool(run, r => CheckShots.Run(GameEngine.Instance, r)),
+            ["record"] = run => new GameEngine().RunTool(run, r => InputRuns.Record(GameEngine.Instance, r, seconds)),
+            ["replay"] = run => new GameEngine().RunTool(run, r => InputRuns.Replay(GameEngine.Instance, r)),
+        };
+        string version = GameEngine.Version.Replace("Birb Cube ", "");
+        Harness.Run(args, "Birb Cube", version, modes);
     }
 
     // Writes the wiki page for the build. Problems (broken links, missing pictures, or the error that stopped it) go

@@ -41,7 +41,7 @@ public static class Terrain
     // A new roll: a fresh seed at the amplitude the tools panel asks for.
     public static TerrainSave Roll(float worldHalfSize)
     {
-        Build(Random.Shared.Next(1, int.MaxValue), SimTuning.Now.TerrainHeight, worldHalfSize);
+        Build(Rng.Next(int.MaxValue - 1) + 1, SimTuning.Now.TerrainHeight, worldHalfSize);
         return ToSave();
     }
 

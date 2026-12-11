@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Raykit;
 
 // Draws the sprouts (Sprout.cs) inside the hologram, as part of WorldDrawer: each one is a tuft of grass blades
 // plus a few stalks that bend under seedheads in their seed's color. Every blade, stalk and head grain goes into
@@ -28,7 +29,7 @@ public partial class WorldDrawer
     // Adds every sprout in view to the grain batches. Called by DrawFood before the batches are drawn.
     private void AddSprouts(ViewWindow view)
     {
-        float time = (float)Raylib.GetTime();
+        float time = (float)Input.GetTime();
         foreach (Sprout sprout in World.Instance.GetAllEntities<Sprout>())
         {
             if (!view.IsShown(sprout.Position, 0.5f + Sprout.Reach)) continue;

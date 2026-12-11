@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -47,9 +48,9 @@ public class SidePanels
     public void Update(GameEngine engine, bool mouseBlockedByImGui)
     {
         Layout();
-        if (mouseBlockedByImGui || !Raylib.IsMouseButtonPressed(MouseButton.Left)) return;
+        if (mouseBlockedByImGui || !Input.IsMouseButtonPressed(MouseButton.Left)) return;
 
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
         for (int i = 0; i < buttonCenters.Length; i++)
         {
             if (Vector2.Distance(mouse, buttonCenters[i]) > ButtonRadius) continue;
@@ -69,8 +70,8 @@ public class SidePanels
     // is at its edge of the screen or on it (or holding the button down on it, so a drag on the map isn't cut short).
     public void UpdateSlide(float dt, bool hideable)
     {
-        Vector2 mouse = Raylib.GetMousePosition();
-        bool held = Raylib.IsMouseButtonDown(MouseButton.Left);
+        Vector2 mouse = Input.GetMousePosition();
+        bool held = Input.IsMouseButtonDown(MouseButton.Left);
         bool wantLeft = !hideable || mouse.X <= PeekBand || (leftShown > 0.5f && (held || Near(mouse, LeftColumn)));
         bool wantRight = !hideable || mouse.X >= Raylib.GetScreenWidth() - PeekBand
                          || (rightShown > 0.5f && (held || Near(mouse, RightColumn)));
@@ -95,7 +96,7 @@ public class SidePanels
     // True when the mouse is over either column, so clicks and the wheel don't fall through to the hologram.
     public bool IsMouseOver()
     {
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
         return Raylib.CheckCollisionPointRec(mouse, LeftColumn) || Raylib.CheckCollisionPointRec(mouse, RightColumn);
     }
 
@@ -167,7 +168,7 @@ public class SidePanels
     // Round brass buttons. The active one is lit with the hologram color.
     private void DrawButtons(GameEngine engine, Color accent)
     {
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
 
         for (int i = 0; i < buttonCenters.Length; i++)
         {

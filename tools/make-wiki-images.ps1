@@ -21,7 +21,7 @@ if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
 New-Item -ItemType Directory -Force $tmp | Out-Null
 New-Item -ItemType Directory -Force $out | Out-Null
 Start-Process -FilePath $exe -ArgumentList "--wiki-shots `"$tmp`"" -WorkingDirectory (Split-Path $exe) -Wait
-$log = Join-Path $tmp 'wiki-shots.txt'
+$log = Join-Path $tmp 'last.txt'    # the tool run's report: a line per scene, the verdict last
 if (Test-Path $log) { Get-Content $log } else { "The game wrote no report (did it crash? see crash.txt next to the exe)." }
 
 # Each PNG, scaled down if needed, saved as a JPEG of the same name.

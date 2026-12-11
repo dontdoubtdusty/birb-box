@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -129,16 +130,16 @@ public class HoloCamera
         ClickedThisFrame = false;
         DoubleClickedThisFrame = false;
         TurnThisFrame = 0f;
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
 
-        if (Raylib.IsMouseButtonPressed(MouseButton.Left) && !mouseBlockedByUI)
+        if (Input.IsMouseButtonPressed(MouseButton.Left) && !mouseBlockedByUI)
         {
             mouseHeld = true;
             dragging = false;
             pressPosition = mouse;
         }
 
-        if (mouseHeld && Raylib.IsMouseButtonDown(MouseButton.Left))
+        if (mouseHeld && Input.IsMouseButtonDown(MouseButton.Left))
         {
             if (!dragging && Vector2.Distance(mouse, pressPosition) > DragThreshold)
             {
@@ -149,7 +150,7 @@ public class HoloCamera
             }
             if (dragging)
             {
-                Vector2 delta = Raylib.GetMouseDelta();
+                Vector2 delta = Input.GetMouseDelta();
                 if (dragTurns)
                 {
                     TurnThisFrame += delta.X * DragSensitivity;
@@ -165,7 +166,7 @@ public class HoloCamera
             }
         }
 
-        if (mouseHeld && Raylib.IsMouseButtonReleased(MouseButton.Left))
+        if (mouseHeld && Input.IsMouseButtonReleased(MouseButton.Left))
         {
             ClickedThisFrame = !dragging;
             mouseHeld = false;
@@ -175,18 +176,18 @@ public class HoloCamera
 
         if (!InHologramView && !mouseBlockedByUI && !wheelUsedElsewhere)
         {
-            float wheel = Raylib.GetMouseWheelMove();
+            float wheel = Input.GetMouseWheelMove();
             Distance = Math.Clamp(Distance - wheel * 1.2f, MinDistance, MaxDistance);
             if (wheel != 0f) distanceGoal = null;
         }
 
         if (distanceGoal is float goal)
         {
-            Distance += (goal - Distance) * (1f - MathF.Exp(-LeanRate * Raylib.GetFrameTime()));
+            Distance += (goal - Distance) * (1f - MathF.Exp(-LeanRate * Input.GetFrameTime()));
             if (MathF.Abs(goal - Distance) < 0.02f) { Distance = goal; distanceGoal = null; }
         }
 
-        float step = Raylib.GetFrameTime() / (InHologramView ? EnterTime : LeaveTime);
+        float step = Input.GetFrameTime() / (InHologramView ? EnterTime : LeaveTime);
         viewBlend = Math.Clamp(viewBlend + (InHologramView ? step : -step), 0f, 1f);
 
         UpdateCameraPosition();
@@ -196,7 +197,7 @@ public class HoloCamera
     // A double-click uses up both clicks, so a third quick click starts over.
     private void CheckDoubleClick(Vector2 mouse)
     {
-        double now = Raylib.GetTime();
+        double now = Input.GetTime();
         bool quick = now - lastClickTime <= DoubleClickTime;
         bool close = Vector2.Distance(mouse, lastClickPosition) <= DoubleClickReach;
         if (quick && close)

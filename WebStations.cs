@@ -440,7 +440,7 @@ public class WebStations
         }
         catch (Exception) { }
 
-        names = names.OrderBy(_ => Rng.Next(1000)).ToList();
+        names = names.OrderBy(_ => Rng.Loose.Next(1000)).ToList();
         foreach (string fallback in FallbackServers)
         {
             if (!names.Contains(fallback)) names.Add(fallback);

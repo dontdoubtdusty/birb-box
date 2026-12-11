@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -267,7 +268,7 @@ public partial class WorldDrawer
             wearVersion = -1;
         }
 
-        double now = Raylib.GetTime();
+        double now = Input.GetTime();
         if (wear.Version == wearVersion || now - wearUploadedAt < WearUploadInterval) return;
 
         float[] cells = wear.Cells;
@@ -350,7 +351,7 @@ public partial class WorldDrawer
             if (full >= NearlyFull)
             {
                 float warn = MathEx.Smooth(NearlyFull, 1f, full);
-                if (full >= 0.99f) warn *= 0.65f + 0.35f * MathF.Sin((float)Raylib.GetTime() * 8f);
+                if (full >= 0.99f) warn *= 0.65f + 0.35f * MathF.Sin((float)Input.GetTime() * 8f);
                 ring = Palette.Mix(ring, new Color(WarnAmber.R, WarnAmber.G, WarnAmber.B, ring.A), warn);
             }
         }
@@ -533,7 +534,7 @@ public partial class WorldDrawer
     {
         // Animation follows simulation time, so it freezes when paused and speeds up with the sim.
         GameEngine engine = GameEngine.Instance;
-        float animDt = engine.Paused ? 0f : Raylib.GetFrameTime() * engine.SimSpeed;
+        float animDt = engine.Paused ? 0f : Input.GetFrameTime() * engine.SimSpeed;
 
         foreach (Bird bird in World.Instance.GetAllEntities<Bird>())
         {

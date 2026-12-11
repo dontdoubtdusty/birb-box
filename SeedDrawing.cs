@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Raykit;
 
 // Draws the seed piles inside the hologram, as part of WorldDrawer. Also owns the two grain batches
 // (round and block) that the sprouts (SproutDrawing.cs), the pool's splash droplets and the rain (RainDrawing.cs) add to as well.
@@ -78,7 +79,7 @@ public partial class WorldDrawer
     private void AddStream(Food food, Vector3 local, ViewWindow view)
     {
         float trail = MathF.Min(MaxStream, food.FallSpeed * StreamPerSpeed);
-        float tumble = (float)Raylib.GetTime() * SpinRate;
+        float tumble = (float)Input.GetTime() * SpinRate;
 
         foreach (SeedLayer layer in food.Layers)
         {

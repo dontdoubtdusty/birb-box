@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -60,11 +61,11 @@ public class MiniMap
     // In the store, clicking the zoo camera fogs the box back to the birds.
     private void HandleZooCamClick(GameEngine engine, bool mouseBlockedByImGui)
     {
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
         zooCamHovered = !mouseBlockedByImGui && !engine.Mode.IsSwitching && !engine.Tag.IsMouseOver(engine.Store)
                         && Raylib.CheckCollisionPointRec(mouse, mapArea);
 
-        if (zooCamHovered && Raylib.IsMouseButtonPressed(MouseButton.Left))
+        if (zooCamHovered && Input.IsMouseButtonPressed(MouseButton.Left))
         {
             engine.Mode.SwitchTo(BoxScene.Birds);
         }
@@ -72,14 +73,14 @@ public class MiniMap
 
     private void HandleDragging(GameEngine engine, bool mouseBlockedByImGui)
     {
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
 
-        if (Raylib.IsMouseButtonPressed(MouseButton.Left) && !mouseBlockedByImGui
+        if (Input.IsMouseButtonPressed(MouseButton.Left) && !mouseBlockedByImGui
             && Raylib.CheckCollisionPointRec(mouse, mapArea))
         {
             dragging = true;
         }
-        if (!Raylib.IsMouseButtonDown(MouseButton.Left))
+        if (!Input.IsMouseButtonDown(MouseButton.Left))
         {
             dragging = false;
         }
@@ -94,9 +95,9 @@ public class MiniMap
     // The +/- buttons jump the hologram between its fixed zoom levels.
     private void HandleZoomButtons(GameEngine engine, bool mouseBlockedByImGui)
     {
-        if (!Raylib.IsMouseButtonPressed(MouseButton.Left) || mouseBlockedByImGui) return;
+        if (!Input.IsMouseButtonPressed(MouseButton.Left) || mouseBlockedByImGui) return;
 
-        Vector2 mouse = Raylib.GetMousePosition();
+        Vector2 mouse = Input.GetMousePosition();
         if (Raylib.CheckCollisionPointRec(mouse, zoomInButton)) engine.View.StepZoom(1);
         if (Raylib.CheckCollisionPointRec(mouse, zoomOutButton)) engine.View.StepZoom(-1);
     }
@@ -104,8 +105,8 @@ public class MiniMap
     // Scrolling on the map zooms the hologram, and the map zooms toward the cursor.
     private void HandleWheel(GameEngine engine, bool mouseBlockedByImGui)
     {
-        Vector2 mouse = Raylib.GetMousePosition();
-        float wheel = Raylib.GetMouseWheelMove();
+        Vector2 mouse = Input.GetMousePosition();
+        float wheel = Input.GetMouseWheelMove();
         if (wheel == 0f || mouseBlockedByImGui || !Raylib.CheckCollisionPointRec(mouse, mapArea)) return;
 
         Vector2 underCursor = MapToWorld(mouse);
@@ -268,7 +269,7 @@ public class MiniMap
         Raylib.DrawRectangleLinesEx(mapArea, zooCamHovered ? 2f : 1f, Raylib.Fade(accent, zooCamHovered ? 1f : 0.4f));
 
         int x = (int)mapArea.X + 8, y = (int)mapArea.Y + 8;
-        bool blinkOn = (int)(Raylib.GetTime() * 2) % 2 == 0;
+        bool blinkOn = (int)(Input.GetTime() * 2) % 2 == 0;
         if (blinkOn) Raylib.DrawCircle(x + 4, y + 6, 4f, new Color(230, 60, 50, 255));
         UiText.Draw("REC", x + 12, y, HeaderSize, Palette.Text);
         int bottom = (int)(mapArea.Y + mapArea.Height);
@@ -302,7 +303,7 @@ public class MiniMap
     // A small square button with a + or - drawn from bars. Dimmed when there's no further level that way.
     private static void DrawZoomButton(Rectangle r, bool isPlus, bool enabled, Color accent)
     {
-        bool hovered = enabled && Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), r);
+        bool hovered = enabled && Raylib.CheckCollisionPointRec(Input.GetMousePosition(), r);
         Color color = enabled ? accent : Raylib.Fade(accent, 0.3f);
 
         if (hovered) Raylib.DrawRectangleRec(r, Raylib.Fade(accent, 0.2f));

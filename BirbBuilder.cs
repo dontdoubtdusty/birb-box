@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Raykit;
 
 // Draws a BirbShape part by part, through the hologram shader so birbs get fog and glow.
 // The meshes come from PartLibrary and the motion from BirbAnimator; this file only places them.
@@ -28,7 +29,7 @@ public static class BirbBuilder
     public static void Draw(BirbShape shape, Vector3 position, float yaw, float scale, Color tint, BirbMotion motion,
                             BirbPart? highlight = null)
     {
-        float pulse = 0.35f + 0.25f * MathF.Sin((float)Raylib.GetTime() * 6f);
+        float pulse = 0.35f + 0.25f * MathF.Sin((float)Input.GetTime() * 6f);
         Matrix4x4 placeBird = Raymath.MatrixMultiply(
             Raymath.MatrixMultiply(Raymath.MatrixScale(scale, scale, scale), Raymath.MatrixRotateY(yaw)),
             Raymath.MatrixTranslate(position.X, position.Y, position.Z));

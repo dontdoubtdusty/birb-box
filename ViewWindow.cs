@@ -1,3 +1,4 @@
+using Raykit;
 using System.Numerics;
 using Raylib_cs;
 
@@ -143,15 +144,15 @@ public class ViewWindow
         Vector2 right = new Vector2(-forward.Y, forward.X);
         Vector2 move = Vector2.Zero;
 
-        if (Raylib.IsKeyDown(KeyboardKey.W)) move += forward;
-        if (Raylib.IsKeyDown(KeyboardKey.S)) move -= forward;
-        if (Raylib.IsKeyDown(KeyboardKey.D)) move += right;
-        if (Raylib.IsKeyDown(KeyboardKey.A)) move -= right;
+        if (Input.IsKeyDown(KeyboardKey.W)) move += forward;
+        if (Input.IsKeyDown(KeyboardKey.S)) move -= forward;
+        if (Input.IsKeyDown(KeyboardKey.D)) move += right;
+        if (Input.IsKeyDown(KeyboardKey.A)) move -= right;
 
         if (move == Vector2.Zero) return false;
 
         // Divided by Zoom so panning feels the same speed on screen at any zoom.
-        float speed = PanSpeed / Zoom * (Raylib.IsKeyDown(KeyboardKey.LeftShift) ? 2.5f : 1f);
+        float speed = PanSpeed / Zoom * (Input.IsKeyDown(KeyboardKey.LeftShift) ? 2.5f : 1f);
         JumpTo(Center + Vector2.Normalize(move) * speed * dt);
         return true;
     }

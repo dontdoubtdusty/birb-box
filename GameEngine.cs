@@ -2,13 +2,14 @@ using System.Numerics;
 using Raylib_cs;
 using rlImGui_cs;
 using ImGuiNET;
+using Raykit;
 
 public class GameEngine
 {
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.48.1 Alpha";
+    public const string Version = "Birb Cube 5.51.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -162,8 +163,52 @@ public class GameEngine
         Sky = new SkyEvents();
     }
 
-    // wikiShots: a folder to take the wiki's pictures into (WikiShots.cs) instead of playing; nothing is loaded or saved.
-    public void Run(string? wikiShots = null)
+    // Plays the game: loads the save, runs frames until the window closes, saves.
+    public void Run()
+    {
+        Load();
+        Saves.LoadOrStartNew(this);
+        Settings.Load(this);    // after the window is up, since it may go fullscreen
+        WarmUp();
+
+        while (!Raylib.WindowShouldClose() && !Menu.QuitRequested)
+        {
+            Input.NextFrame();    // this frame's keys, mouse and frame time (Raykit Input; the real devices here)
+            float dt = Input.GetFrameTime();
+            Pacing.Update(dt);
+            LogSlowFrame(dt);
+            Update(dt);
+            Draw();
+        }
+
+        Saves.Save(this);    // closing the window or quitting from the menu both end up here
+        Settings.Save(this);
+        Shutdown();
+    }
+
+    // A tool run (--run <mode>, Program.cs): a fresh world from the run's seed with default settings and no sound,
+    // never saved over the player's; the mode steps it itself (through ShotUpdate and ShotDraw, or PlayFrame), then
+    // the game closes. Input is scripted (idle, mouse parked over the cabin wall) unless the mode swaps the source,
+    // and ImGui keeps no window layout, so every run starts the same.
+    public void RunTool(ToolRun run, Action<ToolRun> mode)
+    {
+        Load();
+        ImGuiHost.SetLayoutFile(null);
+        Saves.Off = true;
+        Sounds.Master = 0f;
+        Raylib.SetMasterVolume(0f);
+        Saves.StartNewWorld(this, run.Seed);
+        ScriptedInput script = new(run.Step);
+        script.SetMousePosition(Raylib.GetScreenWidth() / 2, 4);
+        Input.Use(script);
+        Input.NextFrame();
+        WarmUp();
+        try { mode(run); }
+        finally { Shutdown(); }
+    }
+
+    // Opens the window and loads everything the game needs before a world.
+    private void Load()
     {
         Window.Open(Version);
         Pacing.Start();    // vsync paces the frames; no timer on top (see FramePacing)
@@ -182,36 +227,6 @@ public class GameEngine
         UIHandler.LoadFont();
         rlImGui.EndInitImGui();
         UI.ApplyStyle();
-
-        if (wikiShots != null)
-        {
-            // The wiki's pictures: a fresh world with default settings and no sound, never saved over the player's.
-            Saves.Off = true;
-            Sounds.Master = 0f;
-            Raylib.SetMasterVolume(0f);
-            Saves.StartNewWorld(this);
-            WarmUp();
-            WikiShots.Run(this, wikiShots);
-            Shutdown();
-            return;
-        }
-
-        Saves.LoadOrStartNew(this);
-        Settings.Load(this);    // after the window is up, since it may go fullscreen
-        WarmUp();
-
-        while (!Raylib.WindowShouldClose() && !Menu.QuitRequested)
-        {
-            float dt = Raylib.GetFrameTime();
-            Pacing.Update(dt);
-            LogSlowFrame(dt);
-            Update(dt);
-            Draw();
-        }
-
-        Saves.Save(this);    // closing the window or quitting from the menu both end up here
-        Settings.Save(this);
-        Shutdown();
     }
 
     // Lets go of everything the game loaded and closes the window.
@@ -326,7 +341,7 @@ public class GameEngine
         UpdateRoomControls(ref input);
 
         // The Birb Designer takes over the hologram while it's open (see BirbDesigner.cs).
-        if (!input.KeyboardBlocked && Raylib.IsKeyPressed(KeyboardKey.B))
+        if (!input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.B))
         {
             Designer.Toggle(this);
             if (Designer.IsOpen) Camera.LeaveHologramView();    // the Designer works from the room view
@@ -340,7 +355,7 @@ public class GameEngine
         designerLeanedIn = false;
 
         if (!input.KeyboardBlocked) UpdateTimeKeys();
-        if (!input.KeyboardBlocked && Raylib.IsKeyPressed(KeyboardKey.Tab))
+        if (!input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.Tab))
         {
             UI.ShowTools = !UI.ShowTools;
         }
@@ -362,14 +377,14 @@ public class GameEngine
     // Picking a speed also unpauses. Both the number row and the keypad work; + also works unshifted (the = key).
     private void UpdateTimeKeys()
     {
-        if (Raylib.IsKeyPressed(KeyboardKey.P) || Raylib.IsKeyPressed(KeyboardKey.Space)) Paused = !Paused;
+        if (Input.IsKeyPressed(KeyboardKey.P) || Input.IsKeyPressed(KeyboardKey.Space)) Paused = !Paused;
 
-        if (Raylib.IsKeyPressed(KeyboardKey.One) || Raylib.IsKeyPressed(KeyboardKey.Kp1)) SetSpeed(1f);
-        if (Raylib.IsKeyPressed(KeyboardKey.Two) || Raylib.IsKeyPressed(KeyboardKey.Kp2)) SetSpeed(2f);
-        if (Raylib.IsKeyPressed(KeyboardKey.Three) || Raylib.IsKeyPressed(KeyboardKey.Kp3)) SetSpeed(4f);
+        if (Input.IsKeyPressed(KeyboardKey.One) || Input.IsKeyPressed(KeyboardKey.Kp1)) SetSpeed(1f);
+        if (Input.IsKeyPressed(KeyboardKey.Two) || Input.IsKeyPressed(KeyboardKey.Kp2)) SetSpeed(2f);
+        if (Input.IsKeyPressed(KeyboardKey.Three) || Input.IsKeyPressed(KeyboardKey.Kp3)) SetSpeed(4f);
 
-        if (Raylib.IsKeyPressed(KeyboardKey.Minus) || Raylib.IsKeyPressed(KeyboardKey.KpSubtract)) StepSpeed(-1);
-        if (Raylib.IsKeyPressed(KeyboardKey.Equal) || Raylib.IsKeyPressed(KeyboardKey.KpAdd)) StepSpeed(1);
+        if (Input.IsKeyPressed(KeyboardKey.Minus) || Input.IsKeyPressed(KeyboardKey.KpSubtract)) StepSpeed(-1);
+        if (Input.IsKeyPressed(KeyboardKey.Equal) || Input.IsKeyPressed(KeyboardKey.KpAdd)) StepSpeed(1);
     }
 
     // Runs the sim at this speed (and unpauses it).
@@ -430,7 +445,7 @@ public class GameEngine
     {
         FrameInput input = new FrameInput();
         // In the Hologram View the side columns slide off the screen and peek back when the mouse nears an edge
-        Sides.UpdateSlide(Raylib.GetFrameTime(), hideable: Camera.RoomHidden && !Menu.IsOpen);
+        Sides.UpdateSlide(Input.GetFrameTime(), hideable: Camera.RoomHidden && !Menu.IsOpen);
         Sides.Layout();
         input.TypingName = Hud.IsEditingName;
         Hud.UpdateTyping(this);
@@ -438,17 +453,17 @@ public class GameEngine
         input.MouseBlocked = input.MouseOverImGui || Hud.IsMouseOver(this) || Sides.IsMouseOver() || Tag.IsMouseOver(Store) || Ledger.IsMouseOver();
         input.KeyboardBlocked = input.TypingName || ImGui.GetIO().WantCaptureKeyboard;
 
-        if (!input.KeyboardBlocked && Raylib.IsKeyPressed(KeyboardKey.F))
+        if (!input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.F))
         {
             Window.ToggleFullscreen();
         }
         // Only typing blocks screenshots, not a focused slider or panel
         bool typingAnywhere = input.TypingName || ImGui.GetIO().WantTextInput;
-        if (!typingAnywhere && Raylib.IsKeyPressed(KeyboardKey.F9))
+        if (!typingAnywhere && Input.IsKeyPressed(KeyboardKey.F9))
         {
             Window.RequestScreenshot();
         }
-        if (!input.KeyboardBlocked && Raylib.IsKeyPressed(KeyboardKey.F1))
+        if (!input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.F1))
         {
             Wiki.OpenInBrowser();
         }
@@ -517,7 +532,7 @@ public class GameEngine
     {
         bool overControl = input.MouseBlocked || input.MouseOverRocker || input.MouseOverLogo;
         input.MouseOverBox = !overControl && View.RayHitsHologram(Mouse.RayInBox());
-        float wheel = Raylib.GetMouseWheelMove();
+        float wheel = Input.GetMouseWheelMove();
         bool wheelZoomsWorld = input.BirdsShowing
             && (Camera.InHologramView ? !input.MouseBlocked : input.MouseOverBox);
         float eyeTarget = Terrain.HeightAt(View.Center.X, View.Center.Y) * View.Zoom;    // the observer stands on the ground, eased so panning over a slope glides
@@ -760,7 +775,7 @@ public class GameEngine
                 break;
             case ItemKind.Ledger:
                 Store.SelectedItem = null;
-                Ledger.Open(Raylib.GetMousePosition());
+                Ledger.Open(Input.GetMousePosition());
                 break;
             case ItemKind.PageBack:
                 Store.TurnPage(-1);
@@ -771,7 +786,7 @@ public class GameEngine
             default:
                 Ledger.Close();
                 Store.SelectedItem = hit;
-                Tag.HangAt(Raylib.GetMousePosition());
+                Tag.HangAt(Input.GetMousePosition());
                 break;
         }
     }
@@ -816,10 +831,21 @@ public class GameEngine
 
     // ---------------- DRAW (no simulation changes) ----------------
 
-    // The wiki's pictures (WikiShots) step the game themselves: one update with a set step, or one drawn frame.
+    // Tool runs (WikiShots, SmokeTest) step the game themselves: one update with a set step, or one drawn frame.
     // HideUi leaves out the side columns, panels and windows, so a picture shows only the room and the hologram.
-    internal void ShotUpdate(float dt) => Update(dt);
+    // ShotUpdate reads the next scripted input frame first. PlayFrame is a whole frame for record and replay, which
+    // read the input frame themselves (InputRuns).
+    internal void ShotUpdate(float dt)
+    {
+        Input.NextFrame();
+        Update(dt);
+    }
     internal void ShotDraw() => Draw();
+    internal void PlayFrame(float dt)
+    {
+        Update(dt);
+        Draw();
+    }
     public bool HideUi;
 
     private void Draw()
@@ -857,11 +883,11 @@ public class GameEngine
         TableSet.DrawLabel(Camera.Camera, accent);
         drawPhases.Mark("panels");
 
-        rlImGui.Begin();
+        ImGuiHost.Begin();    // fed from Raykit Input, so a replay drives the ImGui windows too
             if (!Menu.IsOpen && !Designer.IsOpen) UI.Draw(this);
             if (!Menu.IsOpen && !Designer.IsOpen && OnTable == TableSetKind.Radio) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
             if (!Menu.IsOpen) Designer.DrawWindow(this);
-        rlImGui.End();
+        ImGuiHost.End();
         drawPhases.Mark("ImGui");
         Menu.Draw(this, accent);
         drawPhases.Mark("menu");

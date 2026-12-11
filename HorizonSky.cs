@@ -1,5 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
+using Raykit;
 
 // The Hologram View's sky: what you see past the garden's far fog while standing in it (see HoloCamera.Immersion).
 // A sky that follows the time of day (blue by day, a warm glow on the sun's side at dawn and dusk, stars and the moon
@@ -194,7 +195,7 @@ public class HorizonSky
         Raylib.SetShaderValue(shader, locSunShows, sunShows, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(shader, locMoonShows, moonShows, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(shader, locHoloColor, holoColor, ShaderUniformDataType.Vec3);
-        Raylib.SetShaderValue(shader, locTime, (float)Raylib.GetTime(), ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(shader, locTime, (float)Input.GetTime(), ShaderUniformDataType.Float);
         Raylib.SetShaderValue(shader, locAlpha, alpha, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(shader, locCloudCover, cloudCover, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(shader, locCloudDrift, cloudDrift, ShaderUniformDataType.Vec2);

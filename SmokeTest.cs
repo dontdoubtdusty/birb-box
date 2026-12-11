@@ -1,0 +1,79 @@
+using System.Numerics;
+using Raylib_cs;
+using Raykit;
+
+// The smoke test (BirbCube.exe --run smoke --seed <n>): a fresh world from the seed, the box powered on, then five
+// sim minutes left to run on its own, checked every sim second. It is a quick "does the game still run" check
+// after a change, not a test of any one feature. The report (Reports\smoke\last.txt beside the exe) lists the
+// checks, what the world looked like at the end, and any errors; the same seed gives the same report apart from
+// its second line, as long as the same species are in the cube (Designer species are the player's own, so the
+// installed copy and the dev build can differ). Never saved, no sound. The window shows while it runs; its input is
+// scripted (Raykit Input), so touching the mouse or keyboard does not change the run.
+public static class SmokeTest
+{
+    private const float Minutes = 5f;              // sim time run after the box is up
+    private const float PowerOnLimit = 20f;        // sim seconds the box gets to power on
+    private const float CheckEvery = 1f;           // sim seconds between checks of the whole world
+
+    // Runs the test and fills the report.
+    public static void Run(GameEngine engine, ToolRun run)
+    {
+        int steps = 0;
+        // One sim step; the window's messages are read now and then so Windows does not call it frozen.
+        void Step(float dt)
+        {
+            engine.ShotUpdate(dt);
+            if (++steps % 60 == 0) Raylib.PollInputEvents();
+        }
+
+        Input.SetMousePosition(Raylib.GetScreenWidth() / 2, 4);    // over the cabin wall, away from every control
+        Report report = run.Report;
+        // Designer species count too: the same seed gives the same run only with the same species in the cube.
+        report.Line("World", $"species in the cube: {string.Join(", ", Birds.All.Select(s => s.Key))}");
+        report.Line("World", $"terrain seed {Terrain.Seed}, {World.Instance.GetAllEntities<Food>().Count} piles of wild seed at the start");
+
+        engine.Projector.TurnOn();
+        bool poweredOn = run.AdvanceUntil(() => engine.Projector.Ready, PowerOnLimit, Step);
+        report.Check("the box powers on", poweredOn, poweredOn ? "" : $"not up after {PowerOnLimit} s");
+
+        HashSet<Bird> arrived = new();
+        int mostAtOnce = 0, badPositions = 0;
+        string firstBad = "";
+        double end = run.SimSeconds + Minutes * 60f;
+        while (run.SimSeconds < end)
+        {
+            run.Advance(CheckEvery, Step);
+            IReadOnlyList<Bird> birds = World.Instance.GetAllEntities<Bird>();
+            foreach (Bird bird in birds) arrived.Add(bird);
+            mostAtOnce = Math.Max(mostAtOnce, birds.Count);
+            foreach (Entity entity in World.Instance.Entities)
+            {
+                if (IsFinite(entity.Position)) continue;
+                if (badPositions++ == 0) firstBad = $"{entity.GetType().Name} at {run.SimSeconds:0} s";
+            }
+        }
+
+        report.Check("birds arrived", arrived.Count > 0, $"{arrived.Count} in {Minutes:0} minutes, {mostAtOnce} at once at most");
+        report.Check("no positions that are not numbers", badPositions == 0, badPositions == 0 ? "" : $"{badPositions} found, first a {firstBad}");
+        report.Check("no errors", report.ErrorCount == 0, report.ErrorCount == 0 ? "" : $"{report.ErrorCount}, see Errors");
+
+        foreach (string line in WorldLines(engine, run.SimSeconds)) report.Line("World", line);
+    }
+
+    // What the world looks like now, so two runs can be compared line by line (the replay uses these too).
+    public static List<string> WorldLines(GameEngine engine, double simSeconds)
+    {
+        IReadOnlyList<Bird> now = World.Instance.GetAllEntities<Bird>();
+        Vector3 sum = now.Aggregate(Vector3.Zero, (total, b) => total + b.Position);
+        return new()
+        {
+            $"after {simSeconds:0} sim seconds: day {engine.Clock.Days:0.000}, {now.Count} birds, {World.Instance.Entities.Count} things in all",
+            $"birds by species: {string.Join(", ", now.GroupBy(b => b.Species.Key).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"))}",
+            $"seed piles {World.Instance.GetAllEntities<Food>().Count}, loose feathers {World.Instance.GetAllEntities<Feather>().Count}, sprouts {World.Instance.GetAllEntities<Sprout>().Count}",
+            $"rain {engine.Weather.Rain:0.00}, cloud {engine.Weather.Cloud:0.00}",
+            $"birds' positions add up to ({sum.X:0.000}, {sum.Y:0.000}, {sum.Z:0.000})",    // changes if any bird moved differently
+        };
+    }
+
+    private static bool IsFinite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
+}
