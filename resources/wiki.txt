@@ -92,7 +92,7 @@ A new world already has a little wild seed lying about, so the first birds may a
 Birds fly in through the fog to seed they like. A line over each new bird's head says it "has entered the chat". Click a bird to see its [[card|bird card]].
 
 ## Pick up feathers
-A bird that finishes a good meal sometimes drops a feather. Click it before it fades. Feathers are the money of the [[granary]], where you buy more seed and feeders.
+A bird that finishes a good meal sometimes drops a feather. Click it before it fades; one that falls out of view waits for you, and shows on the map. Feathers are the money of the [[granary]], where you buy more seed and feeders.
 
 ## Visit the store
 Flip the BIRB / SHOP rocker on the control deck to SHOP to show the store in the cube. More shelves open as you collect new kinds of feathers. Flip back to BIRB to return.
@@ -127,6 +127,7 @@ These are also listed in the game: Esc, then Controls.
 | F1 | This wiki, in your browser |
 | F9 | Save a screenshot |
 | Esc | The [[menu]] |
+| Arrow keys, Enter | Move round the [[menu]] and pick |
 
 == holoview | The Hologram View | Getting started
 @image shot:hologram
@@ -163,6 +164,8 @@ Esc opens the menu and pauses the garden; closing it puts things back as they we
 - New world: starts over with fresh ground, a new pond and creek, and no birds. It asks first. Your settings stay.
 - Quit: asks first, then saves and closes.
 
+The menu works from the keyboard too. Up and Down (or Tab) move a bright outline between the choices. Enter picks the outlined one. On a slider, Left and Right move it. Esc goes back a page. On a page that asks first, the outline starts on Cancel. Moving the mouse hides the outline.
+
 == accessibility | Accessibility | Getting started
 @info Open: Esc menu, Accessibility
 @info Saved: With your settings
@@ -177,7 +180,7 @@ Off, red-weak (protanopia), green-weak (deuteranopia) or blue-weak (tritanopia).
 100%, 125% or 150%. It changes the [[panels|side columns]] (the bucket, the stats, the map), the bird and feeder cards, the Esc menu and the tool windows. The side columns grow only as far as the window has room, so a small window shows them a little smaller than asked; fullscreen gives them the most room. When the Esc menu would not fit, its buttons go into two columns. Labels on things in the room (the pedestal, the radio, the TV, price tags and the ledger) stay as they are.
 
 ## Keyboard
-Birb Cube is played with the mouse: picking birds, pouring seed and turning the cube all need it. The keyboard has shortcuts (see [[controls]]), but there is no way to play with the keyboard alone.
+Birb Cube is played with the mouse: picking birds, pouring seed and turning the cube all need it. The keyboard has shortcuts (see [[controls]]), but there is no way to play with the keyboard alone. The [[menu|Esc menu]], this Accessibility page included, can be used from the keyboard.
 
 == saving | Saving and time away | Getting started
 @info Saves: Every couple of minutes and on quit
@@ -185,6 +188,8 @@ Birb Cube is played with the mouse: picking birds, pouring seed and turning the 
 @cat Getting started
 @see menu, regulars
 The garden saves every couple of minutes and when you quit: the birds, the regulars who are away, the seed, your feathers, the weather and the time of day. Settings are saved separately, so a New world keeps them.
+
+Only one copy of the game runs at a time, so two windows can never save over each other. Starting it again while it is open brings the open one to the front.
 
 Time does not pass while the game is closed; you come back to the hour you left. While the game is running, the birds keep living even with the box switched off or the store showing.
 
@@ -256,7 +261,7 @@ The [[bucket|seed bucket]]: the seed bags, Stir and Empty, the bucket itself, th
 ## Right column
 The garden's stats: how many birds and how much food are about, the time of day ("Day 3, Spring" and a dial), the [[weather]] word, and your [[feathers|feather collection]]: a colored dot and a count for each kind you have found. Hover a dot for its name.
 
-Under the stats, the [[card|card]] of the selected bird or feeder, and the map of the world: click or drag it to move the view, and use its + and - to zoom. In the store the map becomes the Zoo Cam, a live view of the garden; click it to go back.
+Under the stats, the [[card|card]] of the selected bird or feeder, and the map of the world: it shows the birds, seed, feeders and any feathers waiting to be picked up (small diamonds). Click or drag it to move the view, and use its + and - to zoom. In the store the map becomes the Zoo Cam, a live view of the garden; click it to go back.
 
 == garden | The garden | The garden
 @image shot:hologram
@@ -420,7 +425,7 @@ The [[card|bird card]] shows the three bars and what the bird is doing right now
 
 == traits | Traits | Birds
 @image shot:card
-@caption Traits on the bird card; hover one for its line
+@caption Traits on the bird card; hover one for its tip
 @info Per bird: Two or three
 @info Change: Never
 @cat Birds
@@ -429,7 +434,10 @@ Every bird gets two or three traits when it first arrives, and keeps them for li
 
 Traits change what a bird does: how close it gets to others, how much it eats, how far it roams, how often it calls, when it sleeps, whether rain bothers it, how often it comes back, how freely it drops feathers. Each [[species]] leans a certain way: Emberwings are often Stout-hearted, Dusk Doves often Night Owls.
 
-The bird card shows the traits a bird has; hold Left Alt to see every scale. Hover a trait for its line and what it changes.
+The bird card shows the traits a bird has; hold Left Alt to see every scale. Hover a trait for its tip: its line, its scale and what it changes.
+
+## Tips inside tips
+A tip opens beside the card, and a thin bar along its foot fills. When the bar is full the tip locks: it stays while your mouse is on it, and its highlighted words open tips of their own. Hover Nerve in a trait's tip to see every trait on that scale, then one of those for its tip, as deep as you like. Move off a tip and it closes, along with any opened from it. Middle-click locks a tip at once.
 
 ## Every trait
 {{traits}}
@@ -446,7 +454,7 @@ Click a bird to select it. Its card appears in the right column:
 - its name (click to rename it; see [[naming]]) and how many visits it has made;
 - what it is doing right now;
 - its Food, Water and Rest bars;
-- a row for each [[traits|trait]] it holds; hold Left Alt to see every scale, and hover a row for its line;
+- a row for each [[traits|trait]] it holds; hold Left Alt to see every scale, and hover a row for its tip;
 - "Fond of" its favorite seed;
 - its last few [[records]];
 - Follow (the view slides along with it) and Center.
@@ -593,11 +601,13 @@ Which birds come depends on the seed: see [[seed]] for who eats what. The ATTRAC
 | Millet | Pip-Mk II Millet | [[duskdove|Dusk Doves]], Gildfinches a little | Shortest | 2 Common Feathers | 8 Common Feathers |
 | Thistle | Squire Starter Mix | [[gildfinch|Gildfinches]] | Middling | 2 Uncommon Feathers | 8 Uncommon Feathers |
 | Blue Barley | Royal Reserve Pellets | [[frostcrest|Frostcrests]] | Middling | 5 Rare Feathers | 20 Rare Feathers |
-| Wild seed | Hedgerow Gleanings | Common birds pick at it | Middling | Not sold | Not sold |
-A jar holds a little seed and a sack holds five jars' worth, for the price of four. You start with some Corn, Millet and Thistle in their bags, and no Blue Barley.
+| Wild seed | Hedgerow Gleanings | Common birds pick at it | Middling | Not sold, refills itself | Not sold |
+A jar holds a little seed and a sack holds five jars' worth, for the price of four. You start with some Corn, Millet and Thistle in their bags, a full bag of wild seed, and no Blue Barley.
 
 ## Wild seed
 A little wild seed drops on its own across the land, toward the middle and never on a rock or in the water. It keeps a garden going, but slowly; your seed is what makes it busy.
+
+The wild seed bag on the [[bucket|bucket panel]] is never sold. It fills itself again, a little at a time, so you are never left with nothing to pour.
 
 ## Spoiling
 Seed on the ground darkens and fades into the dirt after a while; millet goes quickest and corn keeps longest. Rain spoils it faster. Seed in a feeder, and on a sprout's seedheads, stays fresh. A heap that rots away sometimes comes up as a [[sprouts|sprout]].
@@ -612,7 +622,7 @@ Every bird has a favorite among the seeds its species likes, shown as "Fond of" 
 @see pouring, seed, granary
 The left column holds your seed bags and the see-through seed bucket.
 - Click a bag to put a scoop of its seed in the bucket. Shift-click to fill the bucket from it. Right-click to put a scoop back.
-- The bags hold a limited supply. Pouring uses it up; buying jars and sacks at the [[granary]] adds more.
+- The bags hold a limited supply. Pouring uses it up; buying jars and sacks at the [[granary]] adds more. The wild seed bag is not sold: it slowly fills itself again.
 - Seed sits in the bucket in layers, in the order it went in. Unstirred, it pours top layer first, so a feeder fills in stripes.
 - Stir blends every layer into one mix; seed added after that forms new layers on top until the next stir.
 - Empty throws out everything in the bucket; it does not go back into the bags.
@@ -661,7 +671,7 @@ Birds also remember where they ate your seed: see [[spots]].
 @info Spent at: The Gilded Granary
 @cat Feathers and the store
 @see granary, ledger, species
-Feathers are what you pay with at the [[granary]]. A bird that finishes a full meal sometimes drops one of its own. It lies on the ground until it fades, sooner when it is out of view. Click it to pick it up. The log says whose it was, for example "Collected an Ember Plume (Common)".
+Feathers are what you pay with at the [[granary]]. A bird that finishes a full meal sometimes drops one of its own. It lies on the ground until it fades. Out of view it does not fade: it waits, shown as a small diamond on the map, for up to about ten minutes. Click it to pick it up. The log says whose it was, for example "Collected an Ember Plume (Common)".
 
 Each feather counts by its species' rarity:
 | Kind | Dropped by |
@@ -693,7 +703,7 @@ The two [[feeders]] stand on the floor at the ends of the shelf.
 A birb sits behind the counter and watches what you look at. The shopkeeper changes every few minutes. The ledger book on the counter opens the [[ledger]], for trading feathers.
 
 ## The lure crate
-The crate by the door holds a jar of a rare bird's lure seed, paid in feathers of any kind. See [[lure]].
+The crate by the door holds a jar of a rare bird's lure seed for 20 feathers of any kind: something to save up for. See [[lure]].
 
 When it is night in the garden, the store is lamp-lit.
 
@@ -715,7 +725,7 @@ When a price tag says you are short, the ledger may help.
 @see frostcrest, granary, seed
 A rare species can't be drawn by ordinary seed. Each rare species has a lure seed, and until one of its birds has been seen in the cube, only that seed draws it. The [[frostcrest]]'s lure is Blue Barley.
 
-Since you can't have its Rare Feathers before you have met it, the store sells the lure on the crate by the door for feathers of any kind. Once you hold a Rare Feather, the lure gets a section of the shelf like any other seed, priced in Rare Feathers.
+Since you can't have its Rare Feathers before you have met it, the store sells the lure on the crate by the door for 20 feathers of any kind. Once you hold a Rare Feather, the lure gets a section of the shelf like any other seed, priced in Rare Feathers.
 
 Pour the lure seed and wait. A lured bird flies straight in. Once one has been spotted, the species also comes for its other seeds.
 

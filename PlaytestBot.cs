@@ -5,8 +5,8 @@ using Raykit;
 // The playtest bot (--run playtest --seed <n> [--minutes 60], Playtest.bat; tools plan Phase 3, Stress Test persona).
 // A throwaway world from the seed (never saved, no sound) played for a long stretch of sim time by a simple player:
 // it powers the box on, keeps the bucket filled from the bags, pours runs of seed near the birds and tops up low
-// feeders, picks up feathers it can see, shops every two minutes (a feeder while it has fewer than three, else
-// seed for its emptiest bag), sets bought feeders down, looks around or follows a bird at 2x for a while, and opens
+// feeders (a lure seed it bought goes in the bucket first), picks up feathers it can see and now and then jumps the view to one the world map shows, shops every two minutes (a feeder while it has fewer than three, else
+// seed for its emptiest bag once one runs low, so it saves feathers otherwise), sets bought feeders down, looks around or follows a bird at 2x for a while, and opens
 // the Designer now and then. It calls the game's own methods rather than moving the mouse (chaos mode, Phase 4,
 // covers the mouse), so it shops without walking to the store, and a 60-minute run takes well under a minute.
 // Raykit Bot does the bookkeeping: the rules below are checked after every step, and the report lists milestones,
@@ -22,11 +22,13 @@ public static class PlaytestBot
     private const float DesignerEvery = 900f;
     private const int DesignerSteps = 60;                    // steps the Designer stays open
     private const int WantFeeders = 3;
+    private const float BagLow = 20f;                        // it buys seed only for a bag under this (a lure jar it has none of counts)
     private const float RefillBelow = 3f;                    // bucket seed under which it scoops from a bag
     private const float FeederLowShare = 0.3f;               // a feeder under this share of its capacity gets topped up
     private const int FewPiles = 3;                          // fewer piles than this in view and it pours
     private const float PileAmount = 0.8f;                   // seed per pile, a long hold
     private const float PileGap = 0.5f;                      // ground between piles in a run
+    private const float MapCheckEvery = 30f;                 // sim seconds between glances at the map for feathers out of view
 
     private static GameEngine engine = null!;
     private static Bot bot = null!;
@@ -34,7 +36,9 @@ public static class PlaytestBot
     private static readonly Queue<Vector3> pourLeft = new(); // piles still to drop in the pour under way
     private static readonly Dictionary<SeedType, float> runSeed = new();
     private static Vector3 runWeighted;
-    private static double nextShop, nextLook, nextPour, nextDesigner, followUntil;
+    private static double nextShop, nextLook, nextPour, nextDesigner, nextMapCheck, followUntil;
+    private static readonly HashSet<Feather> feathersKnown = new();    // feathers seen falling, to count the ones that fade unpicked
+    private static int feathersFell, feathersPicked, feathersFaded;
     private static int logSeen;
 
     // Plays the run and fills the report.
@@ -72,9 +76,11 @@ public static class PlaytestBot
         nextShop = start + ShopEvery;
         nextLook = start + LookEvery;
         nextDesigner = start + DesignerEvery;
+        nextMapCheck = start + MapCheckEvery;
         nextPour = start;
         logSeen = EventLog.Version;
         bot.Run(minutes * 60f, Decide);
+        report.Line("Feathers", $"fell {feathersFell}, picked up {feathersPicked}, faded before anyone picked them up {feathersFaded}, still lying {feathersKnown.Count}");
         bot.Finish();
 
         foreach (string line in SmokeTest.WorldLines(engine, engine.SimTime - start)) report.Line("World", line);
@@ -87,6 +93,7 @@ public static class PlaytestBot
     private static void Decide()
     {
         ReadNewLogLines();
+        CountFeathers();
         PickUpFeathers();
         if (World.Instance.GetAllEntities<Bird>().Count > 0) bot.Progress("no bird in the garden");
 
@@ -94,9 +101,36 @@ public static class PlaytestBot
         if (engine.Placer.Carried != null) { SetFeederDown(); return; }
         if (bot.Now >= nextShop) { Shop(); nextShop = bot.Now + ShopEvery; return; }
         if (bot.Now >= nextDesigner) { VisitDesigner(); nextDesigner = bot.Now + DesignerEvery; return; }
+        if (bot.Now >= nextMapCheck) { nextMapCheck = bot.Now + MapCheckEvery; if (GoToFeather()) return; }
         if (engine.FollowedBird != null && bot.Now >= followUntil) StopFollowing();
         if (bot.Now >= nextLook) { LookAround(); nextLook = bot.Now + LookEvery; return; }
         Feed();
+    }
+
+    // Notes feathers that have fallen since the last step, and those gone without being picked up (faded).
+    private static void CountFeathers()
+    {
+        IReadOnlyList<Feather> now = World.Instance.GetAllEntities<Feather>();
+        foreach (Feather feather in now)
+        {
+            if (feathersKnown.Add(feather)) feathersFell++;
+        }
+        feathersFaded += feathersKnown.RemoveWhere(feather => !now.Contains(feather));
+    }
+
+    // Jumps the view to the nearest feather out of view, as a player clicking its diamond on the world map. False if none.
+    private static bool GoToFeather()
+    {
+        Vector2 here = engine.View.Center;
+        Feather? far = World.Instance.GetAllEntities<Feather>()
+            .Where(feather => !engine.View.Contains(feather.Position))
+            .OrderBy(feather => Vector2.Distance(here, MathEx.Flat(feather.Position)))
+            .FirstOrDefault();
+        if (far == null) return false;
+        if (engine.FollowedBird != null) StopFollowing();
+        engine.View.JumpTo(MathEx.Flat(far.Position));
+        bot.Count("jump to a feather on the map");
+        return true;
     }
 
     // Picks up every feather inside the cube's view, as a player clicking the ones they see.
@@ -106,6 +140,8 @@ public static class PlaytestBot
         {
             if (!engine.View.Contains(feather.Position)) continue;
             feather.Collect();
+            feathersKnown.Remove(feather);
+            feathersPicked++;
             bot.Count("pick up a feather");
             bot.Progress("no feather picked up");
         }
@@ -117,7 +153,9 @@ public static class PlaytestBot
         SeedBucket bucket = engine.Bucket.Bucket;
         if (bucket.Total < RefillBelow)
         {
-            SeedType? fullest = engine.Bucket.BagSupply.Where(b => b.Value > 0.01f).OrderByDescending(b => b.Value).Select(b => (SeedType?)b.Key).FirstOrDefault();
+            // A lure seed it has bought goes in first, as a player buys it to pour it; else the fullest bag.
+            HashSet<SeedType> lures = Birds.All.Where(species => species.Lure != null).Select(species => species.Lure!.Value).ToHashSet();
+            SeedType? fullest = engine.Bucket.BagSupply.Where(b => b.Value > 0.01f).OrderByDescending(b => lures.Contains(b.Key)).ThenByDescending(b => b.Value).Select(b => (SeedType?)b.Key).FirstOrDefault();
             if (fullest == null) return;
             engine.Bucket.PourFromBag(fullest.Value, SeedBucket.Capacity);
             bot.Count("fill the bucket from a bag");
@@ -208,7 +246,7 @@ public static class PlaytestBot
 
         (int Page, string Key, ShelfItem Item)? pick = null;
         if (feeders < WantFeeders) pick = shelf.Where(s => s.Item.IsFeeder).OrderBy(s => s.Item.Price).Cast<(int, string, ShelfItem)?>().FirstOrDefault();
-        pick ??= shelf.Where(s => !s.Item.IsFeeder)
+        pick ??= shelf.Where(s => !s.Item.IsFeeder && engine.Bucket.BagSupply.GetValueOrDefault(s.Item.Seed) < BagLow)
             .OrderBy(s => engine.Bucket.BagSupply.GetValueOrDefault(s.Item.Seed))
             .ThenByDescending(s => s.Item.IsSack)
             .Cast<(int, string, ShelfItem)?>().FirstOrDefault();

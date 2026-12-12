@@ -67,6 +67,16 @@ public partial class BirdMover
         return (outward + around) * (1f - dist / reach) * 3f;
     }
 
+    // The height this bird's feet would be at here: on top of a rock if one is under the spot, else on the ground.
+    // Flights never go below it, so a hop up onto a rock, a flutter down off one or a flit past one never cuts through it.
+    private float StandOrRockY(float x, float z)
+    {
+        Vector3 spot = new Vector3(x, 0f, z);
+        float ground = ParentBird.StandY(x, z);
+        Rock? rock = Rock.At(spot);
+        return rock == null ? ground : MathF.Max(ground, rock.HeightAt(spot) + ParentBird.GroundY);
+    }
+
     // ---------------- PERCHING ----------------
 
     // Sometimes, instead of pausing on the ground, a wandering bird near a rock hops up onto it,

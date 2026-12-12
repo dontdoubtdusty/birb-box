@@ -19,7 +19,9 @@ public partial class BirdMover
     private bool flitting;
     private Vector3 flitFrom, flitTo;
     private float flitSpeed;
-    public bool Flitting => flitting;
+    // True during any short low flight: a flit, or a hop over the creek (BirdMover.Crossing.cs). Nothing else starts
+    // until it lands; such a flight can skim lower than IsFlying notices, so the bird code asks this instead.
+    public bool Flitting => flitting || crossing;
 
     // The water state (visits to the pool and to rain puddles) and its code are in BirdMover.Water.cs.
     // The perching state (sitting on a rock, roosting) and the steering around rocks are in BirdMover.Rocks.cs.
@@ -440,6 +442,7 @@ public partial class BirdMover
         // Fly off in roughly the direction the bird is already facing, up and out of the world.
         perchRock = null;
         flitting = false;
+        crossing = false;
         EndWaterVisit();
         float angle = ParentBird.Heading + Rng.Range(-0.8f, 0.8f);
         Vector2 dir = HeadingVector(angle);
@@ -474,7 +477,9 @@ public partial class BirdMover
         }
 
         Vector3 dir = toTarget / dist;
-        bird.Position += dir * step;
+        Vector3 next = bird.Position + dir * step;
+        next.Y = MathF.Max(next.Y, StandOrRockY(next.X, next.Z));    // over a rock it skims the top instead of cutting through
+        bird.Position = next;
         TurnToward(MathEx.Flat(dir), dt);
         return false;
     }
@@ -538,6 +543,7 @@ public partial class BirdMover
         flitTo = GroundedAt(Obstacles.PushOut(new Vector3(spot.X, 0f, spot.Z), RockRoom, PoolRoom));
         flitSpeed = speed;
         flitting = true;
+        crossing = false;    // a flit replaces a creek hop, never runs beside it
     }
 
     // Turns on the spot toward a point (looking up at seed it noticed, squaring up to a rival).

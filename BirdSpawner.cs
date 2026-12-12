@@ -13,6 +13,12 @@ public class BirdSpawner
 
     private const float ArrivalCheckInterval = 1f;    // seconds between arrival rolls
 
+    // WALKING IN (SetupEdgeArrival): a walker starts past the edge and heads this far in, on a line kept this far from the
+    // water; after this many tries without a dry line it flies in instead.
+    private const float EdgeWalk = 8f;
+    private const float EdgeWaterRoom = 0.5f;
+    private const int EdgeTries = 8;
+
     // DAY AND NIGHT (see WorldClock.ArrivalShare): arrivals follow the time of day. At night only Night Owls come,
     // at this share of the day's rate, and more of the kinds that lean that way (Dusk Doves); by day no Night Owls come
     // (they're asleep, since 5.10). When a bird's waking hours come round, one that flew off to sleep is almost always
@@ -155,10 +161,14 @@ public class BirdSpawner
             SetupAirArrival(bird);
             EventLog.Add(night ? $"{who} flew in out of the night." : $"{who} flew down from the sky.");
         }
+        else if (SetupEdgeArrival(bird))
+        {
+            EventLog.Add($"{who} walked in from the edge of the world.");
+        }
         else
         {
-            SetupEdgeArrival(bird);
-            EventLog.Add($"{who} walked in from the edge of the world.");
+            SetupAirArrival(bird);
+            EventLog.Add(night ? $"{who} flew in out of the night." : $"{who} flew down from the sky.");
         }
 
         World.Instance.AddEntity(bird);
@@ -180,24 +190,44 @@ public class BirdSpawner
         return bird;
     }
 
-    private void SetupEdgeArrival(Bird bird)
+    // Starts the bird just past a random edge, walking in. The creek runs out through the fog, so a start whose walk in
+    // would touch the water (at its widest, when the ground is soaked) is tried again elsewhere on the edge.
+    // False if no dry way in turned up (the caller flies it in instead).
+    private bool SetupEdgeArrival(Bird bird)
     {
         float edge = World.Instance.HalfSize + 2f;
-        float along = Rng.Range(-edge, edge);
-        Vector3 start;
-
-        switch (Rng.Next(4))
+        for (int attempt = 0; attempt < EdgeTries; attempt++)
         {
-            case 0: start = new Vector3(along, 0, -edge); break;
-            case 1: start = new Vector3(along, 0, edge); break;
-            case 2: start = new Vector3(-edge, 0, along); break;
-            default: start = new Vector3(edge, 0, along); break;
-        }
+            float along = Rng.Range(-edge, edge);
+            Vector3 start = Rng.Next(4) switch
+            {
+                0 => new Vector3(along, 0, -edge),
+                1 => new Vector3(along, 0, edge),
+                2 => new Vector3(-edge, 0, along),
+                _ => new Vector3(edge, 0, along),
+            };
+            Vector3 inward = Vector3.Normalize(new Vector3(-start.X, 0, -start.Z));
+            Vector3 target = start + inward * EdgeWalk;
+            if (!DryWalk(start, target)) continue;
 
-        bird.Position = new Vector3(start.X, bird.StandY(start.X, start.Z), start.Z);
-        Vector3 inward = Vector3.Normalize(new Vector3(-start.X, 0, -start.Z));
-        bird.FlightTarget = start + inward * 8f;
-        bird.ArrivingByAir = false;
+            bird.Position = new Vector3(start.X, bird.StandY(start.X, start.Z), start.Z);
+            bird.FlightTarget = target;
+            bird.ArrivingByAir = false;
+            return true;
+        }
+        return false;
+    }
+
+    // Whether a straight walk between two spots stays clear of the water, even with the creek at its widest.
+    private static bool DryWalk(Vector3 from, Vector3 to)
+    {
+        Pool? pool = Pool.Current;
+        if (pool == null) return true;
+        for (float t = 0f; t <= 1f; t += 0.05f)
+        {
+            if (pool.DistanceAt(Vector3.Lerp(from, to, t), Pool.MaxSwell) < EdgeWaterRoom) return false;
+        }
+        return true;
     }
 
     private void SetupAirArrival(Bird bird)

@@ -107,6 +107,7 @@ public partial class BirdMover
             flightFrom = bird.Position;
             flightLanding = new Vector3(land.X, bird.StandY(land.X, land.Z), land.Z);
             waterFlight = true;
+            crossing = false;    // the flight to the water replaces a creek hop
         }
         return true;
     }
@@ -286,6 +287,8 @@ public partial class BirdMover
     }
 
     // Flies to a spot on the ground in a low arc, highest at the middle (up to WaterFlightArc). True on landing.
+    // The arc rides on a line from the take-off height to the landing height, never lower than the ground or a rock under
+    // the bird, so it neither drops into a hill it took off from nor clips a hill or rock on the way.
     private bool FlyArc(Vector3 from, Vector3 to, float dt, float speed = FlySpeed)
     {
         Bird bird = ParentBird;
@@ -305,7 +308,8 @@ public partial class BirdMover
         here += dir * step;
         float progress = Math.Clamp(1f - (left - step) / total, 0f, 1f);
         float height = MathF.Min(WaterFlightArc, total * 0.25f) * MathF.Sin(MathF.PI * progress);
-        bird.Position = new Vector3(here.X, to.Y + height, here.Y);
+        float baseY = MathF.Max(from.Y + (to.Y - from.Y) * progress, StandOrRockY(here.X, here.Y));
+        bird.Position = new Vector3(here.X, baseY + height, here.Y);
         TurnToward(dir, dt);
         return false;
     }

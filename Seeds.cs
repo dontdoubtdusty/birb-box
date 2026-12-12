@@ -56,8 +56,8 @@ public static class Seeds
 {
     public static readonly SeedType[] All = Enum.GetValues<SeedType>();
 
-    // The seeds that have a bag on the bucket panel.
-    public static readonly SeedType[] Bags = All.Where(seed => seed != SeedType.Wild).ToArray();
+    // The seeds that have a bag on the bucket panel: every one. Wild Seed is never sold; its bag refills itself (BucketPanel.Trickle).
+    public static readonly SeedType[] Bags = All;
 
     private static readonly Dictionary<SeedType, SeedInfo> info = new()
     {
@@ -89,7 +89,7 @@ public static class Seeds
             "Wild Seed", "Hedgerow Gleanings", new Color(214, 178, 112, 255),
             "Whatever the wind brings. Common birds pick at it.",
             new GrainLook(GrainMesh.Round, new Vector3(0.06f, 0.045f, 0.07f), Spread: 0.25f),
-            spoilTime: 180f, jarPrice: 0, startingSupply: 0f),
+            spoilTime: 180f, jarPrice: 0, startingSupply: BucketPanel.WildBagFull),
     };
 
     public static SeedInfo Get(SeedType type) => info[type];

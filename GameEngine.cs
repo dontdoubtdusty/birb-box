@@ -9,7 +9,7 @@ public class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.55.0 Alpha";
+    public const string Version = "Birb Cube 5.57.1 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -21,6 +21,7 @@ public class GameEngine
     public ViewWindow View { get; private set; }
     public HologramRenderer Renderer { get; private set; }
     public Hud Hud { get; private set; }
+    public NestedTips Tips { get; private set; }    // tips with linked words that open tips of their own (Glossary)
     public MiniMap Map { get; private set; }
     public BucketPanel Bucket { get; private set; }
     public SidePanels Sides { get; private set; }
@@ -109,6 +110,7 @@ public class GameEngine
     {
         public bool TypingName;        // editing a bird's name on the card
         public bool MouseOverImGui;
+        public bool MouseOverTip;      // on an open tip (Tips): panels underneath ignore it
         public bool MouseBlocked;      // over an ImGui window, the bird card, a side column, the price tag, or the radio
         public bool KeyboardBlocked;   // typing, in the name field or an ImGui box
         public bool HandsFree;         // false while a drag turns the ring: the hands stay on it
@@ -136,6 +138,7 @@ public class GameEngine
         View = new ViewWindow();
         Renderer = new HologramRenderer();
         Hud = new Hud();
+        Tips = Glossary.MakeTips(() => Palette.ToColor(Renderer.HoloColor), Hud.CardWidth);
         Map = new MiniMap();
         Bucket = new BucketPanel();
         Sides = new SidePanels();
@@ -451,7 +454,8 @@ public class GameEngine
         input.TypingName = Hud.IsEditingName;
         Hud.UpdateTyping(this);
         input.MouseOverImGui = ImGui.GetIO().WantCaptureMouse;
-        input.MouseBlocked = input.MouseOverImGui || Hud.IsMouseOver(this) || Sides.IsMouseOver() || Tag.IsMouseOver(Store) || Ledger.IsMouseOver();
+        input.MouseOverTip = Tips.Covers(UiSpace.Mouse);
+        input.MouseBlocked = input.MouseOverImGui || input.MouseOverTip || Hud.IsMouseOver(this) || Sides.IsMouseOver() || Tag.IsMouseOver(Store) || Ledger.IsMouseOver();
         input.KeyboardBlocked = input.TypingName || ImGui.GetIO().WantCaptureKeyboard;
 
         if (!input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.F))
@@ -632,6 +636,7 @@ public class GameEngine
         BirdSpawner.Update(simDt);
         Story.Update(simDt, birdsShowing);
         FoodSpawner.Update(simDt);
+        Bucket.Trickle(simDt);
         Wear.Update(simDt, World);
         World.FlushChanges();
     }
@@ -639,12 +644,13 @@ public class GameEngine
     // The screen panels and labels, and the view following its bird.
     private void UpdatePanels(float dt, FrameInput input)
     {
-        Sides.Update(this, input.MouseOverImGui);
-        Hud.Update(this, input.MouseOverImGui);
-        Map.Update(this, input.MouseOverImGui);
+        bool panelMouseTaken = input.MouseOverImGui || input.MouseOverTip;
+        Sides.Update(this, panelMouseTaken);
+        Hud.Update(this, panelMouseTaken);
+        Map.Update(this, panelMouseTaken);
         foreach ((string text, Vector3 spot) in Story.TakeAnnouncements()) Renderer.ChatMessages.Announce(text, spot);
         Renderer.ChatMessages.Update(View, dt, Paused ? 0f : dt);    // the sleeping z's hold still while paused
-        Bucket.Update(dt, input.MouseOverImGui);
+        Bucket.Update(dt, panelMouseTaken);
 
         if (FollowedBird != null && !input.InStore)
         {
@@ -860,6 +866,7 @@ public class GameEngine
             Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Designer, TableSet, Projector, Hands, Rocker);
             drawPhases.Mark("renderer");
             if (!HideUi) DrawPanels(accent);
+            else Tips.Close();
             ColorFilter.Apply();    // the colorblind aid, over everything drawn (Esc > Accessibility)
             drawPhases.Mark("colorblind aid");
             drawPhases.Finish();
@@ -874,6 +881,21 @@ public class GameEngine
         Raylib.EndDrawing();
     }
 
+    // The tips the panels asked for this frame, over them (Raykit NestedTips: links lock after a second, or at once
+    // on a middle click). None while the Esc menu or the Designer is open.
+    private void DrawTips(Color accent)
+    {
+        if (Menu.IsOpen || Designer.IsOpen)
+        {
+            Tips.Close();
+            return;
+        }
+        Glossary.SetAccent(Tips, accent);
+        Rectangle bounds = new Rectangle(0, 0, UiSpace.ScreenWidth, UiSpace.ScreenHeight);
+        Tips.Update(UiSpace.Mouse, Input.GetFrameTime(), bounds, Input.IsMouseButtonPressed(MouseButton.Middle));
+        Tips.Draw();
+    }
+
     // The 2D layer over the room: side columns, HUD, map, bucket, store panels, ImGui windows and the Esc menu.
     private void DrawPanels(Color accent)
     {
@@ -882,6 +904,7 @@ public class GameEngine
             Hud.Draw(this, accent);
             Map.Draw(this, accent);
             Bucket.Draw(accent);
+            DrawTips(accent);
         UiSpace.End();
         Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
         Ledger.Draw(Store, Camera.HologramCamera, accent);    // and the ledger's to the book

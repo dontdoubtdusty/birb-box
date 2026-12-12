@@ -134,6 +134,7 @@ public class BirbDesigner
 
         Raykit.TextSize.PlaceNextWindow("Birb Designer", new Vector2(12, 60), Raykit.TextSize.Px(new Vector2(380, 680)));    // grows with the text size
         bool stayOpen = true;
+        ImGui.SetNextWindowBgAlpha(1f);    // solid, unlike the other tool windows: it sits over the Seed Bucket panel, whose text would show through
         ImGui.Begin("Birb Designer", ref stayOpen);
 
         DrawTopSection();
@@ -548,6 +549,7 @@ public class BirbDesigner
 
     // ---------------- PARTS ----------------
 
+    // The parts by name (the selected one's mesh and role are in its editor below), then the add and remove buttons.
     private void DrawPartsSection()
     {
         if (ImGui.BeginListBox("##parts", new Vector2(-1, 170)))
@@ -556,7 +558,7 @@ public class BirbDesigner
             {
                 BirbPart p = Shape.Parts[i];
                 ImGui.PushID(i);
-                if (ImGui.Selectable($"{p.Name}   ({p.Mesh}, {p.Role})", i == selected)) selected = i;
+                if (ImGui.Selectable(p.Name, i == selected)) selected = i;
                 ImGui.PopID();
             }
             ImGui.EndListBox();

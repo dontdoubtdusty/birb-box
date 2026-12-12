@@ -31,6 +31,10 @@ public class Program
             return;
         }
 
+        // One copy per save: a second start brings the running one to the front and quits (Raykit SingleInstance).
+        using SingleInstance? onlyCopy = SingleInstance.Claim(SaveGame.FilePath);
+        if (onlyCopy == null) return;
+
         try
         {
             GameEngine gameEngine = new GameEngine();

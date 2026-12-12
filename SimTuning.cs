@@ -31,7 +31,7 @@ public class SimTuning
 
     // FEATHERS
     public float FeatherDropChance = 0.22f;        // chance to drop a feather after a full meal (about 1 in 4.5; regulars and named birds 1.5x)
-    public float FeatherLifetime = 60f;            // seconds a feather waits to be clicked (half that out of view)
+    public float FeatherLifetime = 60f;            // seconds a feather lasts in view (out of view it waits, up to 10 minutes in all)
 
     // FOOD AND WORLD
     public bool NaturalDrops = true;

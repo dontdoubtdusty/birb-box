@@ -3,7 +3,7 @@ using System.Numerics;
 using Raylib_cs;
 
 // The world map screen at the bottom of the right side column (SidePanels gives it MapSlot).
-// It shows rocks, food, feeders, birds and the view square. Click or drag on it to move the view,
+// It shows rocks, food, feeders, feathers waiting to be picked up, birds and the view square. Click or drag on it to move the view,
 // scroll on it to zoom, or use the +/- buttons to jump between the fixed zoom levels.
 // While the box shows the store, it becomes a zoo camera: a live look at the birds. Clicking it goes back to them.
 public class MiniMap
@@ -234,6 +234,14 @@ public class MiniMap
         foreach (Feeder feeder in World.Instance.GetAllEntities<Feeder>())
         {
             Raylib.DrawRectangleV(ToMap(feeder.Position) - new Vector2(3, 3), new Vector2(6, 6), Palette.BrassLight);
+        }
+
+        // Feathers waiting to be picked up: a small diamond in the feather's tier color with a dark edge, so it reads apart from bird dots
+        foreach (Feather feather in World.Instance.GetAllEntities<Feather>())
+        {
+            Vector2 at = ToMap(feather.Position);
+            Raylib.DrawPoly(at, 4, 4.5f, 0f, Palette.PanelDark);
+            Raylib.DrawPoly(at, 4, 3f, 0f, feather.Species.FeatherTier.Color);
         }
 
         foreach (Bird bird in World.Instance.GetAllEntities<Bird>())

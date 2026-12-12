@@ -11,3 +11,6 @@ Older rows moved out of `claude/session-log.md` at wrap up, oldest first. Same t
 | 54 | 11-07 | 5.31 | Birds stuck between rocks and stacked roosts fixed; rock code moved to `BirdMover.Rocks.cs`. | - |
 | 55 | 11-08 | 5.32-5.33 | World 72x72 (FormatVersion 3); a creek through the whole land and a bigger pond. | - |
 | 56 | 11-09 | 5.34-5.36 | Halo Puck, control deck with power button and rocker, day dial. | - |
+| 57 | 11-11 | 5.37-5.38 | One material model for the room; mother-of-pearl inlay; late-1970s deck and chunky lit rocker. | - |
+| 58 | 11-11 | 5.39-5.41 | Mini CRT TV with channels and video (LibVLCSharp); core pass decided; 5.41 the in-garden pour bucket. | - |
+| 59 | 11-11 | 5.41 | Faceted low-poly bird shapes (drafts); TV start off the main thread; TV volume made linear. | - |

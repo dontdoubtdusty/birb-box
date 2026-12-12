@@ -82,7 +82,7 @@ public class HawkShadow : StoryEvent
             return false;
         }
 
-        // The ones that scattered creep back one by one. One still on its way out waits its turn again;
+        // The ones that scattered creep back one by one. One still on its way out, or with the garden full, waits its turn again;
         // after GiveUpAfter the rest come back like any regular.
         if (scattered.Count == 0) return true;
         sincePassed += dt;
@@ -93,7 +93,7 @@ public class HawkShadow : StoryEvent
         (string name, string key) = scattered[0];
         scattered.RemoveAt(0);
         returnTimer = Rng.Range(ReturnGapMin, ReturnGapMax);
-        if (StillFlyingOff(name, key))
+        if (StillFlyingOff(name, key) || GardenFull())
         {
             scattered.Add((name, key));
             return false;
@@ -105,6 +105,9 @@ public class HawkShadow : StoryEvent
         }
         return scattered.Count == 0;
     }
+
+    // The garden is at the bird limit (new arrivals filled it while the scattered were away): the next one waits for room.
+    private static bool GardenFull() => World.Instance.GetAllEntities<Bird>().Count >= SimTuning.Now.MaxBirds;
 
     // The scattered bird hasn't left the world yet (it's still flying up and away).
     private static bool StillFlyingOff(string name, string key) =>

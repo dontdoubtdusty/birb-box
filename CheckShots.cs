@@ -143,7 +143,89 @@ public static class CheckShots
             }
         });
 
+        // Feathers waiting out of view: diamonds on the world map (one of each tier's species in the garden).
+        shots.Scene("map-feathers", () =>
+        {
+            List<Feather> dropped = new();
+            try
+            {
+                Vector2 c = engine.View.Center;
+                foreach ((Species species, int i) in Birds.All.Select((s, i) => (s, i)))
+                {
+                    float edge = engine.View.WorldHalfWidth + 2f;    // just outside the view square
+                    Feather f = new Feather(new Vector3(c.X + edge + i * 1.5f, 1f, c.Y - edge + i * 2f), species);
+                    World.Instance.AddEntity(f);
+                    dropped.Add(f);
+                }
+                Frames(90);    // they drift down and land
+                ParkMouse();
+                shots.Picture("map-feathers");
+            }
+            finally { foreach (Feather f in dropped) f.Collect(); Frames(2); }
+        });
+
+        // The Esc menu worked by keyboard: the focus outline on a main-page button and on a Settings slider.
+        shots.Scene("menu-keys", () =>
+        {
+            try
+            {
+                ParkMouse();
+                engine.Menu.ShowPageForShot(engine, "Main", focusAt: 4);    // Settings
+                Frames(2);
+                shots.Picture("menu-keys-main");
+                engine.Menu.ShowPageForShot(engine, "Settings", focusAt: 1);    // the Hologram hum slider
+                Frames(2);
+                shots.Picture("menu-keys-settings");
+            }
+            finally { engine.Menu.HideForShot(engine); }
+        });
+
+        // Nested tips on the bird card: a trait row's tip once it locks, then its scale's tip opened from the link in
+        // it, then a third from a trait listed on the scale's tip.
+        shots.Scene("tips", () =>
+        {
+            Bird bird = World.Instance.GetAllEntities<Bird>().FirstOrDefault(b => !b.FlockMember && b.Personality.Count > 0) ?? throw new InvalidOperationException("no bird with a trait");
+            try
+            {
+                engine.SelectedBird = bird;
+                Frames(4);
+                Trait first = Traits.Clean(bird.Personality)[0];
+                Hover(engine.Hud.TraitRowsDrawn[0]);
+                Frames(15);    // half a second: the lock bar half full
+                shots.Picture("tips-opening");
+                Frames(30);    // past the lock
+                shots.Picture("tips-locked");
+
+                HoverLink(Glossary.ScaleKey(Traits.Get(first).Scale));
+                Frames(75);
+                Trait? other = Traits.Stops(Traits.Get(first).Scale).FirstOrDefault(t => t != null && t != first);
+                if (other is Trait next) { HoverLink(Glossary.TraitKey(next)); Frames(30); }
+                shots.Picture("tips-nested");
+            }
+            finally
+            {
+                ParkMouse();
+                engine.Tips.Close();
+                engine.SelectedBird = null;
+            }
+        });
+
         shots.Finish();
+    }
+
+    // Puts the mouse on the middle of a panel rectangle (panel pixels, as UiSpace lays them out).
+    private static void Hover(Rectangle r)
+    {
+        Vector2 at = new Vector2(r.X + r.Width / 2f, r.Y + r.Height / 2f) * UiSpace.Scale;
+        Input.SetMousePosition((int)at.X, (int)at.Y);
+        Frames(2);
+    }
+
+    // Puts the mouse on the newest tip's link to key.
+    private static void HoverLink(string key)
+    {
+        Rectangle link = engine.Tips.LinkRect(key) ?? throw new InvalidOperationException($"no link to {key} on the open tip");
+        Hover(link);
     }
 
     // Runs a scene with the panels hidden and the room camera back where it starts afterwards.

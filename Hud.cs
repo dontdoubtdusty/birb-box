@@ -8,7 +8,8 @@ using Raylib_cs;
 // floating at the top of the middle area. The world map is its own class (MiniMap).
 // Clickable parts of the bird card: the name (click to rename), and the Follow and Center buttons.
 // The bird card also shows the traits that make the bird stand out as slider rows, one per trait scale (hold Left Alt for
-// every scale; hover a row for its tooltip: flavor line and what the trait changes), and its favorite seed.
+// every scale; hover a row for its tip, which opens to the card's right through GameEngine.Tips and Glossary: a trait's
+// line and what it changes, or a scale's traits; its linked words open tips of their own), and its favorite seed.
 // The feeder card shows the seed inside and has Move and Center buttons.
 public class Hud
 {
@@ -17,9 +18,9 @@ public class Hud
     private const int Pad = 10;
     private const int HeaderSize = 12;
     private const int NameSize = 20;
-    private const int CardWidth = 300, CardBaseHeight = 192;    // the bird card without its trait rows; each shown row adds SliderRowHeight
+    public const int CardWidth = 300;    // also the width of every tip (Glossary.MakeTips)
+    private const int CardBaseHeight = 192;    // the bird card without its trait rows; each shown row adds SliderRowHeight
     private const int TraitSize = 16;                                         // the "Fond of" line
-    private const int FlavorSize = 14, FlavorLineHeight = 17, TipGap = 6;    // the trait tooltip's text; the gap sets the effect lines apart
 
     // TRAIT SLIDERS: one row per scale (name, brass track, the trait's word), a glowing pip on the bird's spot.
     private const int SliderRowHeight = 22;
@@ -57,6 +58,7 @@ public class Hud
     // Screen rectangles, recalculated every frame so they follow window resizes.
     private Rectangle statsRect;
     private Rectangle cardRect, nameRect, followButton, centerButton;
+    public readonly List<Rectangle> TraitRowsDrawn = new();    // the bird card's trait rows as last drawn, for the shots run
     private bool cardVisible;
     private bool showAllTraits;      // Left Alt held: a row for every scale, not just the ones the bird stands out on
     private Feeder? feeder;         // the selected feeder this frame, when its card is showing instead of a bird's
@@ -572,7 +574,7 @@ public class Hud
         y += 26;
 
         List<TraitScale> shown = ShownScales(bird);
-        (TraitScale Scale, Trait? Trait)? hoveredRow = DrawTraitSliders(bird, shown, x, y, innerWidth);
+        (TraitScale Scale, Trait? Trait, Rectangle Row)? hoveredRow = DrawTraitSliders(bird, shown, x, y, innerWidth, !engine.Tips.Covers(UiSpace.Mouse));
         y += Math.Max(1, shown.Count) * SliderRowHeight + 4;
 
         SeedInfo favorite = Seeds.Get(bird.FavoriteSeed);
@@ -586,7 +588,12 @@ public class Hud
         UiDraw.Button(followButton, following ? "Following" : "Follow", accent, lit: following);
         UiDraw.Button(centerButton, "Center", accent);
 
-        if (hoveredRow != null) DrawTraitTip(hoveredRow.Value.Scale, hoveredRow.Value.Trait, accent);
+        // The hovered row's tip (Glossary): the trait, or on an average row the scale; it opens to the card's right
+        if (hoveredRow is { } hovered)
+        {
+            string key = hovered.Trait is Trait held ? Glossary.TraitKey(held) : Glossary.ScaleKey(hovered.Scale);
+            engine.Tips.Source(key, new Rectangle(cardRect.X, hovered.Row.Y, cardRect.Width, hovered.Row.Height));
+        }
     }
 
     // The bird's last few records, newest first, each cut short with "..." if it doesn't fit.
@@ -616,8 +623,9 @@ public class Hud
 
     // One row per scale: its name, a brass track with a tick per stop (a small ring marks average),
     // the bird's glowing pip, and its trait's word (or "average"). Draws a row for each scale in `shown`.
-    // Returns the scale and trait of the row under the mouse (trait is null on an average row), if any.
-    private (TraitScale Scale, Trait? Trait)? DrawTraitSliders(Bird bird, List<TraitScale> shown, int x, int y, int innerWidth)
+    // Returns the scale, trait and rectangle of the row under the mouse (trait is null on an average row), if any;
+    // mouseFree is false while a tip covers the mouse, so rows under it do not light up.
+    private (TraitScale Scale, Trait? Trait, Rectangle Row)? DrawTraitSliders(Bird bird, List<TraitScale> shown, int x, int y, int innerWidth, bool mouseFree)
     {
         int nameColumn = Traits.Scales.Max(scale => UiText.Measure(scale.ToString().ToUpper(), HeaderSize));
         int wordColumn = Traits.All.Max(trait => UiText.Measure(Traits.Get(trait).Name, SliderWordSize));
@@ -625,8 +633,9 @@ public class Hud
         float trackRight = x + innerWidth - wordColumn - SliderGap - PipGlow / 2f;
         Vector2 mouse = UiSpace.Mouse;
         float time = (float)Input.GetTime();
-        (TraitScale Scale, Trait? Trait)? hovered = null;
+        (TraitScale Scale, Trait? Trait, Rectangle Row)? hovered = null;
 
+        TraitRowsDrawn.Clear();
         if (shown.Count == 0) UiText.Draw("Nothing stands out", x, y + 3, SliderWordSize, Raylib.Fade(Palette.DimText, 0.7f));
 
         for (int r = 0; r < shown.Count; r++)
@@ -638,10 +647,11 @@ public class Hud
             float midY = rowY + SliderRowHeight / 2f - 1f;
 
             Rectangle row = new Rectangle(x - 3, rowY, innerWidth + 6, SliderRowHeight);
-            bool over = Raylib.CheckCollisionPointRec(mouse, row);
+            TraitRowsDrawn.Add(row);
+            bool over = mouseFree && Raylib.CheckCollisionPointRec(mouse, row);
             if (over)
             {
-                hovered = (scale, trait);
+                hovered = (scale, trait, row);
                 Raylib.DrawRectangleRec(row, Palette.PanelDark);
             }
 
@@ -688,61 +698,6 @@ public class Hud
         Raylib.DrawCircleV(at, PipRadius + 2f, Raylib.Fade(color, 0.35f));
         Raylib.DrawCircleV(at, PipRadius, color);
         Raylib.DrawCircleV(at + new Vector2(-1.2f, -1.2f), 1.3f, Palette.Lighten(color, 0.6f));
-    }
-
-    // A small panel just under the card for the hovered row: the trait's name (or "<Scale>: average"), its flavor line
-    // (or what average means on that scale), then what the trait changes, one line each with its number.
-    private void DrawTraitTip(TraitScale scale, Trait? trait, Color accent)
-    {
-        int innerWidth = CardWidth - Pad * 2;
-        TraitInfo? held = trait is Trait t ? Traits.Get(t) : null;
-        string title = held?.Name ?? $"{scale}: average";
-        List<string> body = Wrap(held?.Flavor ?? Traits.AverageNote(scale), FlavorSize, innerWidth);
-        List<EffectLine> effects = trait is Trait t2 ? Traits.EffectLines(t2) : new List<EffectLine>();
-
-        int height = Pad * 2 + FlavorLineHeight + 3 + body.Count * FlavorLineHeight + (effects.Count > 0 ? TipGap + effects.Count * FlavorLineHeight : 0);
-        Rectangle panel = new Rectangle(cardRect.X, cardRect.Y + cardRect.Height + 4, CardWidth, height);
-        UiDraw.Panel(panel, accent);
-
-        int x = (int)panel.X + Pad;
-        int y = (int)panel.Y + Pad;
-        UiText.Draw(title, x, y, FlavorSize, Palette.BrassLight);
-        y += FlavorLineHeight + 3;
-        foreach (string line in body)
-        {
-            UiText.Draw(line, x, y, FlavorSize, Palette.Text);
-            y += FlavorLineHeight;
-        }
-
-        y += effects.Count > 0 ? TipGap : 0;
-        foreach (EffectLine effect in effects)
-        {
-            UiText.Draw(effect.Label, x, y, FlavorSize, Palette.DimText);
-            UiText.Draw(effect.Value, x + innerWidth - UiText.Measure(effect.Value, FlavorSize), y, FlavorSize, Palette.BrassLight);
-            y += FlavorLineHeight;
-        }
-    }
-
-    // Splits text into lines no wider than maxWidth, breaking between words.
-    private static List<string> Wrap(string text, int size, int maxWidth)
-    {
-        List<string> lines = new();
-        string line = "";
-        foreach (string word in text.Split(' '))
-        {
-            string longer = line.Length == 0 ? word : line + " " + word;
-            if (line.Length > 0 && UiText.Measure(longer, size) > maxWidth)
-            {
-                lines.Add(line);
-                line = word;
-            }
-            else
-            {
-                line = longer;
-            }
-        }
-        if (line.Length > 0) lines.Add(line);
-        return lines;
     }
 
     // The name, or while renaming, a text box with a blinking cursor.

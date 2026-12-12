@@ -4,7 +4,8 @@ using Raylib_cs;
 
 // The seed bucket screen in the left side column. Top to bottom: seed bags (click for a scoop,
 // Shift-click to fill, right-click to put a scoop back), Stir and Empty, the bucket, then the hovered bag's label and which birds the current mix would attract.
-// Each bag holds a limited supply of seed. Pouring uses it up; buying at the seed store adds more.
+// Each bag holds a limited supply of seed. Pouring uses it up; buying at the seed store adds more. The Wild Seed bag is
+// never sold: it refills itself slowly, so an empty bag is never a dead end.
 public class BucketPanel
 {
     public SeedBucket Bucket { get; } = new();
@@ -24,6 +25,8 @@ public class BucketPanel
                                              + BucketHeight + InfoHeight + SectionGap * 3;
 
     private const float ScoopSize = 10f;    // seed per click on a bag
+    public const float WildBagFull = 20f;              // the Wild Seed bag refills itself up to this
+    private const float WildRefill = 1f / 60f;         // seed per sim second it refills (one a minute)
 
     private Rectangle panelRect, bucketRect, infoRect, stirRect, emptyRect;
     private readonly Rectangle[] bagRects = new Rectangle[Seeds.Bags.Length];
@@ -54,6 +57,13 @@ public class BucketPanel
     public void AddToBag(SeedType seed, float amount)
     {
         BagSupply[seed] += amount;
+    }
+
+    // The Wild Seed bag refilling itself, on sim time (it waits while paused).
+    public void Trickle(float simDt)
+    {
+        float wild = BagSupply[SeedType.Wild];
+        if (wild < WildBagFull) BagSupply[SeedType.Wild] = MathF.Min(WildBagFull, wild + WildRefill * simDt);
     }
 
     // ---------------- UPDATE (no drawing) ----------------
@@ -92,7 +102,9 @@ public class BucketPanel
     {
         if (BagSupply[seed] <= 0.01f)
         {
-            EventLog.Add($"The {Seeds.Get(seed).Name} bag is empty. {SeedStore.Name} sells more.");
+            EventLog.Add(seed == SeedType.Wild
+                ? $"The {Seeds.Get(seed).Name} bag is empty. It fills itself again, slowly."
+                : $"The {Seeds.Get(seed).Name} bag is empty. {SeedStore.Name} sells more.");
             return;
         }
 

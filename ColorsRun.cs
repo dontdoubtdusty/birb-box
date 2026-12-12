@@ -24,6 +24,7 @@ public static class ColorsRun
         pairs.Add("panel.dim-text-faded", Raylib.Fade(Palette.DimText, 0.7f), Palette.PanelFill, false, inSlot);    // "Nothing stands out"
         pairs.Add("panel.header", accent, Palette.PanelFill, false, inSlot);
         pairs.Add("panel.trait-word", Palette.BrassLight, Palette.PanelFill, false, inSlot);
+        pairs.Add("tip.link", accent, Palette.PanelFill, false, inSlot);                                           // linked words in tips (Glossary)
         pairs.Add("panel.text-on-bar", Palette.Text, Palette.PanelDark);                                          // bag rows, need bars
         pairs.Add("panel.text-on-fill", Palette.Text, Raylib.Fade(accent, 0.8f), false, Palette.PanelDark);       // a full need or feeder bar
         pairs.Add("panel.button", Palette.Text, Raylib.Fade(accent, 0.18f), false, Palette.PanelFill, Palette.BrassDark);

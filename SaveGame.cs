@@ -484,6 +484,7 @@ public class FeatherSave
     public Vector3 Position { get; set; }
     public Vector3 Velocity { get; set; }
     public float LifeLeft { get; set; }
+    public float Waited { get; set; }            // seconds since it fell (older saves: 0)
     public bool Landed { get; set; }
     public float Heading { get; set; }
     public string Species { get; set; } = "";    // the species key

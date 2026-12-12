@@ -1,7 +1,8 @@
 using System.Numerics;
 
 // A feather a bird lets fall after a good meal. It pops up a little, drifts down swaying, lies flat on the dirt
-// and waits to be clicked. An uncollected feather fades away after a while, twice as fast outside the view window.
+// and waits to be clicked. An uncollected feather fades away after a while in view; out of view it waits (the world map
+// shows it) until you see it, up to MaxWait in all.
 // Each one belongs to the species of the bird that dropped it (Species.FeatherName, drawn in its color), but in the purse
 // it counts as a feather of that species' tier (Species.FeatherTier, FeatherTiers.cs).
 public class Feather : Entity
@@ -9,7 +10,7 @@ public class Feather : Entity
     public const float Radius = 0.24f;             // how big it is for clicks and for being pushed off rocks and water
     public const float Length = 0.68f, Width = 0.23f, Thickness = 0.026f;    // the drawn vane (WorldDrawer.DrawFeathers)
     public const float RestHeight = 0.04f;        // how high a feather lying on the dirt sits
-    private const float OffscreenDrainRate = 2f;   // life drains this many times faster when hidden
+    private const float MaxWait = 600f;            // seconds a feather waits in all, seen or not (about 10 minutes)
     private const float FadeTime = 6f;             // last seconds spent fading out
     private const float PopSpeed = 1.6f;           // how fast it leaps out of the bird, upward
     private const float FallSpeed = 0.9f;          // it never falls faster than this: it floats
@@ -22,6 +23,7 @@ public class Feather : Entity
     public Species Species { get; }
     public float LifeLeft { get; private set; }    // starts at SimTuning.FeatherLifetime
     public bool IsLanded { get; private set; }
+    private float waited;                           // seconds since it fell, in or out of view
     public float Heading { get; private set; }     // which way it points on the ground, in radians
     public float Tilt { get; private set; }        // how far it rocks sideways while falling; 0 once it lies flat
 
@@ -48,10 +50,11 @@ public class Feather : Entity
     public override void Update(float dt)
     {
         bool onScreen = GameEngine.Instance.View.Contains(Position);
-        LifeLeft -= dt * (onScreen ? 1f : OffscreenDrainRate);
+        if (onScreen) LifeLeft -= dt;    // out of view it waits for you
+        waited += dt;
 
         if (!IsLanded) Drift(dt, onScreen);
-        if (LifeLeft <= 0f) Remove();
+        if (LifeLeft <= 0f || waited >= MaxWait) Remove();
     }
 
     // Falling: gravity pulls it down but it never speeds up past FallSpeed, and it swings from side to side as it comes.
@@ -83,7 +86,7 @@ public class Feather : Entity
     // Saving (see SaveGame.cs)
     public FeatherSave ToSave() => new()
     {
-        Position = Position, Velocity = velocity, LifeLeft = LifeLeft, Landed = IsLanded, Heading = Heading, Species = Species.Key,
+        Position = Position, Velocity = velocity, LifeLeft = LifeLeft, Waited = waited, Landed = IsLanded, Heading = Heading, Species = Species.Key,
     };
 
     public static Feather FromSave(FeatherSave save, Species species)
@@ -91,6 +94,7 @@ public class Feather : Entity
         Feather feather = new Feather(save.Position, species);
         feather.velocity = save.Velocity;
         feather.LifeLeft = save.LifeLeft;
+        feather.waited = save.Waited;
         feather.IsLanded = save.Landed;
         feather.Heading = save.Heading;
         return feather;

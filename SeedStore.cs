@@ -390,6 +390,7 @@ public class ShelfItem
     public const float JarAmount = 10f;
     public const float SackAmount = 50f;
     public const int SackPriceInJars = 4;
+    public const int LureCratePrice = 20;    // a lure jar on the crate, in feathers of any tier: something to save up for (rare goal, decisions 2026-12-11)
 
     public SeedType Seed;       // only used by jars and sacks
     public FeederStyle Feeder;  // only used by feeders
@@ -418,11 +419,12 @@ public class ShelfItem
     public int Price => Kind switch
     {
         ItemKind.Feeder => Feeders.Get(Feeder).Price,
+        ItemKind.Jar when PaidWith == null => LureCratePrice,    // the crate's lure jar
         ItemKind.Jar or ItemKind.Sack => Seeds.Get(Seed).JarPrice * (IsSack ? SackPriceInJars : 1),
         _ => 0,
     };
 
-    // "2 Common Feathers", or "5 feathers (any tier)" for the lure seed.
+    // "2 Common Feathers", or "20 feathers (any tier)" for the lure seed on the crate.
     public string PriceText => PaidWith != null
         ? $"{Price} {PaidWith.FeatherName}{(Price == 1 ? "" : "s")}"
         : $"{Price} feather{(Price == 1 ? "" : "s")} (any tier)";
