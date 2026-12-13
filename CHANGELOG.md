@@ -1,5 +1,29 @@
 # Changelog
 
+## 5.60.1 (2026-12-13)
+- The bird card is easier to read: Food, Water and Rest show their numbers above a thin bar instead of on it, and the label turns orange with the bar when the bird goes to see to that need.
+- The bird card is darker behind its text, so a sunny garden no longer washes it out, and tips are solid, so the card no longer shows through them.
+- A bird's age is in smaller, plainer type.
+- The feeder card shows how full it is the same way, and is as dark behind its text as the bird card.
+- A feeder turns paler and the pointer becomes a hand while your mouse is over it, so you can tell a click will select it.
+- Easier to read: a hovered speed button, an empty seed bag under the mouse, trades you can't afford yet in the ledger and its Trade button while it can't be used, held buttons and grey hint text in the tool windows.
+
+## 5.60.0 (2026-12-12)
+- Tips in both side columns: rest your mouse on Birds, Food, the time, the date, the dial, the weather or a feather dot on the right, or on a seed bag or a species under ATTRACTS on the left. A feather dot's tip replaces its name label.
+- The feeder card has tips too. Rest on a feeder's name to see its price and the birds that use it.
+- Weather's tip lists what each weather word means.
+
+## 5.59.0 (2026-12-12)
+- More of the bird card has tips: rest your mouse on what a bird is doing, its visits, its Food, Water and Rest bars, its age or "Fond of".
+- New tips for the hawk, rain, roosting, rocks, a bird's home patch, leaving, arriving, squabbles, feeding spots, spoiling and who a bird minds; words in trait lines and the rows under them now lead to them.
+- A seed's tip says how long it keeps on the ground and which birds eat it; each kind of bird has a tip with its rarity, feather, seeds and feeders.
+
+## 5.58.1 (2026-12-12)
+- A scale's tip (open one from a trait's tip, like Loyalty from Oath-keeper) now says what the scale is about before what an average bird is like.
+
+## 5.58.0 (2026-12-12)
+- Poured seed now takes shape as it leaves the bucket, glowing at first, and a glowing puff rises where it lands.
+
 ## 5.57.1 (2026-12-12)
 - Birds no longer sink into a hill when they take off from it, or skim through the middle of the creek after a hop over it was cut short.
 - Birds that walk in from the edge no longer start in the creek where it runs out into the fog.

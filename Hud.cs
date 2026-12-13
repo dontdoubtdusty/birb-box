@@ -7,10 +7,12 @@ using Raylib_cs;
 // the day and the season; and the weather's word), and the selected bird or feeder card
 // floating at the top of the middle area. The world map is its own class (MiniMap).
 // Clickable parts of the bird card: the name (click to rename), and the Follow and Center buttons.
+// The bird card's activity word, Visit, need bars, Age and Fond of open their own tips beside them (GameEngine.TipArea).
 // The bird card also shows the traits that make the bird stand out as slider rows, one per trait scale (hold Left Alt for
 // every scale; hover a row for its tip, which opens to the card's right through GameEngine.Tips and Glossary: a trait's
 // line and what it changes, or a scale's traits; its linked words open tips of their own), and its favorite seed.
-// The feeder card shows the seed inside and has Move and Center buttons.
+// The feeder card shows the seed inside and has Move and Center buttons; its name, fill bar and seed lines open tips.
+// The stats' Birds, Food, time, date, dial, weather row and feather dots open tips too.
 public class Hud
 {
     // LAYOUT
@@ -26,7 +28,9 @@ public class Hud
     private const int SliderRowHeight = 22;
     private const int RecordsShown = 3, RecordLineHeight = 17, RecordGap = 6, RecordSize = 14;    // the bird's last records, under "Fond of"
     private const int NeedGap = 6;                                    // between the three need bars
-    private static readonly Color NeedLow = new Color(240, 158, 38, 255);    // a need the bird is going to see to
+    private const int NeedHeight = 20, NeedBarHeight = 5;             // a need's label plus its bar; the bar alone
+    private const int AgeSize = 16;
+    public static readonly Color NeedLow = new Color(240, 158, 38, 255);     // a need the bird is going to see to
     private const int SliderWordSize = 14;
     private const int SliderGap = 10;               // between the name, the track and the word
     private const float PipRadius = 4f;
@@ -250,7 +254,7 @@ public class Hud
     private static int FeederCardHeight(Feeder selected)
     {
         int seedLines = Math.Max(1, SeedsIn(selected).Count);
-        return Pad + HeaderSize + 6 + 24 + 22 + 24 + seedLines * SeedLineHeight + 24 + CardButtonHeight + Pad;
+        return Pad + HeaderSize + 6 + 24 + 22 + NeedHeight + 8 + seedLines * SeedLineHeight + 24 + CardButtonHeight + Pad;
     }
 
     // The seed in a feeder that's worth listing, most first.
@@ -268,13 +272,13 @@ public class Hud
     {
         Layout(engine);
         DrawStats(engine, accent);
-        if (feeder != null) DrawFeederCard(feeder, accent);
+        if (feeder != null) DrawFeederCard(engine, feeder, accent);
         else if (cardVisible) DrawSelectedCard(engine, engine.SelectedBird!, accent);
     }
 
-    private void DrawFeederCard(Feeder selected, Color accent)
+    private void DrawFeederCard(GameEngine engine, Feeder selected, Color accent)
     {
-        UiDraw.Panel(cardRect, accent);
+        UiDraw.Panel(cardRect, accent, Palette.CardFill);
         int x = (int)cardRect.X + Pad;
         int y = (int)cardRect.Y + Pad;
         int innerWidth = CardWidth - Pad * 2;
@@ -283,16 +287,19 @@ public class Hud
         UiText.Draw("FEEDER", x, y, HeaderSize, accent);
         y += HeaderSize + 6;
         UiText.Draw(info.Name, x, y, NameSize, Palette.BrassLight);
+        engine.TipArea(new Rectangle(x, y, UiText.Measure(info.Name, NameSize), NameSize), Glossary.FeederKey(info.Style));
         y += 24;
         UiText.Draw(info.Label, x, y, HeaderSize, Palette.DimText);
         y += 22;
 
-        // How full it is
+        // How full it is: the words on the card, a thin bar under them (like a bird's needs)
         float full = Math.Clamp(selected.Held / info.Capacity, 0f, 1f);
-        Raylib.DrawRectangle(x, y, innerWidth, 16, Palette.PanelDark);
-        Raylib.DrawRectangle(x, y, (int)(innerWidth * full), 16, Raylib.Fade(accent, 0.8f));
-        UiText.Draw($"Holds {selected.Held:0.0} of {info.Capacity:0}", x + 6, y + 3, HeaderSize, Palette.Text);
-        y += 24;
+        UiText.Draw($"Holds {selected.Held:0.0} of {info.Capacity:0}", x, y, HeaderSize, Palette.Text);
+        int barY = y + NeedHeight - NeedBarHeight;
+        Raylib.DrawRectangle(x, barY, innerWidth, NeedBarHeight, Palette.PanelDark);
+        Raylib.DrawRectangle(x, barY, (int)(innerWidth * full), NeedBarHeight, accent);
+        engine.TipArea(new Rectangle(x, y, innerWidth, NeedHeight), Glossary.FeederKey(info.Style));
+        y += NeedHeight + 8;
 
         // What's inside, with a swatch of each seed's color
         List<(SeedType Seed, float Amount)> inside = SeedsIn(selected);
@@ -306,6 +313,7 @@ public class Hud
             SeedInfo seedInfo = Seeds.Get(seed);
             Raylib.DrawRectangle(x, y + 4, 4, 12, seedInfo.Color);
             UiText.Draw(seedInfo.Name, x + 10, y, 18, Palette.Text);
+            engine.TipArea(new Rectangle(x, y, innerWidth, 18), Glossary.SeedKey(seed));
             string value = amount.ToString("0.0");
             UiText.Draw(value, x + innerWidth - UiText.Measure(value, 18), y, 18, Palette.DimText);
             y += SeedLineHeight;
@@ -332,8 +340,10 @@ public class Hud
         int birdCount = World.Instance.GetAllEntities<Bird>().Count;
         int foodCount = World.Instance.GetAllEntities<Food>().Count;
         DrawRow("Birds", birdCount.ToString(), x, y);
+        engine.TipArea(new Rectangle(x, y, 70 + UiText.Measure(birdCount.ToString(), 20), 20), "bird-count");
         y += 22;
         DrawRow("Food", foodCount.ToString(), x, y);
+        engine.TipArea(new Rectangle(x, y, 70 + UiText.Measure(foodCount.ToString(), 20), 20), "food-count");
         y += 24;
 
         // The time of day: the word in the hologram color, then the day and season
@@ -342,16 +352,20 @@ public class Hud
         string date = clock.DateText;
         int dateX = x + UiText.Measure(clock.Phase.ToString(), 20) + 10;
         UiText.Draw(date, dateX, y + 4, 16, Palette.DimText);
+        engine.TipArea(new Rectangle(x, y, dateX - x, 20), "daynight");
+        engine.TipArea(new Rectangle(dateX, y + 4, UiText.Measure(date, 16), 16), "seasons");
         y += 24;
 
         // The weather under it: a little sky glyph, the word, the rain level, and rain falling beside them
         DrawWeather(engine.Weather, clock, x, y, (int)statsRect.Width - Pad * 2, accent);
+        engine.TipArea(new Rectangle(x, y, (int)statsRect.Width - Pad * 2, WeatherRowHeight), "weather");
         y += WeatherRowHeight;
 
         DrawFeatherGrid(engine, x, y);
 
         Vector2 center = new Vector2(statsRect.X + statsRect.Width - Pad - DialRadius, statsRect.Y + Pad + HeaderSize + 8 + DialRadius + 4);
         DrawDial(clock, center, accent);
+        engine.TipArea(new Rectangle(center.X - DialRadius, center.Y - DialRadius, DialRadius * 2, DialRadius * 2), "daynight");
     }
 
     // The weather row: a glyph (sun or moon, dimmed and covered by cloud), the weather word, three drops lit by how hard
@@ -494,14 +508,12 @@ public class Hud
     }
 
     // The feathers you hold: a dot in each collected tier's color with its count, four to a row. A tier shows once its
-    // first feather has been collected (so rare ones stay hidden until met). Hover a cell for the feather's name.
+    // first feather has been collected (so rare ones stay hidden until met). Hover a cell for its tier's tip.
     private void DrawFeatherGrid(GameEngine engine, int x, int y)
     {
         List<FeatherTier> collected = engine.Feathers.Collected();
         if (collected.Count == 0) return;
 
-        Vector2 mouse = UiSpace.Mouse;
-        FeatherTier? hovered = null;
         int shown = Math.Min(collected.Count, SidePanels.FeatherMaxShown);
         for (int i = 0; i < shown; i++)
         {
@@ -513,7 +525,7 @@ public class Hud
             UiText.Draw(engine.Feathers.CountOf(tier).ToString(), cellX + 14, cellY, 16, Palette.Text);
 
             Rectangle cell = new Rectangle(cellX, cellY, SidePanels.FeatherCellWidth, SidePanels.FeatherRowHeight);
-            if (Raylib.CheckCollisionPointRec(mouse, cell)) hovered = tier;
+            engine.TipArea(cell, Glossary.TierKey(tier));
         }
 
         if (collected.Count > shown)
@@ -522,15 +534,6 @@ public class Hud
             UiText.Draw($"+{collected.Count - shown} more", x, y + rows * SidePanels.FeatherRowHeight, 14, Palette.DimText);
         }
 
-        if (hovered != null)
-        {
-            string name = hovered.FeatherName;
-            int width = UiText.Measure(name, 16) + 12;
-            Rectangle plate = new Rectangle(mouse.X - width - 12, mouse.Y - 4, width, 24);
-            Raylib.DrawRectangleRec(plate, Palette.PanelDark);
-            Raylib.DrawRectangleLinesEx(plate, 1f, Palette.Brass);
-            UiText.Draw(name, (int)plate.X + 6, (int)plate.Y + 3, 16, hovered.Color);
-        }
     }
 
     private void DrawRow(string label, string value, int x, int y)
@@ -541,7 +544,7 @@ public class Hud
 
     private void DrawSelectedCard(GameEngine engine, Bird bird, Color accent)
     {
-        UiDraw.Panel(cardRect, accent);
+        UiDraw.Panel(cardRect, accent, Palette.CardFill);
         int x = (int)cardRect.X + Pad;
         int y = (int)cardRect.Y + Pad;
         int innerWidth = CardWidth - Pad * 2;
@@ -554,12 +557,18 @@ public class Hud
 
         DrawNameField(bird, x, y, nameHovered, accent);
         y += 24;
-        string doing = bird.Frozen ? "Frozen still" : bird.Roosting ? "Roosting" : bird.Napping ? "Napping" : bird.Mover.WaterActivity ?? bird.State.ToString();
+        // Parts of the card besides the trait rows open a tip beside themselves (GameEngine.TipArea), so the tip covers
+        // their neighbors and the mouse can move straight into it without passing over them
+
+        (string doing, string doingKey) = DoingWords(bird);
         UiText.Draw(doing, x, y, 20, Palette.DimText);
+        engine.TipArea(new Rectangle(x, y, UiText.Measure(doing, 20), 20), doingKey);
         if (bird.Visits > 1)
         {
             string visit = $"Visit {bird.Visits}";
-            UiText.Draw(visit, x + innerWidth - UiText.Measure(visit, 20), y, 20, Palette.DimText);
+            int visitWidth = UiText.Measure(visit, 20);
+            UiText.Draw(visit, x + innerWidth - visitWidth, y, 20, Palette.DimText);
+            engine.TipArea(new Rectangle(x + innerWidth - visitWidth, y, visitWidth, 20), "visits");
         }
         y += 28;
 
@@ -568,10 +577,16 @@ public class Hud
         DrawNeedBar("Food", bird.Hunger, bird.IsHungry(), x, y, barWidth, accent);
         DrawNeedBar("Water", bird.Thirst, bird.IsThirsty(), x + barWidth + NeedGap, y, barWidth, accent);
         DrawNeedBar("Rest", bird.Rest, bird.IsTired(), x + 2 * (barWidth + NeedGap), y, barWidth, accent);
-        y += 24;
+        engine.TipArea(new Rectangle(x, y, barWidth, NeedHeight), "food");
+        engine.TipArea(new Rectangle(x + barWidth + NeedGap, y, barWidth, NeedHeight), "water");
+        engine.TipArea(new Rectangle(x + 2 * (barWidth + NeedGap), y, barWidth, NeedHeight), "rest");
+        y += NeedHeight + 8;
 
-        UiText.Draw($"Age {bird.FormatAge()}", x, y, 20, Palette.DimText);
-        y += 26;
+        // Age in the small font: a detail, so it sits below the name, activity and needs
+        string age = $"Age {bird.FormatAge()}";
+        UiText.Draw(age, x, y, AgeSize, Palette.DimText);
+        engine.TipArea(new Rectangle(x, y, UiText.Measure(age, AgeSize), AgeSize), "age");
+        y += AgeSize + 6;
 
         List<TraitScale> shown = ShownScales(bird);
         (TraitScale Scale, Trait? Trait, Rectangle Row)? hoveredRow = DrawTraitSliders(bird, shown, x, y, innerWidth, !engine.Tips.Covers(UiSpace.Mouse));
@@ -579,7 +594,9 @@ public class Hud
 
         SeedInfo favorite = Seeds.Get(bird.FavoriteSeed);
         Raylib.DrawRectangle(x, y + 3, 4, 12, favorite.Color);
-        UiText.Draw($"Fond of {favorite.Name}", x + 10, y, TraitSize, Palette.DimText);
+        string fondOf = $"Fond of {favorite.Name}";
+        UiText.Draw(fondOf, x + 10, y, TraitSize, Palette.DimText);
+        engine.TipArea(new Rectangle(x, y, 10 + UiText.Measure(fondOf, TraitSize), TraitSize), Glossary.SeedKey(bird.FavoriteSeed));
         string altHint = showAllTraits ? "ALL TRAITS" : "HOLD ALT: ALL TRAITS";
         UiText.Draw(altHint, x + innerWidth - UiText.Measure(altHint, HeaderSize), y + 3, HeaderSize, Palette.DimText);
         DrawRecords(bird, x, y + TraitSize + RecordGap, innerWidth);
@@ -594,6 +611,23 @@ public class Hud
             string key = hovered.Trait is Trait held ? Glossary.TraitKey(held) : Glossary.ScaleKey(hovered.Scale);
             engine.Tips.Source(key, new Rectangle(cardRect.X, hovered.Row.Y, cardRect.Width, hovered.Row.Height));
         }
+    }
+
+    // The card's line for what the bird is doing, and the tip that explains it.
+    private static (string Words, string Key) DoingWords(Bird bird)
+    {
+        if (bird.Frozen) return ("Frozen still", "frozen");
+        if (bird.Roosting) return ("Roosting", "roost");
+        if (bird.Napping) return ("Napping", "rest");
+        if (bird.Mover.WaterActivity is string water) return (water, "water");
+        string key = bird.State switch
+        {
+            BirdState.Arriving => "arrivals",
+            BirdState.Leaving => "leaving",
+            BirdState.SeekingFood or BirdState.Eating => "food",
+            _ => "home",
+        };
+        return (bird.State.ToString(), key);
     }
 
     // The bird's last few records, newest first, each cut short with "..." if it doesn't fit.
@@ -612,13 +646,14 @@ public class Hud
         }
     }
 
-    // One need's bar: hologram color normally, orange once the bird goes to see to it.
+    // One need: its label and percent on the card itself, a thin bar under it. Hologram color normally; label and bar
+    // turn orange once the bird goes to see to it. No text sits on the bar, so it reads at any fill.
     private static void DrawNeedBar(string label, float level, bool low, int x, int y, int width, Color accent)
     {
-        Color barColor = low ? NeedLow : accent;
-        Raylib.DrawRectangle(x, y, width, 16, Palette.PanelDark);
-        Raylib.DrawRectangle(x, y, (int)(width * level), 16, Raylib.Fade(barColor, 0.8f));
-        UiText.Draw($"{label} {level * 100:0}%", x + 5, y + 3, HeaderSize, Palette.Text);
+        UiText.Draw($"{label} {level * 100:0}%", x, y, HeaderSize, low ? NeedLow : Palette.Text);
+        int barY = y + NeedHeight - NeedBarHeight;
+        Raylib.DrawRectangle(x, barY, width, NeedBarHeight, Palette.PanelDark);
+        Raylib.DrawRectangle(x, barY, (int)(width * level), NeedBarHeight, low ? NeedLow : accent);
     }
 
     // One row per scale: its name, a brass track with a tick per stop (a small ring marks average),
@@ -636,7 +671,7 @@ public class Hud
         (TraitScale Scale, Trait? Trait, Rectangle Row)? hovered = null;
 
         TraitRowsDrawn.Clear();
-        if (shown.Count == 0) UiText.Draw("Nothing stands out", x, y + 3, SliderWordSize, Raylib.Fade(Palette.DimText, 0.7f));
+        if (shown.Count == 0) UiText.Draw("Nothing stands out", x, y + 3, SliderWordSize, Palette.FaintText);
 
         for (int r = 0; r < shown.Count; r++)
         {
@@ -663,7 +698,7 @@ public class Hud
             else Raylib.DrawCircleLines((int)pipX, (int)midY, PipRadius, Palette.DimText);
 
             string word = trait is Trait held ? Traits.Get(held).Name : "average";
-            Color wordColor = trait == null ? Raylib.Fade(Palette.DimText, 0.7f) : over ? Palette.Text : Palette.BrassLight;
+            Color wordColor = trait == null ? Palette.FaintText : over ? Palette.Text : Palette.BrassLight;
             UiText.Draw(word, x + innerWidth - wordColumn, (int)midY - SliderWordSize / 2, SliderWordSize, wordColor);
         }
         return hovered;

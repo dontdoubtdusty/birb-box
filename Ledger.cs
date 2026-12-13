@@ -111,6 +111,9 @@ public class Ledger
         }
     }
 
+    // A trade row's rectangle on screen, as last laid out (the shots run clicks it).
+    public Rectangle RowRect(int row) => new Rectangle(listRect.X, listRect.Y + row * RowHeight, listRect.Width, RowHeight - 2);
+
     private bool CanTrade() => picked is Offer offer && CanAfford(offer);
 
     // Swaps the feathers, tells the log, and makes the keeper happy.
@@ -143,7 +146,7 @@ public class Ledger
         Raylib.DrawLineEx(bookOnScreen, hole, 1.5f, Raylib.Fade(accent, 0.7f));
         Raylib.DrawCircleV(bookOnScreen, 3f, accent);
 
-        UiDraw.Panel(rect, accent);
+        UiDraw.Panel(rect, accent, Palette.CardFill);
         Raylib.DrawCircleV(hole, 5f, Palette.PanelDark);
         Raylib.DrawCircleLinesV(hole, 5f, accent);
 
@@ -179,14 +182,14 @@ public class Ledger
             if (picked is Offer chosen && chosen == offer) Raylib.DrawRectangleRec(r, Raylib.Fade(accent, 0.35f));
             else if (usable && Raylib.CheckCollisionPointRec(mouse, r)) Raylib.DrawRectangleRec(r, Raylib.Fade(accent, 0.18f));
 
-            float fade = usable ? 1f : 0.4f;
+            float fade = usable ? 1f : 0.4f;    // the dot only; the words stay readable when you can't afford it
             Raylib.DrawCircleV(new Vector2(r.X + 11, r.Y + r.Height / 2f), 5f, Raylib.Fade(offer.Give.Color, fade));
             string text = $"{offer.GiveCount} {offer.Give.Name}  >  {offer.GetCount} {offer.Get.Name}";
-            UiText.Draw(text, (int)r.X + 24, (int)r.Y + 4, RowText, Raylib.Fade(Palette.Text, fade));
+            UiText.Draw(text, (int)r.X + 24, (int)r.Y + 4, RowText, usable ? Palette.Text : Palette.FaintText);
 
             string held = $"have {GameEngine.Instance.Feathers.CountOf(offer.Give)}";
             int heldWidth = UiText.Measure(held, SmallText);
-            UiText.Draw(held, (int)(r.X + r.Width - heldWidth - 6), (int)r.Y + 6, SmallText, Raylib.Fade(Palette.DimText, fade));
+            UiText.Draw(held, (int)(r.X + r.Width - heldWidth - 6), (int)r.Y + 6, SmallText, usable ? Palette.DimText : Palette.FaintText);
         }
     }
 
@@ -200,6 +203,6 @@ public class Ledger
         }
         Raylib.DrawRectangleRec(r, Raylib.Fade(accent, 0.08f));
         int width = UiText.Measure(label, 20);
-        UiText.Draw(label, (int)(r.X + (r.Width - width) / 2), (int)(r.Y + (r.Height - 20) / 2), 20, Raylib.Fade(Palette.DimText, 0.6f));
+        UiText.Draw(label, (int)(r.X + (r.Width - width) / 2), (int)(r.Y + (r.Height - 20) / 2), 20, Palette.DimText);
     }
 }

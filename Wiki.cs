@@ -29,7 +29,7 @@ public static class Wiki
             foreach (Trait trait in Traits.All.Where(t => Traits.Get(t).Scale == scale))
             {
                 TraitInfo info = Traits.Get(trait);
-                yield return $"| {scale} | {info.Name} | {info.Flavor} |";
+                yield return $"| {scale} | {info.Name} | {Glossary.Plain(info.Flavor)} |";
             }
     }
 

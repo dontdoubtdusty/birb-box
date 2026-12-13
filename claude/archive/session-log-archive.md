@@ -14,3 +14,5 @@ Older rows moved out of `claude/session-log.md` at wrap up, oldest first. Same t
 | 57 | 11-11 | 5.37-5.38 | One material model for the room; mother-of-pearl inlay; late-1970s deck and chunky lit rocker. | - |
 | 58 | 11-11 | 5.39-5.41 | Mini CRT TV with channels and video (LibVLCSharp); core pass decided; 5.41 the in-garden pour bucket. | - |
 | 59 | 11-11 | 5.41 | Faceted low-poly bird shapes (drafts); TV start off the main thread; TV volume made linear. | - |
+| 60 | 11-11 | 5.42-5.43 | Seed sounds made in code, feeders fill visibly; birds notice your seed, squabbles, first-bite heart. | - |
+| 61 | 11-19 | 5.45.0 | Gildfinch built from nine Blender parts (`tools/blender/make_finch_parts.py`); BirbCheck `starter` sheet. | - |

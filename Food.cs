@@ -63,6 +63,7 @@ public class Food : Entity
     public bool IsFullyEaten => Total <= 0.01f;
     public bool IsGone => removed;
     public bool IsPoured => Layers.Any(layer => layer.Poured);    // holds seed the player poured
+    public float? DropFrom { get; }             // poured seed: the height it left the bucket's lip at (drawing only: it appears there)
 
     // How wide the heap is, in world units (birds stand just outside it to peck)
     public float HeapRadius { get; private set; }
@@ -80,6 +81,7 @@ public class Food : Entity
         Feeder = feeder;
         IsLanded = feeder != null || position.Y <= ground;
         needsLanding = feeder == null && IsLanded;
+        if (poured && !IsLanded) DropFrom = position.Y;
         foreach ((SeedType seed, float amount) in contents) AddLayer(new SeedLayer(seed, amount, age) { ImpactSpeed = impactSpeed, Poured = poured });
         RecountContents();
     }

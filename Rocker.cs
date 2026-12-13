@@ -32,7 +32,7 @@ public class Rocker
     private const float WordGap = 1.15f;            // from the switch's middle to each word's middle, along the panel
     private const float WordWidth = 0.7f, WordHeight = 0.24f;
     private const float WordLift = 0.012f;          // a hair out from the panel
-    private static readonly Color WordBrass = new Color(170, 134, 78, 255);
+    internal static readonly Color WordBrass = new Color(170, 134, 78, 255);
 
     // FEEL: a spring that snaps the paddle over, overshoots a little and settles
     private const float TiltDegrees = 10f;          // how far each half sticks out or sinks in
@@ -41,7 +41,7 @@ public class Rocker
     private const float HeldShare = 0.35f;          // holding the raised half down tips it this share of the way over
 
     // COLORS (room.fs: brass bezel, Bakelite frame, glazed resin paddle)
-    private static readonly Color Frame = new Color(16, 14, 13, 255);
+    internal static readonly Color Frame = new Color(16, 14, 13, 255);
     private static readonly Color Smoke = new Color(40, 38, 44, 255);           // the paddle unlit: dark smoked resin
     private const float LitShare = 0.85f;           // how far a lit half's color goes toward the hologram color
 

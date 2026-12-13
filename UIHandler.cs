@@ -507,7 +507,8 @@ public class UIHandler
         colors[(int)ImGuiCol.FrameBgActive] = tealDim;
         colors[(int)ImGuiCol.Button] = tealFaint;
         colors[(int)ImGuiCol.ButtonHovered] = tealDim;
-        colors[(int)ImGuiCol.ButtonActive] = teal * new Vector4(1, 1, 1, 0.6f);
+        colors[(int)ImGuiCol.ButtonActive] = teal * new Vector4(1, 1, 1, 0.45f);    // held: brighter than hovered, white text still 5:1
+        colors[(int)ImGuiCol.TextDisabled] = new Vector4(0.55f, 0.59f, 0.62f, 1f);   // hints and dimmed text: 5:1 on windows and fields
         colors[(int)ImGuiCol.Header] = tealFaint;
         colors[(int)ImGuiCol.HeaderHovered] = tealDim;
         colors[(int)ImGuiCol.HeaderActive] = tealDim;

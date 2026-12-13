@@ -39,6 +39,8 @@ public partial class WorldDrawer
     private int floorVersion = -1;    // Terrain.Version the floor mesh was built from
     private Model featherModel;    // a unit sphere, squashed flat into a vane or thinned into a quill
     public Feather? HoveredFeather;    // the feather under the mouse (set each frame by GameEngine); drawn lifted, bigger and brighter
+    public Feeder? HoveredFeeder;      // the feeder a click would select (set each frame by GameEngine); drawn lighter
+    private const float FeederHoverLighten = 0.3f;    // how far the hovered feeder moves toward white (the store uses 0.4 on its shelves)
     private Model rockModel;     // a low, faceted sphere; each rock is a few of these squashed together
     private readonly BirbAnimator animator = new BirbAnimator();
     private readonly UnitShapes shapes = new UnitShapes();    // for feeders
@@ -450,7 +452,7 @@ public partial class WorldDrawer
         Raylib.SetShaderValue(holoShader, locFlatShade, 0, ShaderUniformDataType.Int);
     }
 
-    // Feeders standing in view (a ring under the selected one), plus the see-through one following the mouse while placing.
+    // Feeders standing in view (a ring under the selected one, the hovered one lighter), plus the see-through one following the mouse while placing.
     // The tube's stripes, one per run of the same seed, bottom first (layers are bottom first). Reused, never reallocated.
     private readonly List<(Color Color, float Share)> tubeBands = new();
 
@@ -481,7 +483,8 @@ public partial class WorldDrawer
             Vector3 scenePos = view.BoxToScene(view.ToLocal(feeder.Position));
             if (feeder.Style == FeederStyle.Tube) FillTubeBands(feeder);
             FeederModel.Draw(shapes, scenePos, view.Zoom * Feeders.WorldScale, view.YawDegrees,
-                             feeder.Style, fill, seedColor, Color.White, bands: feeder.Style == FeederStyle.Tube ? tubeBands : null);
+                             feeder.Style, fill, seedColor, Color.White, lighten: feeder == HoveredFeeder ? FeederHoverLighten : 0f,
+                             bands: feeder.Style == FeederStyle.Tube ? tubeBands : null);
 
             if (feeder == engine.SelectedFeeder)
             {

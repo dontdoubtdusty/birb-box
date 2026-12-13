@@ -53,7 +53,7 @@ public class ChatMessages
     // READABILITY (all labels)
     private const float NameLighten = 0.45f;          // how far a bird's color is mixed toward white for its name
     private const int OutlineWidth = 2 * TexScale;               // pixels in the label texture
-    private static readonly Color OutlineColor = new Color(6, 9, 14, 255);
+    internal static readonly Color OutlineColor = new Color(6, 9, 14, 255);
     private static readonly Color PlateColor = new Color(6, 9, 14, 100);    // the faint plate behind the text
     private const int PlatePadding = 12 * TexScale;              // plate reaches this far past the text on each side
     private const int PlateMargin = 4 * TexScale;                // gap above and below the plate inside the texture
@@ -467,7 +467,7 @@ public class ChatMessages
     }
 
     // The bird's color moved toward white, so the hue stays but it stands out from the hologram's tint.
-    private static Color Lighten(Color color) => Palette.Mix(color, Color.White, NameLighten);
+    internal static Color Lighten(Color color) => Palette.Mix(color, Color.White, NameLighten);
 
     // Called inside the 3D scene. Positions are turned with the hologram by hand (BoxToScene),
     // so the label can be built facing the camera in scene space.

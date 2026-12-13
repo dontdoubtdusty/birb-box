@@ -6,10 +6,10 @@ public static class UiDraw
 {
     private const int ButtonTextSize = 20;
 
-    // Dark see-through box with a faint border and brighter corner ticks.
-    public static void Panel(Rectangle r, Color accent)
+    // Dark see-through box with a faint border and brighter corner ticks; fill defaults to Palette.PanelFill.
+    public static void Panel(Rectangle r, Color accent, Color? fill = null)
     {
-        Raylib.DrawRectangleRec(r, Palette.PanelFill);
+        Raylib.DrawRectangleRec(r, fill ?? Palette.PanelFill);
         Raylib.DrawRectangleLinesEx(r, 1f, Raylib.Fade(accent, 0.3f));
 
         int x = (int)r.X, y = (int)r.Y, w = (int)r.Width, h = (int)r.Height;

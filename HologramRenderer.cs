@@ -88,6 +88,7 @@ public class HologramRenderer
     public Backdrop Backdrop { get; } = new Backdrop();
     public ChatMessages ChatMessages { get; } = new ChatMessages();
     public Feather? HoveredFeather { get => worldDrawer.HoveredFeather; set => worldDrawer.HoveredFeather = value; }
+    public Feeder? HoveredFeeder { get => worldDrawer.HoveredFeeder; set => worldDrawer.HoveredFeeder = value; }
 
     // Shader uniform locations
     private HoloUniforms holoUniforms = null!, grainUniforms = null!;

@@ -101,7 +101,7 @@ public readonly record struct EffectLine(string Label, string Value);
 public class TraitInfo
 {
     public string Name;
-    public string Flavor;
+    public string Flavor;                     // tip markup: [key|words] links words to a Glossary tip (Glossary.Plain for plain text)
     public TraitScale Scale;
     public float Commonness;                  // weight when rolling: 2 is twice as likely as 1
     public Action<TraitEffects> Apply;
@@ -166,15 +166,15 @@ public static class Traits
     {
         // NERVE
         [Trait.FaintHearted] = new TraitInfo("Faint-hearted", TraitScale.Nerve, 1f,
-            "Startles at its own shadow. Keeps well clear of other birds, eats where no one else is, and only sits on an empty rock.",
+            "Startles at its own shadow. Keeps well clear of [company|other birds], eats where no one else is, and only sits on an empty [rocks|rock].",
             e => { e.PersonalSpace = 2.2f; e.PerchChance = 0.6f; e.Company = Company.Alone; e.Boldness = 0.4f; }),
 
         [Trait.Wary] = new TraitInfo("Wary", TraitScale.Nerve, 1.5f,
-            "Trusts its own kind and few others. Keeps a little room around itself, and would rather not eat beside a stranger.",
+            "Trusts its own kind and few others. Keeps a little room around itself, and would rather not eat beside a [company|stranger].",
             e => { e.PersonalSpace = 1.5f; e.Company = Company.KinOnly; e.Boldness = 0.7f; }),
 
         [Trait.StoutHearted] = new TraitInfo("Stout-hearted", TraitScale.Nerve, 1f,
-            "Fears nothing smaller than a hawk. Shoulders in close and claims the high rocks.",
+            "Fears nothing smaller than a [hawk|hawk]. Shoulders in close and claims the high [rocks|rocks].",
             e => { e.PersonalSpace = 0.5f; e.PerchChance = 1.8f; e.Boldness = 1.8f; }),
 
         // APPETITE
@@ -183,16 +183,16 @@ public static class Traits
             e => { e.HungerSpeed = 0.7f; e.HungryAt = 0.3f; e.FullAt = 0.6f; e.BiteTime = 1.5f; e.BuildLean = 0.94f; e.ThirstSpeed = 0.75f; }),
 
         [Trait.BigEater] = new TraitInfo("Big Eater", TraitScale.Appetite, 1f,
-            "Eats as if the granary closes at dusk. Hungry often, gobbles fast, and roams far for a meal.",
+            "Eats as if the granary closes at dusk. Hungry often, gobbles fast, and roams far for a [food|meal].",
             e => { e.HungerSpeed = 1.4f; e.HungryAt = 0.55f; e.FullAt = 0.98f; e.Nourish = 0.6f; e.BiteTime = 0.75f; e.FoodRange = 1.4f; e.BuildLean = 1.06f; e.ThirstSpeed = 1.3f; }),
 
         // ROAMING
         [Trait.Hearthbound] = new TraitInfo("Hearthbound", TraitScale.Roaming, 1f,
-            "Keeps to its own patch of grass, rarely tires of it, and nearly always comes home.",
+            "Keeps to its own [home|patch of grass], rarely tires of it, and nearly always [regular|comes home].",
             e => { e.HomeRadius = 0.5f; e.LoseInterest = 0.4f; e.ReturnWeight = 3f; e.RoostChance = 2f; }),
 
         [Trait.Wayfarer] = new TraitInfo("Wayfarer", TraitScale.Roaming, 1f,
-            "Ranges wide, tires of a place quickly, and may never pass this way again.",
+            "Ranges wide, [leaving|tires of a place] quickly, and may never [regular|pass this way again].",
             e => { e.HomeRadius = 2f; e.LoseInterest = 2.5f; e.ReturnWeight = 0.4f; e.RoostChance = 0.5f; }),
 
         // VOICE
@@ -206,41 +206,41 @@ public static class Traits
 
         // HOURS
         [Trait.EarlyRiser] = new TraitInfo("Early Riser", TraitScale.Hours, 1f,
-            "Up before the first glow and singing about it. Tires early, and is off to roost while the others are still at supper.",
+            "Up before the first glow and singing about it. Tires early, and is off to [roost|roost] while the others are still at supper.",
             e => { e.HourShift = -0.75f; e.RestSpeed = 1.15f; }),
 
         [Trait.NightOwl] = new TraitInfo("Night Owl", TraitScale.Hours, 0.6f,
-            "Keeps lantern hours. Sleeps the day away, and wanders the dark garden long after the rest have gone to roost.",
+            "Keeps lantern hours. Sleeps the day away, and wanders the dark garden long after the rest have gone to [roost|roost].",
             e => { e.NightOwl = true; }),
 
         // WEATHER
         [Trait.RainProud] = new TraitInfo("Rain-proud", TraitScale.Weather, 1f,
-            "Takes a downpour as a compliment. Stays out in it, eats, and sings while the others huddle.",
+            "Takes a [rain|downpour] as a compliment. Stays out in it, eats, and sings while the others huddle.",
             e => { e.RainProud = true; }),
 
         // BATHING
         [Trait.Dabbler] = new TraitInfo("Dabbler", TraitScale.Bathing, 1f,
-            "Never passes water without wading in. Bathes long and often, and comes out looking pleased with itself.",
+            "Never passes [water|water] without wading in. Bathes long and often, and comes out looking pleased with itself.",
             e => { e.BathShare = 3f; e.BathLength = 1.8f; }),
 
         // PERCHING
         [Trait.Watchman] = new TraitInfo("Watchman", TraitScale.Perching, 1f,
-            "Climbs to the high rock and keeps watch from it, long after the others have gone back to the grass.",
+            "Climbs to the high [rocks|rock] and keeps watch from it, long after the others have gone back to the grass.",
             e => { e.PerchChance = 2.5f; e.PerchStay = 1.8f; }),
 
         // TASTE
         [Trait.Particular] = new TraitInfo("Particular", TraitScale.Taste, 1f,
-            "Knows exactly what it likes. Passes over every other pile while its favorite is about, and settles for less only when truly hungry.",
+            "Knows exactly what it likes. Passes over every other pile while its [favorite-seed|favorite] is about, and settles for less only when truly hungry.",
             e => { e.Particular = true; }),
 
         // LOYALTY
         [Trait.OathKeeper] = new TraitInfo("Oath-keeper", TraitScale.Loyalty, 1f,
-            "Gave the garden its word, and keeps it. Whenever it flies off, it is the first to come back.",
+            "Gave the garden its word, and keeps it. Whenever it flies off, it is the first to [regular|come back].",
             e => { e.ReturnWeight = 4f; }),
 
         // GIVING
         [Trait.OpenHanded] = new TraitInfo("Open-handed", TraitScale.Giving, 1f,
-            "Never leaves a table without leaving something behind. Drops its feathers more freely than most.",
+            "Never leaves a table without leaving something behind. Drops its [feathers|feathers] more freely than most.",
             e => { e.FeatherDrop = 1.6f; }),
     };
 
@@ -369,6 +369,25 @@ public static class Traits
     }
 
     // ---------------- TOOLTIP TEXT ----------------
+
+    // What each scale is about, whatever the bird holds on it (the first line of a scale's tip; tip markup, see Glossary).
+    private static readonly Dictionary<TraitScale, string> scaleMeanings = new()
+    {
+        [TraitScale.Nerve] = "How brave a bird is around [company|others]: the room it keeps, whether it wins a [squabble|squabble] over fresh seed, and how it takes a [frozen|fright].",
+        [TraitScale.Appetite] = "How much a bird eats: how soon it gets hungry, how fast it eats, and how far it goes for a [food|meal].",
+        [TraitScale.Roaming] = "How far a bird wanders from its [home|home patch], and how soon it [leaving|moves on].",
+        [TraitScale.Voice] = "How often a bird calls, and whether it waits for the others to finish.",
+        [TraitScale.Hours] = "When a bird is up and about, and when it goes to [roost|roost].",
+        [TraitScale.Weather] = "How a bird takes the [rain|rain].",
+        [TraitScale.Bathing] = "How a bird takes to the [water|water]: how often it comes down to drink or bathe.",
+        [TraitScale.Perching] = "How a bird takes to the [rocks|rocks]: how often it sits on one, and for how long.",
+        [TraitScale.Taste] = "How set a bird is on its [favorite-seed|favorite seed].",
+        [TraitScale.Loyalty] = "How likely a bird is to come back as a [regular|regular] after it [leaving|leaves].",
+        [TraitScale.Giving] = "How often a bird leaves a [feathers|feather] behind.",
+    };
+
+    // The tooltip line saying what a scale is about.
+    public static string ScaleMeaning(TraitScale scale) => scaleMeanings[scale];
 
     // What a scale says about a bird that holds no trait on it.
     private static readonly Dictionary<TraitScale, string> averageNotes = new()

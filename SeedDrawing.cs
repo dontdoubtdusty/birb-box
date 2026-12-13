@@ -13,6 +13,8 @@ public partial class WorldDrawer
     // A grain's spot and turn come from its layer and number, so the rest stay put while others are eaten.
     // Falling seed is a stream that stretches as it speeds up. On landing each grain arrives in turn and hops
     // to its resting spot (stragglers hop farther). As seed goes bad its grains darken and slump.
+    // Poured seed appears at the bucket's lip: its grains grow in, glowing, over the first stretch of the fall, and
+    // a glowing puff of dust rises where it lands (THE POUR'S LOOK).
     // Seed in a tray stays inside its rim; seed in a tube is shown by the tube itself (FeederModel).
     // All grains go into two batches (round and block grains), each drawn in one go with the grain shader (grain.vs).
     // Sprouts (SproutDrawing.cs) add their blades, stalks and heads to the same batches.
@@ -27,6 +29,16 @@ public partial class WorldDrawer
     private const float StreamRadius = 0.07f;     // how wide the stream is
     private const float LandingTime = 0.8f;       // a layer older than this has finished landing
     private const float SpinRate = 12f;           // radians a second a grain tumbles while in the air
+
+    // THE POUR'S LOOK
+    private static readonly Vector3 GlowColor = new Vector3(0.86f, 1f, 0.98f);    // the bucket's rim color
+    private const float AppearDepth = 0.5f;       // poured grains grow in and lose their glow over this far below the lip
+    private const float PuffTime = 0.8f;          // seconds a landing puff lasts
+    private const int PuffGrains = 22;
+    private const float PuffReach = 0.4f, PuffRise = 0.25f;    // how far out and up the puff drifts
+    private const float PuffSize = 0.07f;
+    private const float PuffBright = 1.4f;        // brighter than the rim, so the glow pass picks it up
+    private const float PuffSeedTint = 0.15f;     // share of the seed's own color in the puff
 
     // THE HEAP
     private const float HeapTilt = 0.5f, StragglerTilt = 0.25f;    // how far grains lean over (radians)
@@ -94,7 +106,9 @@ public partial class WorldDrawer
                 Vector2 spot = StreamSpot(layer, g, place);
                 Vector3 offset = new Vector3(spot.X, place * trail + size.Y * 0.5f, spot.Y);
                 Quaternion turn = Quaternion.Concatenate(RestTurn(layer, g, HeapTilt), Spin(layer, g, tumble + Pick(layer, g, 16) * MathF.Tau));
-                AddGrain(info.Grain.Mesh, local + offset * view.Zoom, turn, size * view.Zoom, Shade(color, Pick(layer, g, 7)), view);
+                Vector3 grainSize = size, grainColor = Shade(color, Pick(layer, g, 7));
+                if (food.DropFrom is float from && !Appear(from - (food.Position.Y + offset.Y), ref grainSize, ref grainColor)) continue;
+                AddGrain(info.Grain.Mesh, local + offset * view.Zoom, turn, grainSize * view.Zoom, grainColor, view);
             }
         }
     }
@@ -182,6 +196,46 @@ public partial class WorldDrawer
             Vector3 coreColor = ToFloats(Palette.Mix(Seeds.Get(top.Seed).Color, RotColor, topGone)) * CoreDarken;
             Vector3 coreSize = new Vector3(coreRadius, coreHeight, coreRadius) * (2f * CoreShrink * grow);
             AddGrain(GrainMesh.Round, local, Quaternion.Identity, coreSize * view.Zoom, coreColor, view);
+        }
+
+        // A puff for each poured layer that has just landed (not on water, which ripples instead)
+        if (Pool.IsWater(food.Position)) return;
+        foreach (SeedLayer layer in food.Layers)
+        {
+            if (layer.Poured && layer.Age < PuffTime) AddPuff(layer, local, radius, height, inTray, view);
+        }
+    }
+
+    // A poured grain this far below the lip: false while it is still above it (not there yet); just below, it is
+    // smaller and glowing, growing to its full size and own color by AppearDepth.
+    private static bool Appear(float below, ref Vector3 size, ref Vector3 color)
+    {
+        if (below <= 0f) return false;
+        float t = Math.Clamp(below / AppearDepth, 0f, 1f);
+        float grow = t * t * (3f - 2f * t);
+        size *= grow;
+        color = Vector3.Lerp(GlowColor, color, grow);
+        return true;
+    }
+
+    // A glowing puff of dust where a layer landed: specks drift out and up from the spot it hit, shrinking away.
+    private void AddPuff(SeedLayer layer, Vector3 local, float heapRadius, float heapHeight, bool inTray, ViewWindow view)
+    {
+        float p = layer.Age / PuffTime;
+        float spread = 1f - (1f - p) * (1f - p) * (1f - p);
+        Vector2 at = layer.ImpactOffset;
+        float baseY = inTray ? 0.02f : SeedHeap.SurfaceAt(at.Length(), heapRadius, heapHeight);
+        float reach = PuffReach * (0.6f + 0.4f * MathF.Min(1f, layer.Amount));
+        Vector3 color = Vector3.Lerp(GlowColor, ToFloats(Seeds.Get(layer.Seed).Color), PuffSeedTint) * PuffBright;
+
+        for (int i = 0; i < PuffGrains; i++)
+        {
+            float angle = Pick(layer, i, 20) * MathF.Tau;
+            float distance = reach * (0.35f + 0.65f * Pick(layer, i, 21)) * spread;
+            float rise = PuffRise * (0.3f + 0.7f * Pick(layer, i, 22)) * spread;
+            float size = PuffSize * (0.6f + 0.8f * Pick(layer, i, 23)) * (1f - p * p);
+            Vector3 spot = new Vector3(at.X + MathF.Cos(angle) * distance, baseY + rise, at.Y + MathF.Sin(angle) * distance);
+            AddGrain(GrainMesh.Round, local + spot * view.Zoom, Quaternion.Identity, new Vector3(size) * view.Zoom, color, view);
         }
     }
 

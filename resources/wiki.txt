@@ -256,10 +256,10 @@ Each channel is set in TV/channels.txt next to the game: a public-domain collect
 There is a column on each side of the screen.
 
 ## Left column
-The [[bucket|seed bucket]]: the seed bags, Stir and Empty, the bucket itself, the label of the bag under your mouse, and ATTRACTS, which species the seed in the bucket would draw.
+The [[bucket|seed bucket]]: the seed bags, Stir and Empty, the bucket itself, the label of the bag under your mouse, and ATTRACTS, which species the seed in the bucket would draw. Rest your mouse on a bag for its seed's tip, or on a species under ATTRACTS for that bird's tip.
 
 ## Right column
-The garden's stats: how many birds and how much food are about, the time of day ("Day 3, Spring" and a dial), the [[weather]] word, and your [[feathers|feather collection]]: a colored dot and a count for each kind you have found. Hover a dot for its name.
+The garden's stats: how many birds and how much food are about, the time of day ("Day 3, Spring" and a dial), the [[weather]] word, and your [[feathers|feather collection]]: a colored dot and a count for each kind you have found. Rest your mouse on any of these (the counts, the time, the date, the dial, the weather or a dot) for a tip that explains it.
 
 Under the stats, the [[card|card]] of the selected bird or feeder, and the map of the world: it shows the birds, seed, feeders and any feathers waiting to be picked up (small diamonds). Click or drag it to move the view, and use its + and - to zoom. In the store the map becomes the Zoo Cam, a live view of the garden; click it to go back.
 
@@ -437,7 +437,7 @@ Traits change what a bird does: how close it gets to others, how much it eats, h
 The bird card shows the traits a bird has; hold Left Alt to see every scale. Hover a trait for its tip: its line, its scale and what it changes.
 
 ## Tips inside tips
-A tip opens beside the card, and a thin bar along its foot fills. When the bar is full the tip locks: it stays while your mouse is on it, and its highlighted words open tips of their own. Hover Nerve in a trait's tip to see every trait on that scale, then one of those for its tip, as deep as you like. Move off a tip and it closes, along with any opened from it. Middle-click locks a tip at once.
+A tip opens beside the card, and a thin bar along its foot fills. When the bar is full the tip locks: it stays while your mouse is on it, and its highlighted words open tips of their own. Hover Nerve in a trait's tip to see what that scale is about and every trait on it, then one of those for its tip, as deep as you like. Words in a trait's line lead on too: the hawk, the rain, the rocks, roosting, regulars. The rest of the [[card|bird card]] has tips of its own. Move off a tip and it closes, along with any opened from it. Middle-click locks a tip at once.
 
 ## Every trait
 {{traits}}
@@ -458,7 +458,10 @@ Click a bird to select it. Its card appears in the right column:
 - "Fond of" its favorite seed;
 - its last few [[records]];
 - Follow (the view slides along with it) and Center.
-Click a feeder instead and its card shows how full it is, which seeds are in it, who is eating, and Move and Center.
+
+Rest your mouse on what it is doing, its visits, a bar, its age or "Fond of" for a tip that explains it; those tips lock and lead on like a trait's (see [[traits]]).
+
+Click a feeder instead and its card shows how full it is, which seeds are in it, who is eating, and Move and Center. Rest your mouse on the feeder's name for its tip: its price and the birds that use it.
 
 == naming | Names and name tags | Birds
 @info Rename: Click the name on the bird card
@@ -632,7 +635,7 @@ The left column holds your seed bags and the see-through seed bucket.
 @info Pour: Hold the right mouse button
 @cat Feeding
 @see bucket, feeders, spots, yourseed
-Hold the right mouse button over the garden. The bucket follows your mouse and seed pours where it hangs. A tap pours a pinch; holding pours faster. Pouring in one place grows one mound, newer seed on top of older. Dragging leaves a trail. Hold it over a [[feeders|feeder]] to fill it.
+Hold the right mouse button over the garden. The bucket follows your mouse and seed pours where it hangs: it takes shape as it leaves the bucket's lip, and a glowing puff rises where it lands. A tap pours a pinch; holding pours faster. Pouring in one place grows one mound, newer seed on top of older. Dragging leaves a trail. Hold it over a [[feeders|feeder]] to fill it.
 
 ## Good pours
 One big, unbroken pour of seed something eats can call a bird in: a little after you let go, a bird may fly in low out of the fog toward it, often a [[regulars|regular]] who is away. Not at night, and less in the rain.
@@ -649,7 +652,7 @@ Seed in a feeder stays fresh and draws birds better than seed on the ground, so 
 | Almoner's Tray | 4 Common Feathers | Doves eat right out of it; most birds use it |
 | Turret Feeder | 6 Uncommon Feathers | Two perches on one rod; finches love it; doves can't use it |
 ## Placing a feeder
-After buying one, go back to the birds and click the dirt to set it down. It can't go next to another feeder, on a rock or in the water. Click a feeder to select it; its card has Move (pick it up and click the dirt to set it down again) and Center.
+After buying one, go back to the birds and click the dirt to set it down. It can't go next to another feeder, on a rock or in the water. A feeder turns paler while the mouse is over it, and the pointer becomes a hand. Click it to select it; its card has Move (pick it up and click the dirt to set it down again) and Center.
 
 ## Filling it
 Pour seed over it: seed that falls inside is caught. A feeder holds only so much; the rest spills onto the dirt. When you fill one, a few peckish birds nearby notice and come over.

@@ -42,6 +42,7 @@ public class SidePanels
     public Rectangle MapSlot { get; private set; }
 
     private readonly Vector2[] buttonCenters = new Vector2[Speeds.Length + 1];   // [0] is pause
+    public Vector2 SpeedButtonCenter(int index) => buttonCenters[index];    // in panel pixels, as last laid out ([0] is pause)
     private float leftShown = 1f, rightShown = 1f;    // 1 in place, 0 slid off the screen
 
     // ---------------- UPDATE (no drawing) ----------------
@@ -184,7 +185,7 @@ public class SidePanels
 
             string label = i == 0 ? (engine.Paused ? ">" : "II") : SpeedLabels[i - 1];
             int textWidth = UiText.Measure(label, 10);
-            Color textColor = lit ? Palette.BrassDark : Palette.Text;
+            Color textColor = lit || hovered ? Palette.BrassDark : Palette.Text;    // dark on the light hovered brass
             UiText.Draw(label, (int)(c.X - textWidth / 2f), (int)c.Y - 5, 10, textColor);
         }
     }

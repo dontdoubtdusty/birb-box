@@ -11,7 +11,7 @@ public class PriceTag
     private const int Width = 220, Height = 164, Pad = 10;
     private const int ButtonHeight = 26, ButtonGap = 6;
     private const int SmallText = 12, BigText = 20;
-    private static readonly Color Warning = new Color(232, 128, 104, 255);
+    internal static readonly Color Warning = new Color(232, 128, 104, 255);
 
     private Rectangle rect, buyRect, cancelRect;
 
@@ -68,7 +68,7 @@ public class PriceTag
         Raylib.DrawLineEx(itemOnScreen, hole, 1.5f, Raylib.Fade(accent, 0.7f));
         Raylib.DrawCircleV(itemOnScreen, 3f, accent);
 
-        UiDraw.Panel(rect, accent);
+        UiDraw.Panel(rect, accent, Palette.CardFill);
         Raylib.DrawCircleV(hole, 5f, Palette.PanelDark);
         Raylib.DrawCircleLinesV(hole, 5f, accent);
 

@@ -5,7 +5,7 @@ Status tags: [Built] [In progress] [Planned] [Undecided]. This doc describes the
 ## The concept
 The player sits in a small cabin on a spaceship, at a table with Birb Cube: an in-world holographic toy showing a small patch of a living bird world, like a sci-fi tabletop terrarium. It's a cozy garden you tend, where birds live out their lives (see Core pass below).
 
-The player has hands and interacts directly. Anything that changes the hologram is done through physical buttons, dials and switches. Information outside the hologram lives somewhere in the room (a journal, a log, readout windows).
+The player has hands and interacts directly. Anything that changes the hologram is done through physical buttons, dials and switches. Reading information (bird cards, tips, the log) may stay on screen; acting on the world is done in the room. The Birb Designer and the Tab tools panel are dev tools and exempt.
 
 ## Core pass (decided Nov 11)
 FOCUS: the TV (5.39) is the last extra for now. Everything below comes before more room, decoration or TV work.
@@ -109,7 +109,7 @@ The player should be able to get attached to birds. Most birds you see should co
 - [Built] Birds feel alive when standing about: they blink, squash and stretch as they hop and land, and now and then preen, scratch, fluff up or stretch a wing; wandering birds sometimes sit still for a spell.
 - [Built] Three needs: hunger, thirst and rest. Each runs down; below its line the bird goes to see to it, the most pressing first: food, water, or a nap (a short sleep in the roost pose, usually once in the afternoon). A night's roost (or a Night Owl's day) fills rest too. A need sitting at zero long enough sends the bird off ("grew parched", "was worn out"), but water is always reachable and a nap can be taken anywhere, so that's rare. The bird card shows Food, Water and Rest bars and what the bird is doing.
 - [Built] Personality, RimWorld style: each bird gets 2 or 3 traits when it first arrives, on scales where it holds at most one degree each: Nerve (Faint-hearted, Wary, Stout-hearted), Appetite (Dainty, Big Eater), Roaming (Hearthbound, Wayfarer), Voice (Hushed, Town Crier), Hours (Early Riser, Night Owl), and six scales with a single, rarer trait: Weather (Rain-proud), Bathing (Dabbler), Perching (Watchman), Taste (Particular), Loyalty (Oath-keeper, never together with Wayfarer) and Giving (Open-handed). Most of a bird is average; only what its traits name stands out. Traits never change, are saved, and come back with a regular. They nudge existing numbers: space kept from other birds and rock sharing, how often and how long it sits on rocks, how much it eats and how soon it's hungry or thirsty, whether it holds out for a pile with its favorite seed, how far it roams and how soon it loses interest, how likely it is to be the regular that returns, how often it calls, when it sleeps and tires, whether rain bothers it, how much it bathes, how often it drops feathers. Each species leans its birds a certain way. Each bird also has a favorite seed. Shown on the bird card as a slider per scale with the trait word and a flavor line on hover, plus "Fond of" its favorite seed.
-- [Planned] Birds sometimes dance when the radio is on. Not yet decided: how often, which birds (a trait?), what the dance looks like, whether it follows the beat. (See the DJ dance party.)
+- [Planned] Birds sometimes dance when the radio is on. Not yet decided: how often, which birds (a trait?), what the dance looks like, whether it follows the beat.
 - [Planned] More traits that need new behavior or later systems: Flock-kin and Loner, Quarrelsome (shooing others off feeders), freezing or fleeing in the Hawk's Shadow. Draft list: `archive/next-session-plan-2026-11-09.md`, Step 12.
 - [Undecided] Mood (made from needs, weather and crowding).
 - [Undecided] Later: bonds (pals that travel together, rivals that chase each other off feeders), pairs that nest, chicks that follow a parent and inherit looks and traits. Memory of feeding spots, rivals and the player's attention. A chronicle: a journal in the cabin recording notable moments in the house voice (firsts, rare visitors, last visits, pairs, hatchings), doubling as a life list of species seen and collecting the birds' records.
@@ -121,7 +121,6 @@ The player should be able to get attached to birds. Most birds you see should co
 - [Built 5.26-5.30] Rarity is a tier (Common, Uncommon, Rare) instead of a common or rare flag. A bird drops its tier's feather, so the purse stays the same size however many species exist; the last tier is the lure-seed rarity. (This replaces the one-kind-per-species feathers above: the Feathers lines under Feeding and feathers still describe per-species feathers and need rewriting once you confirm how the store should price by tier.)
 - [Undecided] Which of the nine draft recipes join the game, and whether they get their own calls or borrow.
 - [Planned] Migration: some species are seasonal and only come in certain seasons (each species says which), the rest stay all year. At a season's turn a big passing flock of a migrating species stops over, strips the seed and moves on within a few minutes. The stopover is paced by the Storyteller, like the Murmuration.
-- [Planned] A species randomizer, once the pieces above are in: it makes a whole new species at random, with a house-style name, colors, size, tastes, leans, voice and a body put together from the part library, saved as a Designer species file you can then edit.
 - [Undecided] A custom feather name per Designer species, instead of "<Name> Feather".
 
 ## Time, weather and events
@@ -135,7 +134,7 @@ The player should be able to get attached to birds. Most birds you see should co
 - [Planned] Wind (seed drifts, birds fly slower against it) and snow (ground goes white, tracks show). Mostly tint and particles, fitting the fog-and-glow style.
 - [Undecided] Seasons beyond the light and the rain: what birds eat, how fast grass grows. (Which species come is migration, under Species.)
 - [Built] Storyteller: one pacer, built the way RimWorld's storytellers are (plain rules, no AI), with the cozy rule flipped where theirs punishes. Events fire from the Tab panel too, show a log line and a label in view, and have no sounds yet.
-  - Events come in three categories, each with its own cooldown: Big (Hawk's Shadow, Murmuration, DJ party, migration stopover), Gift (Windfall, Gilded Hour, Rare visitor) and Small (Squabble, Lost fledgling). A big event never follows a big one closely, and small ones fill the gaps.
+  - Events come in three categories, each with its own cooldown: Big (Hawk's Shadow, Murmuration, migration stopover), Gift (Windfall, Gilded Hour, Rare visitor) and Small (Squabble, Lost fledgling). A big event never follows a big one closely, and small ones fill the gaps.
   - Each event says when it's allowed (no Hawk at night, Murmuration only with seed on the ground, Lost fledgling only while a regular of its kind is away) and how likely it is right now. The pacer rolls among the allowed ones by weight.
   - Weighted by time of day, weather and how busy the garden is: a quiet garden leans toward visitors and gifts, a crowded one toward the Hawk or a Murmuration.
   - A steady rhythm: a quiet stretch, a small beat, quiet, a bigger beat, then a guaranteed rest. A little randomness in the gaps, never clusters.
@@ -145,7 +144,6 @@ The player should be able to get attached to birds. Most birds you see should co
 - [Planned] Events that pick particular birds, preferring named birds and regulars (a Squabble picks two regulars).
 - [Built] The Hawk's Shadow (birds freeze or scatter into the fog and creep back; the only tension, nobody gets hurt), Murmuration (a big flock sweeps through and strips the seed), Windfall (a gust drops a few piles of seed the birds here like). [Undecided] Berries in a Windfall.
 - [Planned] More events: Rare visitor (a species that only comes under certain conditions), Squabble (two birds fight over a feeder, the loser sulks on a rock), Lost fledgling (a young bird alone, collected later by a regular of its kind), Gilded Hour (rare golden light, extra feathers).
-- [Planned] The DJ dance party: a rare storyteller event where DJ Songbird and DJ Blue-J turn up and the garden breaks into a dance for about a song, then settles back. Toned down to stay inside the style rule: a soft drift of color through the light and fog and birds bobbing together, no strobing, flashing or hard pulses. Still to settle: whether it needs the radio on (and follows its beat) or brings its own tune, who the two DJs are (special one-off visitors, a species of their own, or ordinary birds given the part), what they look like, how rare it is, which birds join, what the dance looks like, and how it differs from the everyday radio dance.
 
 ## World and simulation
 - [Built] The world is larger than the hologram volume, which is a window onto one patch of it: 72x72 (5.33), so the widest view (about 40x40) covers a bit over half its width and the garden feels like part of a bigger land.
@@ -166,11 +164,11 @@ The player should be able to get attached to birds. Most birds you see should co
 - [Built] Pour seed into the hologram, click birds, feeders or feathers to select or pick them up. Double-click a bird (or its name in the tracker) to follow it.
 - [Built] Time keys: P or Space pauses, 1 / 2 / 3 set 1x / 2x / 4x, - and + step the speed.
 - [Built] The seed bucket (left panel) is drawn as a see-through hologram bucket that fills with seed. Meant as an in-world object later.
-- [Planned] Leave the table and walk around the cabin.
 
 ## The cabin
 - [Built] A table with a mug, a child's drawing, a tablet, books and a candle, plus the radio beside the pedestal.
 - [Built] The radio plays your own music folders and live web stations; a station finder (clicking the radio's dial) searches for stations and puts them on the dial. It's an ImGui stand-in for now; its in-world home later is the tablet.
+- [Planned] The opening (owner, 2026-12-12, "eventually"): a new game begins with the Birb Cube package arriving. You unbox it and assemble it with your hands, piece by piece, until a final satisfying click says it's done and the cube hums on. Until then a new world starts gently (design page, C7).
 - [Built] A big window behind the table looking out at a starfield (your own picture), drifting very slowly and shifting a little as you move, with a faint twinkle and a painted planet in front.
 
 ## Flavor
@@ -196,7 +194,6 @@ Flavor ideas (the order they'll be done in is on the board card `flair`):
 - [Undecided] The company's name. Ideas: Hearthward & Wren, Wrenhallow Provisioners, The Worshipful Company of Aviary Wrights.
 
 ## Open decisions
-- Controls when walking the cabin: WASD currently pans the window and would clash with walking.
 - Order of replacing ImGui panels with in-world controls.
 - Which critters, and how they interact with birds, feeders, the pool and puddles; whether they have needs like birds. No critter events in the storyteller until this is decided.
 - Which weather comes after thunderstorms (wind or snow), and whether a forecast ever shows in the room (a barometer was offered and not picked).

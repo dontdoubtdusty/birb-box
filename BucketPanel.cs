@@ -4,6 +4,7 @@ using Raylib_cs;
 
 // The seed bucket screen in the left side column. Top to bottom: seed bags (click for a scoop,
 // Shift-click to fill, right-click to put a scoop back), Stir and Empty, the bucket, then the hovered bag's label and which birds the current mix would attract.
+// A bag and an ATTRACTS row each open their tip (seed or species, Glossary) while the mouse rests on them.
 // Each bag holds a limited supply of seed. Pouring uses it up; buying at the seed store adds more. The Wild Seed bag is
 // never sold: it refills itself slowly, so an empty bag is never a dead end.
 public class BucketPanel
@@ -174,13 +175,14 @@ public class BucketPanel
             SeedType seed = Seeds.Bags[i];
             SeedInfo info = Seeds.Get(seed);
             Rectangle r = bagRects[i];
+            GameEngine.Instance.TipArea(r, Glossary.SeedKey(seed));
 
             Color fill = Palette.PanelDark;
             if (hoveredSeed == seed) fill = Raylib.Fade(accent, 0.25f);
 
             // An empty bag's name goes dim; the amount left sits on the right
             float supply = BagSupply[seed];
-            Color nameColor = supply > 0.01f ? Palette.Text : Palette.DimText;
+            Color nameColor = supply > 0.01f || hoveredSeed == seed ? Palette.Text : Palette.DimText;    // full color on the lit hover row
             string left = $"{supply:0}";
 
             Raylib.DrawRectangleRec(r, fill);
@@ -465,6 +467,7 @@ public class BucketPanel
         {
             string percent = $"{share * 100f:0}%";
             UiText.Draw(bird.Name, x, y, 20, bird.Color);
+            GameEngine.Instance.TipArea(new Rectangle(x, y, width, 20), Glossary.SpeciesKey(bird));
             UiText.Draw(percent, x + width - UiText.Measure(percent, 20), y, 20, Palette.DimText);
             y += 20;
         }

@@ -17,9 +17,12 @@ public static class Palette
     public static readonly Color Walnut = new Color(88, 55, 33, 255);         // the puck and the control deck
 
     public static readonly Color PanelFill = new Color(10, 14, 20, 200);
+    public static readonly Color CardFill = new Color(10, 14, 20, 240);      // the bird card: nearly solid, so a sunny garden can't wash it out
+    public static readonly Color TipFill = new Color(10, 14, 20, 255);       // tips: solid, so the card under them never shows through
     public static readonly Color PanelDark = new Color(30, 38, 46, 255);     // behind bars, bags and text boxes
     public static readonly Color Text = new Color(220, 232, 236, 255);
     public static readonly Color DimText = new Color(130, 150, 158, 255);
+    public static readonly Color FaintText = new Color(118, 134, 141, 255);  // quieter than DimText, still 4.5:1 on the card
 
     // The hologram color is kept as 0..1 numbers (for the shader and ImGui); this turns it into a Raylib Color.
     public static Color ToColor(Vector3 rgb, int alpha = 255)

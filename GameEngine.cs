@@ -9,7 +9,7 @@ public class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.57.1 Alpha";
+    public const string Version = "Birb Cube 5.60.1 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -22,6 +22,7 @@ public class GameEngine
     public HologramRenderer Renderer { get; private set; }
     public Hud Hud { get; private set; }
     public NestedTips Tips { get; private set; }    // tips with linked words that open tips of their own (Glossary)
+    public readonly List<(Rectangle Area, string Key)> TipAreas = new();    // the panel parts with a tip, as last drawn (TipArea; the shots run finds them here)
     public MiniMap Map { get; private set; }
     public BucketPanel Bucket { get; private set; }
     public SidePanels Sides { get; private set; }
@@ -99,7 +100,7 @@ public class GameEngine
 
     // PLACING FEEDERS: where a carried feeder would go (box space), or null when the mouse isn't over clear floor
     public Vector3? PlacingSpot { get; private set; }
-    private bool featherCursorOn;          // the pointing-hand cursor is showing because the mouse is over a feather
+    private bool featherCursorOn;          // the pointing-hand cursor is showing because the mouse is over a feather or feeder
     // FOLLOWING: the bird the view slides along with, selected or not. Only a manual move of the view
     // (WASD, dragging the world map, Center on something else) or the bird leaving the world stops it.
     public Bird? FollowedBird;
@@ -571,10 +572,14 @@ public class GameEngine
         Placer.Update(input.BirdsShowing);
         PlacingSpot = Placer.Carried != null && input.BirdsShowing && !input.MouseBlocked && !input.MouseOverRocker ? Mouse.FloorPoint() : null;
         bool pointing = Placer.Carried == null && input.BirdsShowing && !input.MouseBlocked && !input.MouseOverRocker && !Mode.InStore;
-        Renderer.HoveredFeather = pointing ? Mouse.PickFeather(Mouse.RayInBox()) : null;    // lifts under the mouse (WorldDrawer.DrawFeathers)
-        bool overFeather = Renderer.HoveredFeather != null;
-        if (overFeather != featherCursorOn) Raylib.SetMouseCursor(overFeather ? MouseCursor.PointingHand : MouseCursor.Default);    // only on change, so ImGui keeps its own cursors
-        featherCursorOn = overFeather;
+        Ray pointRay = Mouse.RayInBox();
+        Renderer.HoveredFeather = pointing ? Mouse.PickFeather(pointRay) : null;    // lifts under the mouse (WorldDrawer.DrawFeathers)
+        // The feeder a click would select: not while pouring, and not when a feather or bird is in front (they win the click)
+        bool feederFree = pointing && !Pour.IsPouring && Renderer.HoveredFeather == null && Mouse.PickBird(pointRay) == null;
+        Renderer.HoveredFeeder = feederFree ? Mouse.PickFeeder(pointRay) : null;    // drawn lighter (WorldDrawer.DrawFeeders)
+        bool overClickable = Renderer.HoveredFeather != null || Renderer.HoveredFeeder != null;
+        if (overClickable != featherCursorOn) Raylib.SetMouseCursor(overClickable ? MouseCursor.PointingHand : MouseCursor.Default);    // only on change, so ImGui keeps its own cursors
+        featherCursorOn = overClickable;
 
         if (Camera.ClickedThisFrame && !input.MouseBlocked)
         {
@@ -896,9 +901,18 @@ public class GameEngine
         Tips.Draw();
     }
 
+    // A part of a panel whose tip (Glossary key) opens beside it while the mouse rests on it, unless a tip covers it.
+    // Panels call it as they draw, in UiSpace.
+    public void TipArea(Rectangle area, string key)
+    {
+        TipAreas.Add((area, key));
+        if (Raylib.CheckCollisionPointRec(UiSpace.Mouse, area) && !Tips.Covers(UiSpace.Mouse)) Tips.Source(key, area);
+    }
+
     // The 2D layer over the room: side columns, HUD, map, bucket, store panels, ImGui windows and the Esc menu.
     private void DrawPanels(Color accent)
     {
+        TipAreas.Clear();
         UiSpace.Begin();    // the columns, HUD, map and bucket, grown with the player's text size (SidePanels.Layout)
             Sides.Draw(this, accent);
             Hud.Draw(this, accent);

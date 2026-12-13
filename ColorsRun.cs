@@ -21,29 +21,68 @@ public static class ColorsRun
         Color[] inSlot = { Palette.BrassDark };
         pairs.Add("panel.text", Palette.Text, Palette.PanelFill, false, inSlot);
         pairs.Add("panel.dim-text", Palette.DimText, Palette.PanelFill, false, inSlot);
-        pairs.Add("panel.dim-text-faded", Raylib.Fade(Palette.DimText, 0.7f), Palette.PanelFill, false, inSlot);    // "Nothing stands out"
         pairs.Add("panel.header", accent, Palette.PanelFill, false, inSlot);
         pairs.Add("panel.trait-word", Palette.BrassLight, Palette.PanelFill, false, inSlot);
-        pairs.Add("tip.link", accent, Palette.PanelFill, false, inSlot);                                           // linked words in tips (Glossary)
-        pairs.Add("panel.text-on-bar", Palette.Text, Palette.PanelDark);                                          // bag rows, need bars
-        pairs.Add("panel.text-on-fill", Palette.Text, Raylib.Fade(accent, 0.8f), false, Palette.PanelDark);       // a full need or feeder bar
+        pairs.Add("panel.text-on-bar", Palette.Text, Palette.PanelDark);                                          // a full seed bag row
+        pairs.Add("panel.dim-text-on-bar", Palette.DimText, Palette.PanelDark);                                   // an empty bag, the amount left
+        pairs.Add("panel.text-on-bar-hovered", Palette.Text, Raylib.Fade(accent, 0.25f), false, Palette.PanelDark); // the bag under the mouse
         pairs.Add("panel.button", Palette.Text, Raylib.Fade(accent, 0.18f), false, Palette.PanelFill, Palette.BrassDark);
+        pairs.Add("panel.button-hovered", Palette.Text, Raylib.Fade(accent, 0.35f), false, Palette.PanelFill, Palette.BrassDark);
         pairs.Add("panel.button-lit", Palette.BrassDark, Raylib.Fade(accent, 0.8f), false, Palette.PanelFill, Palette.BrassDark);
         pairs.Add("speed-button", Palette.Text, Palette.Brass);                                                    // the round pause and speed buttons
-        pairs.Add("speed-button-hovered", Palette.Text, Palette.BrassLight);
+        pairs.Add("speed-button-hovered", Palette.BrassDark, Palette.BrassLight);
         pairs.Add("speed-button-lit", Palette.BrassDark, Raylib.Fade(accent, 0.8f), false, Palette.Brass);
 
-        // The bird and feeder cards float over the garden, so both backdrops.
+        // The deck's BIRB and SHOP words, unlit, on its frame (the room's light shifts both a little).
+        pairs.Add("deck.word", Rocker.WordBrass, Rocker.Frame, true);
+
+        // The cards float over the garden, and the store's tags and ledger over the store, so both backdrops. The bird
+        // and feeder cards, tags and ledger use the nearly solid CardFill; tips are solid.
         foreach (var (name, behind) in new[] { ("dark", DarkBackdrop), ("bright", BrightBackdrop) })
         {
-            pairs.Add($"card-{name}.text", Palette.Text, Palette.PanelFill, false, behind);
-            pairs.Add($"card-{name}.dim-text", Palette.DimText, Palette.PanelFill, false, behind);
-            pairs.Add($"card-{name}.name", Palette.BrassLight, Palette.PanelFill, true, behind);
+            pairs.Add($"card-{name}.text", Palette.Text, Palette.CardFill, false, behind);                       // need labels, tip text
+            pairs.Add($"card-{name}.dim-text", Palette.DimText, Palette.CardFill, false, behind);                // activity, age, scale names
+            pairs.Add($"card-{name}.faint-text", Palette.FaintText, Palette.CardFill, false, behind);            // average trait words, "Nothing stands out"
+            pairs.Add($"card-{name}.need-low", Hud.NeedLow, Palette.CardFill, false, behind);                         // a need the bird will see to
+            pairs.Add($"card-{name}.header", accent, Palette.CardFill, false, behind);                           // SELECTED, tip links
+            pairs.Add($"card-{name}.trait-word", Palette.BrassLight, Palette.CardFill, false, behind);           // trait words, tip titles
+            foreach (Species species in Birds.All)
+                pairs.Add($"card-{name}.name-{species.Key}", species.Color, Palette.CardFill, true, behind);    // the bird's name, in its species color
+
+            // Price tags (PriceTag) and the ledger (Ledger): seed product names and feather prices in their colors
+            foreach (SeedType seed in Seeds.All)
+                pairs.Add($"tag-{name}.product-{seed}", Seeds.Get(seed).Color, Palette.CardFill, true, behind);
+            foreach (FeatherTier tier in FeatherTiers.All)
+                pairs.Add($"tag-{name}.price-{tier.Name}", tier.Color, Palette.CardFill, true, behind);
+            pairs.Add($"tag-{name}.warning", PriceTag.Warning, Palette.CardFill, false, behind);                  // "You have 2."
+            pairs.Add($"ledger-{name}.row-picked", Palette.Text, Raylib.Fade(accent, 0.35f), false, Palette.CardFill, behind);
+            pairs.Add($"ledger-{name}.row-hovered", Palette.Text, Raylib.Fade(accent, 0.18f), false, Palette.CardFill, behind);
+            pairs.Add($"ledger-{name}.disabled-button", Palette.DimText, Raylib.Fade(accent, 0.08f), false, Palette.CardFill, behind);
+
+            // Hover tags over the room (radio, TV): the plain panel
+            pairs.Add($"room-tag-{name}.text", Palette.Text, Palette.PanelFill, false, behind);
+            pairs.Add($"room-tag-{name}.header", accent, Palette.PanelFill, false, behind);
             pairs.Add($"menu-{name}.text", Palette.Text, Palette.PanelFill, false, MenuShade, behind);
             pairs.Add($"menu-{name}.dim-text", Palette.DimText, Palette.PanelFill, false, MenuShade, behind);
             pairs.Add($"menu-{name}.title", accent, Palette.PanelFill, true, MenuShade, behind);
             pairs.AddImGuiStyle(behind, $"imgui-{name}");
         }
+
+        // Solid backgrounds, the same over any backdrop: the rename box and the tips.
+        pairs.Add("card.text-on-dark", Palette.Text, Palette.PanelDark);                            // the rename box
+        pairs.Add("tip.text", Palette.Text, Palette.TipFill);
+        pairs.Add("tip.dim-text", Palette.DimText, Palette.TipFill);
+
+        // Chat lines over the garden: every letter has a solid dark outline, so the text is checked against it
+        // (the plate behind is faint and does not carry the contrast).
+        foreach (Species species in Birds.All)
+        {
+            Color chatName = ChatMessages.Lighten(species.Color);
+            pairs.Add($"chat.name-{species.Key}", chatName, ChatMessages.OutlineColor, true);
+            pairs.Add($"chat.leaving-name-{species.Key}", Raylib.ColorBrightness(chatName, -0.3f), ChatMessages.OutlineColor, true);
+        }
+        pairs.Add("chat.text", Palette.Text, ChatMessages.OutlineColor, true);
+        pairs.Add("chat.leaving-text", Palette.DimText, ChatMessages.OutlineColor, true);
 
         string file = pairs.Write(Path.Combine(run.OutFolder, "colors.txt"), $"{GameEngine.Version} colors (--run colors)");
         run.Report.Check("colors written", pairs.Count > 0, $"{pairs.Count} pairs in {file}");

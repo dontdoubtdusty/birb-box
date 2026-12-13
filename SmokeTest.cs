@@ -55,6 +55,8 @@ public static class SmokeTest
 
         report.Check("birds arrived", arrived.Count > 0, $"{arrived.Count} in {Minutes:0} minutes, {mostAtOnce} at once at most");
         report.Check("no positions that are not numbers", badPositions == 0, badPositions == 0 ? "" : $"{badPositions} found, first a {firstBad}");
+        List<string> brokenLinks = Glossary.BrokenLinks();
+        report.Check("every tip link leads to a tip", brokenLinks.Count == 0, string.Join(", ", brokenLinks));
         report.Check("no errors", report.ErrorCount == 0, report.ErrorCount == 0 ? "" : $"{report.ErrorCount}, see Errors");
 
         foreach (string line in WorldLines(engine, run.SimSeconds)) report.Line("World", line);

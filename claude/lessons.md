@@ -9,6 +9,9 @@ that apply to any project go in `../claude/lessons.md` instead. Seeded on 2026-1
 - 5.34: the power button on the puck's front was hidden by the cube's own floor from the default camera; only a screenshot showed it. Rule: check new room controls from the default camera, not just close up.
 - 5.31: the Designer preview showed the birb at about 45 px. Rule: check a new view at the size the player sees it.
 - 5.38 room materials and parts were checked in throwaway raylib renders (real shader, stub engine), which miss in-game light and scale. Rule: renders prove shape, not the final look.
+- 2026-12-13: a new `feeder-hover` shots scene placed before `store` shifted the clock for every later scene, so the just-approved store pictures all showed about 30% changed. Rule: add new shots scenes at the end of `CheckShots.Run`.
+- 2026-12-13: a store item fetched before adding feathers could not be clicked: the shelves rebuild when the purse changes, so items are new objects in new places. Rule: in a scene, change the feathers, let a frame pass, then look items up again and compare them by `Key`.
+- 2026-12-13: a tip at 94% opacity still showed the card under it clearly (only full opacity hid it). Rule: a panel drawn over other text is fully solid.
 
 ## Looks
 - 5.45.0: thin wing blades and hips vanished inside the plumper Blender body. Rule: after changing a body's size, recheck every attached part (BirbCheck `attach`, then a sheet).

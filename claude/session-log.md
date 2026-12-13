@@ -1,6 +1,6 @@
 # Session Log
 
-Session count: 74.
+Session count: 76.
 
 **Writing this log:** one row per session, one or two lines: version, what was built or decided, what is next. Checks go on the board card, design in `vision.md`, choices and rejections in `decisions.md`, mistakes in `lessons.md`. Keep the last 15 rows; at wrap up move older ones to `archive/session-log-archive.md` (same table). Full old rows: sessions 1-35 in `archive/history-to-session-35.md`, 36-64 (with the old long header) in `archive/session-log-before-2026-11-29.md`. Search those when needed; don't read them at session start.
 
@@ -13,9 +13,11 @@ Session count: 74.
 **De-tangling:** weekly, Thursday afternoon; next date and watch list in `qa-plan.md` section 7.
 
 ## Open reminders
-- Test 5.47.0 (learned feeding spots, good pours) and the rest of Core 1, 5.41-5.47 (card `core1`).
-- Persona playtests ran 2026-12-11 (`claude/playtests/`). Still open from them: 7 low contrast pairs (`Contrast.bat`), a key to pour and click-to-toggle pour, the Designer's stock ImGui look (Jimmy Reddit). 5.56.0-5.57.1 and Raykit 0.12.0-0.13.0 not committed. The 5.45 feel pass waits until the owner says.
+- Persona playtests ran 2026-12-11 (`claude/playtests/`). Still open from them: a key to pour and click-to-toggle pour, the Designer's stock ImGui look (Jimmy Reddit). Contrast done 2026-12-13 (CONTRAST OK, 97 pairs). 5.47.0 and the 5.60.1 card, feeder hover and store shots tested by the owner 2026-12-13; all committed and pushed. The 5.45 feel pass waits until the owner says.
+- ImGui as the real UI (2026-12-13, owner's leaning, `decisions.md`): when settled, update `vision.md` ("ImGui panels are temporary", open decision on replacing them).
+- Check shots: 31 scenes (tips, text size, colorblind, menus, pour, map) have no approved pictures yet; approve them when convenient.
 - Release card `relzip`: zip size, a clean-PC test, auto-updates, then the first GitHub release.
+- Design interview done 2026-12-12 (design page). Owner to settle: `vision.md` concept line (info lives in the room) vs pillar C6 (reading info may stay on screen); the cut candidates in `playtests/2026-12-12-red-flags.md`. The claude.ai copy of the design page needs republishing.
 - Open bugs: B3, the wiki "hawk" picture fails for some seeds (`qa-plan.md` section 6).
 
 ## Unlogged versions (reconstructed from the files, 2026-11-29)
@@ -26,8 +28,6 @@ Session count: 74.
 ## Sessions
 | # | Date | Version | Done | Next |
 |---|---|---|---|---|
-| 60 | 11-11 | 5.42-5.43 | Seed sounds made in code, feeders fill visibly; birds notice your seed, squabbles, first-bite heart. | - |
-| 61 | 11-19 | 5.45.0 | Gildfinch built from nine Blender parts (`tools/blender/make_finch_parts.py`); BirbCheck `starter` sheet. | - |
 | 62 | 11-25 | 5.47.0 | Learned feeding spots (`Bird.Spots.cs`) and good pours that call a bird in. | Test 5.47.0. |
 | 63 | 11-26 | 5.48.0 | Wiki prose trimmed; looks-only-when-useful rule. Committed and pushed at the owner's request (922293d). | - |
 | 64 | 11-26 | 5.48.1 | Wiki code moved to `Raykit.Wiki` in `../raykit`; no player-visible change. | Game window code could move to Raykit too. |
@@ -41,3 +41,5 @@ Session count: 74.
 | 72 | 12-11 | 5.56.0 | Persona playtests with the tools (Chaos Chick, Contrast Connie, Jimmy Reddit, Stress Test; `claude/playtests/`). From them: card `economy` (bot found 80% of feathers faded out of view: they now wait off-view and show on the map, Wild Seed bag refills itself, lure 20 feathers; owner's targets and picks in `decisions.md`), card `menukeys` (Esc menu by keyboard), card `oneinstance` (Raykit 0.12.0 `SingleInstance`), Designer parts list shows names only, changelog 5.50-5.54 cut to one line each. Chaos found card `flyarc`. Row written 12-12 from the files (session not wrapped up). Not committed. | Owner checks `economy`, `menukeys`, `oneinstance`; fix `flyarc`, E5, contrast pairs. |
 | 73 | 12-12 | 5.57.0 | Card `nestedtips`: CK3-style nested tips on the bird card's trait rows (Raykit 0.13.0 `NestedTips`, words in `Glossary.cs`, shots scene `tips`); owner's answers in `decisions.md`. Row written later the same day from the files. Not committed (nor Raykit). | Owner checks the tips; more places one at a time. |
 | 74 | 12-12 | 5.57.1 | Rows 72-73 written (sessions not wrapped up). Card `flyarc` (moved to Needs testing): flights ride take-off to landing height above the ground; a creek hop counts as a flit (a hop cut short by a water trip resumed far away and skimmed deep water); edge walkers start clear of the creek; Designer window solid. Chaos finds seed 5, 7, 1448282015 gone; bot seeds 1-6 x 5 h: under ground 3 to 0 seeds, deep water 0 of 6; smoke PASS; shots `designer`. Then `hawklimit` (owner: hold the returner until there is room; `HawkShadow.GardenFull`): bot seeds 2 and 6 broke the limit before, 0 of 6 after. Then the rock rule: hops onto and off rocks flew a straight line through the dome; flights now stay above any rock (`StandOrRockY`); bot seeds 1-12 pass every rule. Not committed. | Owner checks `flyarc`. |
+| 75 | 12-12 | 5.57.1 | Docs only. Plumage palette proposed (claude/plumage-palette.md, card plumage). Design interview C1-C9 plus made by me, priorities, requirements written to the design page; pillars: Hands on, Calm first, Birds are individuals, Shown not told; stop rule after Core 2. Red-flag check (playtests/2026-12-12-red-flags.md): RF3, RF9, RF21 flagged. Unboxing opening planned (card unboxing). | Owner: settle info-on-screen vs vision concept line, decide cut candidates, test Needs testing cards; then 5.45 feel pass to close Core 1. Republish the design page. |
+| 76 | 12-13 | 5.60.1 | Bird card redesign for contrast: need labels above thin bars, card 94% opaque, tips solid, faint text 4.5:1, Age in small font. Every Contrast Connie pair fixed (feeder bar, hovered speed button, ImGui held button and dim text, ledger unaffordable rows, hovered empty bag); colors run now covers species names, tags, ledger, chat lines, deck words: CONTRAST OK 97 of 97. Shots scene store (tags and ledger opened by real clicks) and feeder-hover; approved pictures refreshed. Feeder hover highlight (paler plus hand pointer). Decisions: ImGui-as-real-UI leaning (pushback written), store in check shots. Focus section copied into CLAUDE.md. Not committed. | Owner checks the bird card, feederhover and shopshots cards; settle ImGui as UI then update vision.md; commit birb-box. |
