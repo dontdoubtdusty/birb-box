@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.67.0 (2026-12-23)
+- The seed bucket you pour from is a real see-through pail now, with a rim, a handle and a grip. Your seed shows through its side as loose grains, in the layers you added or mixed if you stirred, and sinks as you pour.
+
+## 5.66.0 (2026-12-23)
+- The Hawk's Shadow is gentler: two birds at most fly off, the others freeze for 2 to 5 seconds instead of 6 to 14, and the ones that fled start coming back after about 20 seconds. The shadow itself is paler, and two hawks never come within 45 minutes of each other.
+- Pouring uses a real recording of seed, made to sound projected: soft and a little muffled, with a glassy edge and a slow airy sweep.
+- The shopkeeper has a brass name plate on the front of the counter. It changes when the next one takes over.
+- Name tags show in the tofu test (F7), so you can tell which bird is which.
+- Species and Designer birds are saved more safely: a crash halfway through a save leaves the old file whole.
+
+## 5.65.1 (2026-12-23)
+- Name tags and lines like "Pip has entered the chat" are sharp now: the hologram's glow and scanlines no longer run over the letters.
+- Zoomed in, a bird's chat line floats above its head instead of across its crest.
+- Feathers on the ground are bigger, wider and a touch paler, so they are easier to spot.
+
 ## 5.65.0 (2026-12-22)
 - Gildfinches and Frostcrests have new sculpted models too, so every built-in bird now has the new look. The Gildfinch has a black cap and white wing bars; the Frostcrest is a rare blue Emberwing with a frosted crest.
 - Dusk Doves look more like real ones: a thin ring around the eye, a gray cap, a pinkish breast and a long white-edged tail.

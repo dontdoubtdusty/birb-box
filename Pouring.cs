@@ -13,7 +13,7 @@ using Raylib_cs;
 public class Pouring
 {
     // WHERE IT HANGS (box units, so it's the same size at any zoom)
-    public const float BucketRadius = 0.42f, BucketHeight = 0.55f;
+    public const float BucketRadius = 0.42f;        // from the lip to the bucket's middle (the pail is modeled to it, resources/bucket)
     private const float LowHang = 1.1f;             // the lip's height over bare ground (low enough to see from inside the garden)
     private const float LowHangWorld = 0.8f;        // and never less than this in world units, so seed has room to fall when leaned in
     private const float FeederClearance = 0.4f;     // over a feeder: this far above where it catches seed

@@ -120,7 +120,7 @@ public static class WikiShots
             engine.FoodSpawner.ScatterInView(8, engine.View);
             Advance(15f);
             WaitForQuiet();
-            engine.Story.Fire("hawk");
+            engine.Story.Fire("hawk", ViewMiddle());
             if (engine.Story.Running == null) throw new InvalidOperationException("the hawk would not fire");
             // It flies in from past the world's edge; take the picture as it crosses the middle of the view.
             AdvanceUntil(() => engine.Story.Running is HawkShadow h && Vector2.Distance(h.Position, engine.View.Center) < 2f, 40f, "the shadow reaching the view");
@@ -130,7 +130,7 @@ public static class WikiShots
         {
             WaitForQuiet();
             engine.FoodSpawner.ScatterInView(12, engine.View);
-            engine.Story.Fire("murmuration");
+            engine.Story.Fire("murmuration", ViewMiddle());
             if (engine.Story.Running == null) throw new InvalidOperationException("the murmuration would not fire");
             // The picture once most of the flock is down in view.
             AdvanceUntil(() => FlockInView() >= 6, 60f, "the flock arriving");

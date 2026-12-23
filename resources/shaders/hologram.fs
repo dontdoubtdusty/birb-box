@@ -119,8 +119,8 @@ const float MirrorMost = 0.85;       // ...and when you look along it
 const float CloudMirror = 0.45;      // how strongly the drifting clouds show in it
 
 // THE HAWK'S SHADOW (5.22)
-const float HawkDarkness = 0.6;      // how much of the sun the hawk's shadow takes away at its darkest
-const float HawkSkyShare = 0.35;     // and this share of the light from all around
+const float HawkDarkness = 0.4;      // how much of the sun the hawk's shadow takes away at its darkest
+const float HawkSkyShare = 0.23;     // and this share of the light from all around
 
 float hash(vec2 p)
 {

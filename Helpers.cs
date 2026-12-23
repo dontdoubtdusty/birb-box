@@ -168,6 +168,14 @@ public static class Assets
         sandbox = folder;
     }
 
+    // Writes a file by way of a temporary one that is then swapped in, so a crash halfway through leaves the old file whole.
+    public static void WriteSafely(string path, string text)
+    {
+        string temp = path + ".tmp";
+        File.WriteAllText(temp, text);
+        File.Move(temp, path, overwrite: true);
+    }
+
     // Copies the top-level files matching the patterns (no subfolders).
     private static void CopyFiles(string from, string to, params string[] patterns)
     {

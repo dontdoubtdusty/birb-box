@@ -54,6 +54,12 @@ public class SeedBucket
     public Raylib_cs.Color NextColor()
     {
         if (Layers.Count > 0) return Seeds.Get(Layers[Layers.Count - 1].Seed).Color;
+        return MixColor();
+    }
+
+    // The stirred mix's average color. Black when there is none.
+    private Raylib_cs.Color MixColor()
+    {
         float total = MixedTotal;
         if (total <= 0.01f) return Raylib_cs.Color.Black;
         System.Numerics.Vector3 sum = System.Numerics.Vector3.Zero;
@@ -64,6 +70,40 @@ public class SeedBucket
         }
         sum /= total;
         return new Raylib_cs.Color((byte)sum.X, (byte)sum.Y, (byte)sum.Z, (byte)255);
+    }
+
+    // The seed as it lies in the bucket, bottom to top: the stirred mix, then each layer. From and To are amounts of seed.
+    public IEnumerable<(float From, float To, Raylib_cs.Color Color)> Bands()
+    {
+        float at = MixedTotal;
+        if (at > 0.01f) yield return (0f, at, MixColor());
+        foreach (Layer layer in Layers)
+        {
+            yield return (at, at + layer.Amount, Seeds.Get(layer.Seed).Color);
+            at += layer.Amount;
+        }
+    }
+
+    // Which seed lies this far up (an amount of seed from the bottom). In the stirred mix, roll (0 to 1) picks one by its share.
+    public SeedType SeedAt(float amount, float roll)
+    {
+        float at = MixedTotal;
+        if (amount < at || Layers.Count == 0)
+        {
+            float left = roll * at;
+            foreach ((SeedType seed, float share) in Mixed)
+            {
+                left -= share;
+                if (left <= 0f) return seed;
+            }
+            return Mixed.Count > 0 ? Mixed.Keys.Last() : SeedType.Wild;
+        }
+        foreach (Layer layer in Layers)
+        {
+            at += layer.Amount;
+            if (amount < at) return layer.Seed;
+        }
+        return Layers[^1].Seed;
     }
 
     // Scoops seed out of the top. Unstirred layers come out one seed at a time, so the pile is pure.

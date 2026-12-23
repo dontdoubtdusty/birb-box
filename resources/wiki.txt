@@ -625,7 +625,7 @@ Every bird has a favorite among the seeds its species likes, shown as "Fond of" 
 The left column holds your seed bags and the see-through seed bucket.
 - Click a bag to put a scoop of its seed in the bucket. Shift-click to fill the bucket from it. Right-click to put a scoop back.
 - The bags hold a limited supply. Pouring uses it up; buying jars and sacks at the [[granary]] adds more. The wild seed bag is not sold: it slowly fills itself again.
-- Seed sits in the bucket in layers, in the order it went in. Unstirred, it pours top layer first, so a feeder fills in stripes.
+- Seed sits in the bucket in layers, in the order it went in. You can see them through its side while you pour. Unstirred, it pours top layer first, so a feeder fills in stripes.
 - Stir blends every layer into one mix; seed added after that forms new layers on top until the next stir.
 - Empty throws out everything in the bucket; it does not go back into the bags.
 - Hover a bag to read its label. ATTRACTS lists the species the bucket's seed would draw, so you can mix for the birds you want.
@@ -752,10 +752,10 @@ Birds react to events by their [[traits]], and remember them in their [[records]
 @see storyteller, traits, records
 A hawk's shadow crosses the garden in a straight line. It is the only danger in the game, and nobody gets hurt. Each bird it comes near reacts once, by its nerve:
 - A Watchman sees it coming from farther off and calls the alarm, and after that every bird reacts from farther off.
-- Faint-hearted birds scatter into the fog, Wary ones often, average ones sometimes; the rest freeze for a while.
+- Faint-hearted birds scatter into the fog, Wary ones sometimes, average ones now and then; the rest freeze for a moment. No more than two birds scatter; after that the others only freeze.
 - A Stout-hearted bird eating at a feeder holds its place; elsewhere it freezes only briefly.
 - Bathers burst out of the water and scatter; nappers wake up first. Sleeping Night Owls sleep through it.
-Birds that scattered fly back near their homes one by one, a minute or so after the shadow has passed. Each bird that reacted gets a line in its [[records|record]].
+Birds that scattered fly back near their homes one by one, about half a minute after the shadow has passed. Hawks come 45 minutes or more apart. Each bird that reacted gets a line in its [[records|record]].
 
 == murmuration | Murmuration | Events
 @image shot:murmuration

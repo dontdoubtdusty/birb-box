@@ -73,7 +73,7 @@ public static class Glossary
         ["hawk"] = new TipText("The Hawk's Shadow",
             "A hawk's shadow crosses the garden in a straight line, never at night. It is the only danger in the game, and " +
             "nobody gets hurt. Each bird it comes near reacts once, by its [scale.Nerve|nerve]: a [trait.FaintHearted] bird " +
-            "scatters into the fog, others [frozen|freeze] for a while, and a [trait.StoutHearted] one eating at a feeder " +
+            "may scatter into the fog (two at most), others [frozen|freeze] for a moment, and a [trait.StoutHearted] one eating at a feeder " +
             "holds its place. A [trait.Watchman] sees it coming and calls the alarm."),
         ["frozen"] = new TipText("Frozen still",
             "A fright stops a bird where it stands for a while: the [hawk|Hawk's Shadow] passing, or close thunder in a " +

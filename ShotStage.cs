@@ -148,6 +148,9 @@ public static class ShotStage
     // Lets any running event finish, so the next one can be fired.
     internal static void WaitForQuiet() => AdvanceUntil(() => engine.Story.Running == null, 240f, "the running event ending");
 
+    // The middle of the patch in view, for an event that has to happen where the picture is taken.
+    internal static Vector3 ViewMiddle() => new Vector3(engine.View.Center.X, 0f, engine.View.Center.Y);
+
     // The bird nearest a spot, or null if there are none.
     internal static Bird? NearestBird(Vector2 spot) =>
         World.Instance.GetAllEntities<Bird>().OrderBy(b => Vector2.Distance(MathEx.Flat(b.Position), spot)).FirstOrDefault();

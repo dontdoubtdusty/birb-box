@@ -56,7 +56,7 @@ public static class BirbFiles
         try
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(PathFor(fileName), JsonSerializer.Serialize(birb, Options));
+            Assets.WriteSafely(PathFor(fileName), JsonSerializer.Serialize(birb, Options));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

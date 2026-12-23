@@ -40,6 +40,7 @@ public static class PlaytestBot
     private static readonly HashSet<Feather> feathersKnown = new();    // feathers seen falling, to count the ones that fade unpicked
     private static int feathersFell, feathersPicked, feathersFaded;
     private static int logSeen;
+    private static readonly List<string> hawks = new();      // what each Hawk's Shadow did, for the report
 
     // Plays the run and fills the report.
     public static void Run(GameEngine e, ToolRun run)
@@ -81,6 +82,8 @@ public static class PlaytestBot
         logSeen = EventLog.Version;
         bot.Run(minutes * 60f, Decide);
         report.Line("Feathers", $"fell {feathersFell}, picked up {feathersPicked}, faded before anyone picked them up {feathersFaded}, still lying {feathersKnown.Count}");
+        report.Line("Hawks", $"{hawks.Count} passed over");
+        foreach (string hawk in hawks) report.Line("Hawks", hawk);
         bot.Finish();
 
         foreach (string line in SmokeTest.WorldLines(engine, engine.SimTime - start)) report.Line("World", line);
@@ -364,8 +367,12 @@ public static class PlaytestBot
             if (line.Contains(" is back")) bot.Reach("a regular comes back");
             if (line.Contains("flew straight to")) bot.Reach("a regular flies straight to its spot");
             if (line.Contains("has been spotted")) bot.Reach("a rare species is spotted");
+            if (line.Contains("A hawk's shadow passed over")) hawks.Add($"{TimeSpan.FromSeconds(bot.Now):h\\:mm\\:ss}  {line} {StayingBirds()} birds still about.");
         }
     }
+
+    // Garden birds that are not on their way out and not part of a passing flock.
+    private static int StayingBirds() => World.Instance.GetAllEntities<Bird>().Count(b => !b.FlockMember && b.State != BirdState.Leaving);
 
     // The columns of the Resources table, sampled every five sim minutes.
     private static void DeclareResources()

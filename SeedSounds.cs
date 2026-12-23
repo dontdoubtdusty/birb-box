@@ -5,7 +5,8 @@ using Raylib_cs;
 //
 // THE POUR: a live stream, generated a chunk at a time by PourSynth: dry knocks of seed over a quiet rustle, thicker the
 // further the bucket tips and thinning out as it empties. Pouring into a feeder raises the pitch as the
-// feeder fills, like filling a bottle. Your own sounds/pour.wav (a seamless loop) replaces it.
+// feeder fills, like filling a bottle. A recording, sounds/pour.wav (a seamless loop), replaces it and follows the same
+// rate and pitch. There is one since 5.66.0, made by tools/make_pour_loop.py; delete it to hear the made one.
 //
 // THE LANDING: each pile that lands sets off a short patter of ticks, spread over about a third of a second, in a
 // voice that depends on what it hit: dirt (a dull tap), a tray (wood), a tube feeder (glass) or a rock (a hard click).

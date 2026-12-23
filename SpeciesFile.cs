@@ -113,7 +113,7 @@ public static class SpeciesFiles
         try
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(PathFor(species.Key), JsonSerializer.Serialize(species, Options));
+            Assets.WriteSafely(PathFor(species.Key), JsonSerializer.Serialize(species, Options));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

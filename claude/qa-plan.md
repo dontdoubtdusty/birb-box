@@ -78,9 +78,11 @@ For each bug: **Version**, **What I did**, **What happened**, **What I expected*
 
 ### Open bugs
 
-**B3. Wiki picture "hawk" fails for some seeds** (tool run, not gameplay; seen 5.50.0 and 5.51.0). **What I did:** `--run wiki-shots --seed 1` (5.51.0; seed 1552426275 on 5.50.0). **What happened:** `FAIL hawk: the shadow reaching the view didn't happen within 40 s`; a later `murmuration` can then time out waiting for the hawk to end. **What I expected:** the picture as the shadow crosses the view. Likely cause: the hawk flies through a random focus point (`Storyteller.cs:143`) that is not always in view, while `WikiShots.cs` waits for it within 2 units of the view centre. Seeds 2 and 3 pass. `tools/make-wiki-images.ps1` uses a random seed, so it fails now and then. **Status:** open.
+None.
 
 ### Fixed
+
+**B3. Wiki pictures "hawk" and "murmuration" failed for some seeds** (tool run, not gameplay; seen 5.50.0 to 5.65.0, fixed in 5.66.0). Cause: the events centered on a random spot, not always in view, and the murmuration waited on the hawk's stragglers. Fix: `Storyteller.Fire` takes a spot and `WikiShots` passes the middle of the view; the hawk ends sooner (`GiveUpAfter` 120 s). Seeds 1, 4 and 1552426275: 0 of 3 passed on 5.65.0, 3 of 3 after.
 
 **B2. Rain streaks near the camera are tall, thick columns in the Hologram View** (since 4.97; fixed in 5.07, confirmed Oct 31). Drops live in box space at full size, so standing inside put some a few tenths of a unit from the eye. Fix: `RainDrawing.cs` shrinks drops closer than `NearSizeCap` and makes them vanish by `NearVanish`.
 

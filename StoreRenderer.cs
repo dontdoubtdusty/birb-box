@@ -52,6 +52,7 @@ public class StoreRenderer
     // Set at the start of each Draw so the shape helpers below can use them
     private SeedStore store = null!;
     private float yawDegrees;
+    private float lettering;     // 0 to 1: how much of the name plate's lettering shows (it fades while the box switches scenes)
     private float roomRadius;    // middle to the cube's corners, in store units; the floor reaches this far, into the fog
 
     public void Load(Shader holoShader)
@@ -68,12 +69,76 @@ public class StoreRenderer
     public void Unload()
     {
         shapes.Unload();
+        if (plateText.Id != 0) Raylib.UnloadRenderTexture(plateText);
+        plateText = default;
+        plateName = "";
+    }
+
+    // THE NAME PLATE on the counter's front: the shopkeeper's name in two lines, engraved like the pedestal's lettering
+    private const float PlateWidth = 0.78f, PlateHeight = 0.3f;    // store units
+    private const int PlatePixels = 780;                            // the lettering texture's width
+    private static readonly Color PlateInk = new Color(34, 22, 12, 255);
+    private RenderTexture2D plateText;
+    private string plateName = "";                                  // the name the texture shows now
+
+    // Letters the plate when a new shopkeeper has taken over: "Dame Maud" over "the Gildfinch".
+    // Must be called outside any other BeginTextureMode, since Raylib can't nest them.
+    public void PrepareNamePlate(string name)
+    {
+        if (name == plateName) return;
+        int height = (int)(PlatePixels * PlateHeight / PlateWidth);
+        if (plateText.Id == 0) plateText = Raylib.LoadRenderTexture(PlatePixels, height);
+        plateName = name;
+
+        int split = name.IndexOf(" the ");
+        string first = split > 0 ? name[..split] : name, second = split > 0 ? name[(split + 1)..] : "";
+        Raylib.BeginTextureMode(plateText);
+            Raylib.ClearBackground(Color.Blank);
+            Line(first, height * 0.32f, 120);
+            Line(second, height * 0.72f, 90);
+        Raylib.EndTextureMode();
+        Texture2D texture = plateText.Texture;
+        Raylib.GenTextureMipmaps(ref texture);
+        Raylib.SetTextureFilter(plateText.Texture, TextureFilter.Trilinear);
+
+        // One centered line around this height, shrunk until it fits
+        static void Line(string text, float middle, int size)
+        {
+            while (size > 20 && UiText.Measure(text, size) > PlatePixels - 60) size -= 2;
+            UiText.Draw(text, (PlatePixels - UiText.Measure(text, size)) / 2, (int)(middle - size * 0.54f), size, PlateInk);
+        }
+    }
+
+    // The brass plate on the front of the counter, with the lettering lying just in front of it.
+    private void DrawNamePlate(Vector3 middle)
+    {
+        Box(middle, new Vector3(PlateWidth + 0.04f, PlateHeight + 0.04f, 0.012f), Palette.BrassDark);
+        Box(middle + new Vector3(0, 0, 0.006f), new Vector3(PlateWidth, PlateHeight, 0.012f), Palette.BrassLight);
+        if (plateText.Id == 0 || lettering <= 0.01f) return;
+
+        Vector3 Corner(float x, float y) => store.ToScene(middle + new Vector3(x * PlateWidth / 2f, y * PlateHeight / 2f, 0.016f));
+        Vector3 topLeft = Corner(-1f, 1f), bottomLeft = Corner(-1f, -1f), bottomRight = Corner(1f, -1f), topRight = Corner(1f, 1f);
+        Rlgl.DrawRenderBatchActive();
+        Rlgl.DisableDepthMask();
+        Rlgl.SetTexture(plateText.Texture.Id);
+        Rlgl.Begin(DrawMode.Quads);    // a render texture is stored upside down, so the top is v = 1
+            Rlgl.Color4ub(255, 255, 255, (byte)(255 * lettering));
+            Rlgl.TexCoord2f(0, 1); Rlgl.Vertex3f(topLeft.X, topLeft.Y, topLeft.Z);
+            Rlgl.TexCoord2f(0, 0); Rlgl.Vertex3f(bottomLeft.X, bottomLeft.Y, bottomLeft.Z);
+            Rlgl.TexCoord2f(1, 0); Rlgl.Vertex3f(bottomRight.X, bottomRight.Y, bottomRight.Z);
+            Rlgl.TexCoord2f(1, 1); Rlgl.Vertex3f(topRight.X, topRight.Y, topRight.Z);
+        Rlgl.End();
+        Rlgl.SetTexture(0);
+        Rlgl.DrawRenderBatchActive();
+        Rlgl.EnableDepthMask();
     }
 
     // The store has its own turn, so this changes the shader's boxYaw, and it switches on its lamp's light.
     // The caller puts the birds' uniforms back afterward (which turns the lamp's light off again).
-    public void Draw(SeedStore store, ViewWindow view)
+    // lettering: how much of the name plate's lettering shows, 0 to 1.
+    public void Draw(SeedStore store, ViewWindow view, float lettering)
     {
+        this.lettering = lettering;
         this.store = store;
         yawDegrees = store.Yaw * Raylib.RAD2DEG;
         roomRadius = view.CornerReach / SeedStore.Scale;    // out to the cube's corners
@@ -301,6 +366,8 @@ public class StoreRenderer
         {
             Bolt(c + new Vector3(-Width / 2f + 0.1f + i * (Width - 0.2f) / 4f, 0.07f, Depth / 2f + 0.025f));
         }
+
+        DrawNamePlate(c + new Vector3(0, height / 2f + 0.06f, Depth / 2f + 0.016f));
 
         Vector3 top = c + new Vector3(0, SeedStore.CounterTop, 0);
 

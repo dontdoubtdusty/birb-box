@@ -78,7 +78,8 @@ public class Storyteller
     }
 
     // Tools panel: starts this event now, whatever its cooldown or conditions. Refused while another one runs.
-    public void Fire(string key)
+    // focus: where it centers; left out, a spot is picked as for any event. The picture runs pass one, so it is in view.
+    public void Fire(string key, Vector3? focus = null)
     {
         StoryEvent? ev = events.FirstOrDefault(e => e.Key == key);
         if (ev == null) return;
@@ -87,7 +88,9 @@ public class Storyteller
             EventLog.Add($"{Running.Name} is still going; try again when it's over.");
             return;
         }
-        Begin(ev, Snapshot());
+        StoryContext ctx = Snapshot();
+        if (focus is Vector3 spot) ctx.Focus = Terrain.OnGround(spot);
+        Begin(ev, ctx);
     }
 
     private void Begin(StoryEvent ev, StoryContext ctx)

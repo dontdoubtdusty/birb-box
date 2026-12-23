@@ -4,7 +4,7 @@ using BirbEngine;
 
 // Draws the whole scene. Nothing in here changes the simulation.
 //
-// Four steps:
+// Five steps:
 //  1. The hologram is drawn into an off-screen texture (sceneTarget) with a clear background, through the
 //     lifted HologramCamera so it floats above the pedestal, and grows in the Hologram View (see HoloCamera).
 //     Things inside it use hologram.fs for tint, fog and scan bands. Its contents and the cube's edges
@@ -17,7 +17,8 @@ using BirbEngine;
 //     the box's own light while it's on. No glow or scanlines here.
 //  3. The hologram texture is laid over the room through post.fs for glow and scanlines.
 //     The camera always looks down on the pedestal, so nothing of the pedestal is ever in front of the hologram.
-//  4. The player's hands (see Hands), in the room's 3D space again, on top of the hologram.
+//  4. The name tags and chat labels (see ChatMessages), on top of the hologram, so its glow doesn't blur their letters.
+//  5. The player's hands (see Hands), in the room's 3D space again, on top of the hologram.
 //
 // The Hologram View (the observer mode, see HoloCamera): as the camera steps into the garden, the cube's edges fade out,
 // the fog moves out past the walls (the whole cube clear, the same patch as before, with a misty margin beyond; observer
@@ -200,6 +201,7 @@ public class HologramRenderer
 
         // These draw into their own small textures, so they must happen before the scene pass.
         ChatMessages.PrepareTextures();
+        if (mode.InStore) storeRenderer.PrepareNamePlate(store.Keeper.Name);
         Phases.Mark("label textures");
         if (mode.InStore && projector.Showing) DrawZooCamera(view, selected);
         Phases.Mark("zoo camera");
@@ -219,7 +221,7 @@ public class HologramRenderer
                 Raylib.BeginMode3D(camera);
                     if (mode.InStore)
                     {
-                        storeRenderer.Draw(store, view);
+                        storeRenderer.Draw(store, view, lettering: projector.Cube * (1f - mode.Swallow));
                         SetHologramUniforms(camera, view, mode.Swallow, projector.Cube, edges: false, immersion, clouds: false);    // the store changed the turn to its own
                     }
                     else
@@ -232,7 +234,7 @@ public class HologramRenderer
                     }
                     fieldEdges.Draw(view.HalfWidth, view.Height, ringYaw, CurtainHeight, projector.Cube, HoloColor, WallStrength, camera.Position,
                                     shown: 1f - immersion);
-                    if (!designer.IsOpen && !mode.InStore) ChatMessages.Draw(camera, view, HoloColor);
+                    if (!designer.IsOpen && !mode.InStore) ChatMessages.DrawMarksAndSleepers(camera, view, HoloColor);
                 Raylib.EndMode3D();
                 Rlgl.SetLineWidth(1f);
             }
@@ -283,7 +285,16 @@ public class HologramRenderer
         Raylib.EndBlendMode();
         Phases.Mark("glow and scanlines");
 
-        // 4. The hands, in front of the hologram. Laying the hologram over the room didn't touch the room's depth,
+        // 4. The labels, seen through the hologram's camera
+        if (projector.Showing && !designer.IsOpen && !mode.InStore)
+        {
+            Raylib.BeginMode3D(camera);
+                ChatMessages.DrawText(camera, view);
+            Raylib.EndMode3D();
+        }
+        Phases.Mark("labels");
+
+        // 5. The hands, in front of the hologram. Laying the hologram over the room didn't touch the room's depth,
         //    so the radio and the pedestal still hide whatever part of a hand is behind them.
         Raylib.BeginMode3D(roomCamera);
             hands.Draw(Backdrop);
@@ -294,11 +305,13 @@ public class HologramRenderer
 
     // The tofu test (Birb Engine Tofu, F7): the garden as plain blocks (WorldDrawer.DrawTofu) into the scene texture, laid
     // over a flat background with no glow or scanlines. Of the room only the device's controls stay (pedestal, deck,
-    // switch, dial); no cabin, table, sky, sun and moon, chat labels or hands.
+    // switch, dial); no cabin, table, sky, sun and moon, chat lines or hands. Name tags stay:
+    // which bird is which is information.
     private void DrawTofu(HoloCamera holoCamera, ViewWindow view, Bird? selected, Bird? hovered, Projector projector, Rocker rocker,
                           BoxMode mode, int targetWidth, int targetHeight)
     {
         EnsureTargetSize(targetWidth, targetHeight);
+        ChatMessages.PrepareTextures();    // the name tags; must be made outside any other texture drawing
         float immersion = holoCamera.Immersion;
         Raylib.BeginTextureMode(sceneTarget);
             Raylib.ClearBackground(Color.Blank);
@@ -326,6 +339,12 @@ public class HologramRenderer
             Rectangle dest = new Rectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
             Raylib.DrawTexturePro(sceneTarget.Texture, source, dest, Vector2.Zero, 0f, Color.White);
         Raylib.EndBlendMode();
+        if (projector.Showing)
+        {
+            Raylib.BeginMode3D(holoCamera.HologramCamera);
+                ChatMessages.DrawText(holoCamera.HologramCamera, view, namesOnly: true);
+            Raylib.EndMode3D();
+        }
         Phases.Mark("tofu controls");
         Phases.Finish();
     }

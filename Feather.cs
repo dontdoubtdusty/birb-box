@@ -8,7 +8,7 @@ using System.Numerics;
 public class Feather : Entity
 {
     public const float Radius = 0.24f;             // how big it is for clicks and for being pushed off rocks and water
-    public const float Length = 0.68f, Width = 0.23f, Thickness = 0.026f;    // the drawn vane (WorldDrawer.DrawFeathers)
+    public const float Length = 0.8f, Width = 0.32f, Thickness = 0.026f;    // the drawn vane (WorldDrawer.DrawFeathers)
     public const float RestHeight = 0.04f;        // how high a feather lying on the dirt sits
     private const float MaxWait = 600f;            // seconds a feather waits in all, seen or not (about 10 minutes)
     private const float FadeTime = 6f;             // last seconds spent fading out

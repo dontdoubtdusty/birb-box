@@ -72,6 +72,7 @@ public partial class WorldDrawer
         grainMaterial = Raylib.LoadMaterialDefault();
         grainMaterial.Shader = grain;
         LoadRainMeshes();
+        LoadBucket();
         featherModel = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(0.5f, 8, 12));
         rockModel = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(0.5f, 6, 9));
         shapes.Load(holoShader);
@@ -89,6 +90,7 @@ public partial class WorldDrawer
         Raylib.UnloadMesh(grainRoundMesh);
         Raylib.UnloadMesh(grainBlockMesh);
         UnloadRainMeshes();
+        UnloadBucket();
         Raylib.UnloadModel(featherModel);
         Raylib.UnloadModel(rockModel);
         shapes.Unload();
@@ -298,8 +300,7 @@ public partial class WorldDrawer
         DrawPourBucket(view, ringColor);
     }
 
-    // The seed bucket hanging over the garden (Pouring): see-through so its seed shows, tipping about its lip as it
-    // pours, with a dotted drop line and a ring where the seed will land (around the feeder if it'll land in one).
+    // The seed bucket hanging over the garden (Pouring; the pail itself is in PourBucketDrawing.cs), with a dotted drop line and a ring where the seed will land (around the feeder if it'll land in one).
     private void DrawPourBucket(ViewWindow view, Color ringColor)
     {
         GameEngine engine = GameEngine.Instance;
@@ -308,33 +309,7 @@ public partial class WorldDrawer
         SeedBucket bucket = engine.Bucket.Bucket;
         float shown = pour.Shown;
 
-        // The lip over the landing spot stays put; the bucket swings around it as it tips toward screen left
-        float angle = pour.Tip * 105f * Raylib.DEG2RAD;
-        Vector3 up = new Vector3(-MathF.Sin(angle), MathF.Cos(angle), 0f);
-        Vector3 side = new Vector3(MathF.Cos(angle), MathF.Sin(angle), 0f);
-        Vector3 lip = view.BoxToScene(new Vector3(pour.Spot.X, pour.Lip, pour.Spot.Z));
-        Vector3 mouth = lip + side * Pouring.BucketRadius;
-        Vector3 bottom = mouth - up * Pouring.BucketHeight;
-
-        float fill = bucket.Total / SeedBucket.Capacity;
-        if (fill > 0.01f)
-        {
-            Color seed = bucket.NextColor();
-            shapes.CylinderAlong(bottom + up * 0.02f, up, Pouring.BucketRadius * 0.9f, Pouring.BucketHeight * 0.95f * fill,
-                                 new Color(seed.R, seed.G, seed.B, (byte)(200 * shown)));
-        }
-        Color shell = new Color((byte)200, (byte)245, (byte)240, (byte)(90 * shown));
-        shapes.CylinderAlong(bottom, up, Pouring.BucketRadius, Pouring.BucketHeight, shell);
-        shapes.CylinderAlong(mouth - up * 0.06f, up, Pouring.BucketRadius * 1.08f, 0.06f, new Color((byte)220, (byte)255, (byte)250, (byte)(170 * shown)));
-
-        // The wire handle, an arc over the mouth from one side to the other
-        Vector3 across = new Vector3(0f, 0f, Pouring.BucketRadius);
-        for (int i = 0; i <= 10; i++)
-        {
-            float t = i / 10f * MathF.PI;
-            Vector3 p = mouth + across * MathF.Cos(t) + up * (Pouring.BucketRadius * 0.85f * MathF.Sin(t));
-            shapes.Ball(p, new Vector3(0.028f), new Color((byte)220, (byte)255, (byte)250, (byte)(160 * shown)));
-        }
+        DrawBucket(pour, bucket, view, shown);
 
         // Where it lands: a dotted line down from the lip, and a ring on the ground or around the feeder
         Color ring = new Color(ringColor.R, ringColor.G, ringColor.B, (byte)(220 * shown));
@@ -501,8 +476,9 @@ public partial class WorldDrawer
     }
 
     private const float HoverGrow = 1.25f, HoverLift = 0.12f, HoverBrighten = 0.45f;    // the hovered feather: size, height in box units, paleness
+    private const float FeatherLighten = 0.1f;    // every feather is this much paler than its species' color, to stand out from the ground
 
-    // Feathers: a flat oval vane in the species' color with a paler quill down the middle. They rock as they fall
+    // Feathers: a flat oval vane in a paler shade of the species' color with a paler quill down the middle. They rock as they fall
     // and lie flat once landed, each pointing its own way (turned with the view so they stay put on the ground).
     private void DrawFeathers(ViewWindow view)
     {
@@ -519,7 +495,7 @@ public partial class WorldDrawer
             float grow = hover ? HoverGrow : 1f;
             if (hover) at.Y += HoverLift * view.Zoom;
 
-            Color species = hover ? Palette.Mix(feather.Species.Color, Color.White, HoverBrighten) : feather.Species.Color;
+            Color species = Palette.Mix(feather.Species.Color, Color.White, hover ? HoverBrighten : FeatherLighten);
             featherModel.Transform = Raymath.MatrixMultiply(Raymath.MatrixScale(Feather.Length * grow, Feather.Thickness * grow, Feather.Width * grow), turn);
             Raylib.DrawModel(featherModel, at, view.Zoom, new Color(species.R, species.G, species.B, alpha));
 

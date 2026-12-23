@@ -29,8 +29,7 @@ the busy PC) is not known. Start-up time to the first frame is not in the bench 
    other programs closed before reading anything into it; if it holds, bisect by version.
 2. `slowframes.txt` in the play copy shows 177 to 211 ms frames on "colorblind aid" (a first-use hitch when the aid is
    switched on, by the look of it). Not covered by a bench scene.
-3. Designer saves write straight over the file (`BirbFile.cs` line 59, `SpeciesFile.cs` line 116): a crash mid-write
-   loses the bird or species. `SaveGame` and `Settings` already write a temp file, then rename.
+3. Done in 5.66.0: Designer birds and species are saved through a temp file (`Assets.WriteSafely`).
 4. Bench has no start-up time; the first speed check asks for one (`Bench` in Birb Engine or `BenchRun.cs`). Smoke
    took 11.5 s cold against the documented 3 s.
 5. Unused members left open since the 2026-11-07 dead-code pass: `Food.IsRolling`, `Sprout.IsRipe`,

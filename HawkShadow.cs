@@ -3,10 +3,11 @@ using System.Numerics;
 // The Hawk's Shadow (a Big event): a hawk's soft shadow glides across the garden in a straight line through the focus.
 // The only tension in the game, and nobody gets hurt. Each bird the shadow comes near reacts once, by its nerve:
 //  - a Watchman sees it coming from farther off and calls the alarm, and every bird reacts from farther off after that;
-//  - Faint-hearted birds scatter into the fog, Wary ones half the time, average ones sometimes; the rest freeze for a while;
+//  - Faint-hearted birds scatter into the fog, Wary ones a third of the time, average ones now and then; the rest freeze for a moment;
 //  - a Stout-hearted bird eating at a feeder holds its place; elsewhere it freezes only briefly;
-//  - bathers always burst out of the water and scatter; nappers wake up first. Sleeping Night Owls sleep through it.
-// Birds that scattered come back by air near their homes a minute or so after the shadow has passed, one by one.
+//  - bathers burst out of the water and scatter; nappers wake up first. Sleeping Night Owls sleep through it.
+// Only the first couple scatter (MaxFled): after that even the timid freeze, so the garden never empties (5.66.0).
+// Birds that scattered come back by air near their homes half a minute or so after the shadow has passed, one by one.
 // Each bird that reacted gets a line in its record. State only: the shadow is drawn from Active (HologramRenderer, hologram.fs).
 public class HawkShadow : StoryEvent
 {
@@ -20,16 +21,18 @@ public class HawkShadow : StoryEvent
     private const float FadeReach = 4f;             // the shadow fades in and out over this much distance at the edge
     private const float Reach = 8f;                 // how near the shadow comes before a bird reacts
     private const float WatchmanReach = 12f;        // a Watchman spots it from this far
-    private const float AlarmReach = 1.5f;          // once the alarm is up, every bird reacts from this many times Reach
-    private const float FreezeMin = 6f, FreezeMax = 14f;          // seconds a frozen bird keeps still
-    private const float BriefFreezeMin = 2f, BriefFreezeMax = 4f; // a Stout-hearted bird's
-    private const float WaryScatter = 0.5f;         // chance a Wary bird scatters (the rest freeze)
-    private const float AverageScatter = 0.4f;      // chance an average bird scatters
-    private const float ReturnDelayMin = 40f, ReturnDelayMax = 70f;    // after the shadow has gone, before the first bird comes back
-    private const float ReturnGapMin = 2f, ReturnGapMax = 6f;          // between birds coming back
-    private const float GiveUpAfter = 240f;         // seconds after the shadow has gone; any still away come back like ordinary regulars
+    private const float AlarmReach = 1.25f;         // once the alarm is up, every bird reacts from this many times Reach
+    private const float FreezeMin = 2f, FreezeMax = 5f;           // seconds a frozen bird keeps still
+    private const float BriefFreezeMin = 1f, BriefFreezeMax = 2f; // a Stout-hearted bird's
+    private const float WaryScatter = 0.35f;        // chance a Wary bird scatters (the rest freeze)
+    private const float AverageScatter = 0.15f;     // chance an average bird scatters
+    private const float ReturnDelayMin = 15f, ReturnDelayMax = 25f;    // after the shadow has gone, before the first bird comes back
+    private const float ReturnGapMin = 1f, ReturnGapMax = 4f;          // between birds coming back
+    private const float GiveUpAfter = 120f;         // seconds after the shadow has gone; any still away come back like ordinary regulars
     private const float MaxRain = 0.5f;             // hawks don't hunt in heavier rain than this
     private const int MinGroundBirds = 4;
+    public const int MaxFled = 2;                   // no more birds than this scatter; past that they freeze, so the garden never empties
+    private const float MinGap = 45f * 60f;         // sim seconds between two hawks (the shared Big cooldown is shorter; not saved)
 
     // FOR DRAWING: the hawk overhead right now, or null
     public static HawkShadow? Active { get; private set; }
@@ -38,6 +41,7 @@ public class HawkShadow : StoryEvent
     public float Strength { get; private set; }     // 0 to 1: fades in and out at the world's edge
 
     private Vector2 start;
+    private float? lastSeen;                        // GameEngine.SimTime when the last one came, or null
     private float travelled, length;
     private bool passed;
     private float returnTimer, sincePassed;
@@ -45,10 +49,15 @@ public class HawkShadow : StoryEvent
     private Vector3 alarmSpot;
     private string? alarmName;
     private int froze, held;
+    public int Fled { get; private set; }           // how many it has scattered, and how many it has stopped where they stood
+    public int Froze => froze;
     private readonly HashSet<int> reacted = new();
     private readonly List<(string Name, string SpeciesKey)> scattered = new();
 
-    public override bool CanFire(StoryContext ctx) => ctx.Daytime && ctx.Rain < MaxRain && ctx.GroundBirds >= MinGroundBirds;
+    public override bool CanFire(StoryContext ctx) => ctx.Daytime && ctx.Rain < MaxRain && ctx.GroundBirds >= MinGroundBirds && !JustSeen();
+
+    // A hawk came by not long ago. A clock behind the last visit means another world was loaded, so that one doesn't count.
+    private bool JustSeen() => lastSeen is float seen && GameEngine.Instance.SimTime >= seen && GameEngine.Instance.SimTime < seen + MinGap;
 
     // A busier garden makes a hawk likelier.
     public override float Weight(StoryContext ctx) => 0.5f + ctx.Busy;
@@ -66,6 +75,7 @@ public class HawkShadow : StoryEvent
         length = before + EdgeDistance(focus, Direction) + Overshoot;
         Position = start;
         Active = this;
+        lastSeen = GameEngine.Instance.SimTime;
 
         Storyteller.Instance.Announce("A hawk's shadow passes over", ctx.Focus);
     }
@@ -130,6 +140,7 @@ public class HawkShadow : StoryEvent
         alarmName = null;
         froze = 0;
         held = 0;
+        Fled = 0;
         reacted.Clear();
         scattered.Clear();
     }
@@ -218,6 +229,7 @@ public class HawkShadow : StoryEvent
             return;
         }
         else scatter = Rng.Chance(AverageScatter);
+        if (Fled >= MaxFled) scatter = false;
 
         if (scatter)
         {
@@ -226,6 +238,7 @@ public class HawkShadow : StoryEvent
             bird.Startle();
             bird.StartLeaving(null);
             scattered.Add((bird.Name, bird.Species.Key));
+            Fled++;
         }
         else
         {

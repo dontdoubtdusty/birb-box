@@ -73,6 +73,7 @@ public partial class WorldDrawer
         AddSprouts(view);
         AddDroplets(view);
         AddRain(view, eye);
+        AddBucketSeed(view);
 
         if (roundCount > 0)
         {
@@ -330,12 +331,18 @@ public partial class WorldDrawer
 
     // Adds one grain to its batch. boxPos is in box space; the grain is turned with the hologram.
     // Its color rides in the transform's unused bottom row (grain.vs takes it out). Raylib wants the matrix transposed.
-    private void AddGrain(GrainMesh mesh, Vector3 boxPos, Quaternion turn, Vector3 scale, Vector3 color, ViewWindow view)
+    private void AddGrain(GrainMesh mesh, Vector3 boxPos, Quaternion turn, Vector3 scale, Vector3 color, ViewWindow view) =>
+        AddToBatches(mesh, Matrix4x4.CreateScale(scale)
+                         * Matrix4x4.CreateFromQuaternion(turn)
+                         * Matrix4x4.CreateRotationY(view.Yaw)
+                         * Matrix4x4.CreateTranslation(view.BoxToScene(boxPos)), color);
+
+    // The same for a grain placed in scene space, which doesn't turn with the hologram (the bucket's seed).
+    private void AddSceneGrain(GrainMesh mesh, Vector3 scenePos, Quaternion turn, Vector3 scale, Vector3 color) =>
+        AddToBatches(mesh, Matrix4x4.CreateScale(scale) * Matrix4x4.CreateFromQuaternion(turn) * Matrix4x4.CreateTranslation(scenePos), color);
+
+    private void AddToBatches(GrainMesh mesh, Matrix4x4 transform, Vector3 color)
     {
-        Matrix4x4 transform = Matrix4x4.CreateScale(scale)
-                            * Matrix4x4.CreateFromQuaternion(turn)
-                            * Matrix4x4.CreateRotationY(view.Yaw)
-                            * Matrix4x4.CreateTranslation(view.BoxToScene(boxPos));
         transform.M14 = color.X;
         transform.M24 = color.Y;
         transform.M34 = color.Z;

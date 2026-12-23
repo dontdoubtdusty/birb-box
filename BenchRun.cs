@@ -1,3 +1,5 @@
+using System.Numerics;
+using Raylib_cs;
 using BirbEngine;
 using static ShotStage;
 
@@ -27,6 +29,28 @@ public static class BenchRun
 
         // The room as the player sees it at noon, leaned in over the cube, panels showing.
         bench.Scene("garden", () => { Close(); ParkMouse(); }, Turning(MathF.PI), Far);
+
+        // The same with a full bucket pouring: its loose grains, the falling seed and the pile.
+        bench.Scene("pour", () =>
+        {
+            Close();
+            ParkMouse();
+            engine.Bucket.Bucket.Empty();
+            engine.Bucket.Bucket.Pour(SeedType.Corn, SeedBucket.Capacity);
+            Vector2 at = Raylib.GetWorldToScreen(engine.View.BoxToScene(engine.View.ToLocal(Terrain.OnGround(new Vector3(home.X, 0f, home.Y + 1.5f)))), engine.Camera.HologramCamera);
+            Input.SetMousePosition((int)at.X, (int)at.Y);
+            ((ScriptedInput)Input.Source).Hold(MouseButton.Right);
+            Frames(60);
+            if (!engine.Pour.IsPouring) throw new InvalidOperationException("the bucket is not pouring");
+        },
+        _ => { if (engine.Bucket.Bucket.Total < 50f) engine.Bucket.Bucket.Pour(SeedType.Corn, 50f); },
+        () =>
+        {
+            ((ScriptedInput)Input.Source).Release(MouseButton.Right);
+            engine.Bucket.Bucket.Empty();
+            ParkMouse();
+            Far();
+        });
 
         // The same in full rain.
         bench.Scene("rain", () => { Close(); Rain(1f); ParkMouse(); }, Turning(MathF.PI), () => { ClearSky(); Far(); });

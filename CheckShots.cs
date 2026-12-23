@@ -638,6 +638,201 @@ public static class CheckShots
             }
         });
 
+        // Chat labels: a bird that just entered the chat beside a named one, from the room, leaned right in, and standing
+        // in the garden; the closest view again at the Low quality setting, where the hologram has the fewest pixels.
+        shots.Scene("chat-labels", () =>
+        {
+            float quality = engine.Renderer.Quality, cover = engine.Weather.Cover;
+            NameLabelMode tags = engine.Renderer.ChatMessages.NameLabels;
+            Vector2 spot = ClearGround(4f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the birds");
+            try
+            {
+                FairCover(0f);
+                engine.Renderer.ChatMessages.NameLabels = NameLabelMode.All;
+                engine.Paused = true;
+                engine.View.JumpTo(spot);
+                Bare(() =>
+                {
+                    Arrive("labels-room");
+                    Close();
+                    engine.View.Zoom = BirdZoom;
+                    Arrive("labels-close");
+                    engine.View.Zoom = 1f;
+                    engine.Camera.EnterHologramView();
+                    FramesUntil(() => engine.Camera.Immersion >= 1f && !engine.Camera.IsChangingView, 900, "the dive into the garden");
+                    Arrive("labels-inside");
+                    engine.View.Zoom = 1.4f;    // nearer than this the labels are above the picture
+                    engine.Camera.HoloPitch = -0.12f;    // looking up a little, at the labels
+                    Arrive("labels-inside-close");
+                    engine.Renderer.Quality = 1f;
+                    Arrive("labels-inside-close-low");
+                    engine.Renderer.Quality = quality;
+                    engine.View.Zoom = 1f;
+                    engine.Camera.LeaveHologramView();
+                    FramesUntil(() => engine.Camera.Immersion <= 0f && !engine.Camera.IsChangingView, 900, "the way back out");
+                });
+            }
+            finally
+            {
+                engine.Renderer.Quality = quality;
+                engine.Renderer.ChatMessages.NameLabels = tags;
+                engine.Paused = false;
+                engine.View.Zoom = 1f;
+                engine.View.JumpTo(home);
+                FairCover(cover);
+                Far();
+            }
+
+            // Two birds appear, one quiet (it gets a name tag only); the other's label is up when the picture is taken
+            void Arrive(string name)
+            {
+                List<Bird> birds = new();
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector3 at = new Vector3(spot.X + (i == 0 ? -0.6f : 0.9f), 0f, spot.Y + (i == 0 ? 0.3f : -0.5f));
+                    Bird bird = new Bird(i == 0 ? Species.Emberwing : Species.DuskDove, i == 0 ? "Pip" : "Marigold") { Quiet = i == 1 };
+                    bird.Position = new Vector3(at.X, Terrain.HeightAt(at) + bird.GroundY, at.Z);
+                    bird.Heading = 0.6f;
+                    birds.Add(bird);
+                    World.Instance.AddEntity(bird);
+                }
+                World.Instance.FlushChanges();
+                Frames(15);    // the label fades in
+                shots.Picture(name);
+                foreach (Bird bird in birds) World.Instance.RemoveEntity(bird);
+                World.Instance.FlushChanges();
+                Frames(180);    // the label has gone before the next one
+            }
+        });
+
+        // Feathers lying on the dirt, one of each species: from the room and leaned in, at noon and at night, then one
+        // under the mouse.
+        shots.Scene("feathers", () =>
+        {
+            Vector2 spot = ClearGround(4f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the feathers");
+            List<Feather> dropped = new();
+            try
+            {
+                engine.View.JumpTo(spot);
+                foreach ((Species species, int i) in Birds.All.Select((s, i) => (s, i)))
+                {
+                    Feather f = new Feather(new Vector3(spot.X + (i - (Birds.All.Count() - 1) / 2f) * 1.3f, 1f, spot.Y + (i % 2) * 0.9f), species);
+                    World.Instance.AddEntity(f);
+                    dropped.Add(f);
+                }
+                Frames(90);    // they drift down and land
+                engine.Paused = true;
+                Bare(() =>
+                {
+                    ParkMouse();
+                    shots.Picture("feathers-room");
+                    Close();
+                    shots.Picture("feathers-close");
+                    Hour(23f);
+                    shots.Picture("feathers-night");
+                    Hour(12f);
+                    Vector2 at = Raylib.GetWorldToScreen(engine.View.BoxToScene(engine.View.ToLocal(dropped[1].Position)), engine.Camera.HologramCamera);
+                    Input.SetMousePosition((int)at.X, (int)at.Y);
+                    Frames(3);
+                    if (engine.Renderer.HoveredFeather == null) throw new InvalidOperationException($"no feather under the mouse at {at}");
+                    shots.Picture("feathers-hover");
+                    ParkMouse();
+                });
+            }
+            finally
+            {
+                engine.Paused = false;
+                Hour(12f);
+                foreach (Feather f in dropped) if (World.Instance.Contains(f)) World.Instance.RemoveEntity(f);
+                World.Instance.FlushChanges();
+                engine.View.JumpTo(home);
+                Far();
+            }
+        });
+
+        // The Hawk's Shadow straight over the birds at the feeders, the most crowded it gets: the picture as it crosses,
+        // then what it did to them. Fails if it scatters more than it may.
+        shots.Scene("hawk", () =>
+        {
+            engine.View.JumpTo(home);
+            WaitForQuiet();
+            Bare(() =>
+            {
+                Close();
+                int before = World.Instance.GetAllEntities<Bird>().Count(b => !b.FlockMember && b.State != BirdState.Leaving);
+                engine.Story.Fire("hawk", ViewMiddle());
+                HawkShadow hawk = engine.Story.Running as HawkShadow ?? throw new InvalidOperationException("the hawk would not fire");
+                AdvanceUntil(() => Vector2.Distance(hawk.Position, engine.View.Center) < 1.5f, 40f, "the shadow reaching the view");
+                shots.Picture("hawk");
+                AdvanceUntil(() => HawkShadow.Active == null, 40f, "the shadow passing");
+                int fled = hawk.Fled;
+                float start = engine.SimTime;
+                AdvanceUntil(() => engine.Story.Running == null, 300f, "the scattered birds coming back");
+                run.Report.Line("Hawk", $"{before} birds: {fled} fled, {hawk.Froze} froze; the last one was back {engine.SimTime - start:0} s after it had gone");
+                if (fled > HawkShadow.MaxFled) throw new InvalidOperationException($"the hawk scattered {fled} of {before} birds");
+            });
+        });
+
+        // The tofu test with name tags on every bird (the garden's birds have no names a player gave them).
+        shots.Scene("tofu-names", () =>
+        {
+            NameLabelMode tags = engine.Renderer.ChatMessages.NameLabels;
+            try
+            {
+                engine.Renderer.ChatMessages.NameLabels = NameLabelMode.All;
+                Tofu.Set(true);
+                engine.View.JumpTo(home);
+                Close();
+                ParkMouse();
+                AdvanceUntil(() => World.Instance.GetAllEntities<Bird>().Count(b => !b.IsFlying && engine.View.Contains(b.Position)) >= 2, 120f, "two birds in view");
+                Frames(2);
+                shots.Picture("tofu-names");
+            }
+            finally
+            {
+                Tofu.Set(false);
+                engine.Renderer.ChatMessages.NameLabels = tags;
+                Far();
+            }
+        });
+
+        // The pour bucket (PourBucketDrawing.cs) with three layers of seed: just tipping, tipped all the way, nearly
+        // empty, stirred, and from inside the garden.
+        shots.Scene("bucket", () =>
+        {
+            SeedBucket bucket = engine.Bucket.Bucket;
+            Vector2 clear = ClearGround(3f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground to pour on");
+            Vector3 spot = Terrain.OnGround(new Vector3(clear.X, 0f, clear.Y));
+            Close();
+            engine.View.JumpTo(clear);
+            Fill(30f);
+            PourAt(spot, 12, "bucket-start");
+            PourAt(spot, 90, "bucket-tipped");
+            Fill(4f);
+            PourAt(spot, 30, "bucket-low");
+            Fill(30f);
+            bucket.Stir();
+            PourAt(spot, 30, "bucket-stirred");
+            engine.Camera.EnterHologramView();
+            FramesUntil(() => engine.Camera.Immersion >= 1f && !engine.Camera.IsChangingView, 900, "the dive into the garden");
+            engine.Camera.HoloPitch = 0.3f;
+            Fill(30f);
+            PourAt(spot, 45, "bucket-inside");
+            engine.Camera.LeaveHologramView();
+            FramesUntil(() => engine.Camera.Immersion <= 0f && !engine.Camera.IsChangingView, 900, "the way back out");
+            bucket.Empty();
+            ParkMouse();
+            engine.View.JumpTo(home);
+            Far();
+
+            // A layer of each of three seeds, this much of each
+            void Fill(float each)
+            {
+                bucket.Empty();
+                foreach (SeedType seed in new[] { SeedType.Corn, SeedType.Millet, SeedType.BlueBarley }) bucket.Pour(seed, each);
+            }
+        });
+
         shots.Finish();
     }
 

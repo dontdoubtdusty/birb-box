@@ -262,6 +262,7 @@ public class ChatMessages
             if (msg.Texture.Id != 0) continue;
             msg.Texture = Raylib.LoadRenderTexture(TextureWidth, TextureHeight);
             Raylib.SetTextureFilter(msg.Texture.Texture, TextureFilter.Trilinear);
+            Raylib.SetTextureWrap(msg.Texture.Texture, TextureWrap.Clamp);    // else a p's tail shows again as a dash along the top
             if (msg.Bird != null) RenderLabel(msg.Texture, msg.Bird.Name, msg.Bird.Species.Color, msg.Leaving, msg.Bird.Visits > 1);
             else RenderEventLabel(msg.Texture, msg.Text ?? "");
             LabelsMade++;
@@ -374,6 +375,7 @@ public class ChatMessages
             {
                 tag = new NameTag { Texture = Raylib.LoadRenderTexture(NameTextureWidth, TextureHeight) };
                 Raylib.SetTextureFilter(tag.Texture.Texture, TextureFilter.Trilinear);
+                Raylib.SetTextureWrap(tag.Texture.Texture, TextureWrap.Clamp);
                 nameTags[bird.EntityID] = tag;
             }
             tag.Name = bird.Name;
@@ -469,27 +471,46 @@ public class ChatMessages
     // The bird's color moved toward white, so the hue stays but it stands out from the hologram's tint.
     internal static Color Lighten(Color color) => Palette.Mix(color, Color.White, NameLighten);
 
-    // Called inside the 3D scene. Positions are turned with the hologram by hand (BoxToScene),
-    // so the label can be built facing the camera in scene space.
-    // Depth writes are off, so the clear parts of a label don't hide things behind it.
-    // holoColor: the hologram's color, which the sleeping z's take on (lightened).
-    public void Draw(Camera3D camera, ViewWindow view, Vector3 holoColor)
+    // The screen's right and up in the scene, which everything flat here is built along so it faces the camera.
+    private static (Vector3 Right, Vector3 Up) Facing(Camera3D camera)
     {
         Vector3 forward = Vector3.Normalize(camera.Target - camera.Position);
         Vector3 right = Vector3.Normalize(Vector3.Cross(forward, Vector3.UnitY));
-        Vector3 up = Vector3.Cross(right, forward);
-        float halfWidth = LabelWidth / 2f;
-        float halfHeight = halfWidth * TextureHeight / TextureWidth;
+        return (right, Vector3.Cross(right, forward));
+    }
 
+    // The hearts, z's and sparkles, called inside the hologram's own 3D scene so they glow like the rest of it.
+    // Positions are turned with the hologram by hand (BoxToScene), so they can be built facing the camera in scene space.
+    // Depth writes are off, so the clear parts of a flat one don't hide things behind it.
+    // holoColor: the hologram's color, which the sleeping z's take on (lightened).
+    public void DrawMarksAndSleepers(Camera3D camera, ViewWindow view, Vector3 holoColor)
+    {
+        (Vector3 right, Vector3 up) = Facing(camera);
         DrawHearts(camera, view);    // solid, so they draw before depth writes go off
         Rlgl.DrawRenderBatchActive();
         Rlgl.DisableDepthMask();
         DrawSleepers(camera, view, right, up, holoColor);
         DrawMarks(camera, view, right, up, holoColor);
+        Rlgl.DrawRenderBatchActive();
+        Rlgl.EnableDepthMask();
+    }
+
+    // The text: name tags and chat labels. Called inside a 3D scene drawn straight to the screen, after the hologram has
+    // been laid down, since its glow and scanlines (post.fs) blur letters. The hologram's depth isn't on the screen,
+    // so text is never hidden behind a bird. namesOnly: just the name tags (the tofu test).
+    public void DrawText(Camera3D camera, ViewWindow view, bool namesOnly = false)
+    {
+        (Vector3 right, Vector3 up) = Facing(camera);
+        float halfWidth = LabelWidth / 2f;
+        float halfHeight = halfWidth * TextureHeight / TextureWidth;
+
+        Rlgl.DrawRenderBatchActive();
+        Rlgl.DisableDepthTest();
+        Rlgl.DisableDepthMask();
         DrawNameTags(camera, view, right, up);
         foreach (Message msg in messages)
         {
-            if (msg.Texture.Id == 0) continue;
+            if (namesOnly || msg.Texture.Id == 0) continue;
 
             float alpha = 1f;
             if (msg.Age < FadeIn) alpha = msg.Age / FadeIn;
@@ -497,16 +518,24 @@ public class ChatMessages
 
             float drift = msg.Leaving ? -msg.Age * RiseSpeed : msg.Age * RiseSpeed;    // leaving labels sink
             float lift = msg.Bird == null ? StartHeight + EventLift : StartHeight;
-            Vector3 local = view.ToLocal(msg.LastPosition) + new Vector3(0, lift + drift, 0);
+            Vector3 feet = view.ToLocal(msg.LastPosition);
+            float grow = DistanceScale(camera, view.BoxToScene(feet + new Vector3(0, lift, 0)));
+            // Zoomed in, a bird stands taller than the usual height: its label starts clear of its head, like a name tag
+            if (msg.Bird != null)
+            {
+                float head = msg.Bird.Bounds.Max.Y * msg.Bird.Size * view.Zoom;
+                lift = MathF.Max(lift, head + NameLift + halfHeight * grow);
+            }
+            Vector3 local = feet + new Vector3(0, lift + drift, 0);
             alpha *= view.FogFade(local);
             if (alpha <= 0.01f) continue;
 
             Vector3 center = view.BoxToScene(local);
-            float grow = DistanceScale(camera, center);
             DrawFacingQuad(msg.Texture.Texture, center, right * halfWidth * grow, up * halfHeight * grow, alpha);
         }
         Rlgl.DrawRenderBatchActive();
         Rlgl.EnableDepthMask();
+        Rlgl.EnableDepthTest();
     }
 
     // Each tag floats a little above the top of its bird's head and follows it.
