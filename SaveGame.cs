@@ -122,6 +122,7 @@ public class SaveGame
             FrostcrestSeen = Birds.IsDiscovered(Species.Frostcrest),    // also in SeenSpecies; kept so older versions still read it
             SeenSpecies = Birds.SaveSeen(),
             VisitedStore = engine.Store.VisitedBefore,
+            Keeper = engine.Store.Keeper.ToSave(),
             View = new ViewSave
             {
                 Center = engine.View.Center,
@@ -182,6 +183,7 @@ public class SaveGame
         engine.Feathers.Restore(data.FeatherCounts, data.Feathers);    // a save from before tiers holds counts by species, which are summed into tiers
         Birds.RestoreSeen(data.FrostcrestSeen ? data.SeenSpecies.Append(Species.Frostcrest.Key) : data.SeenSpecies);
         engine.Store.VisitedBefore = data.VisitedStore;
+        engine.Store.Keeper.Restore(data.Keeper);                      // after the clock, the seed and the species seen, which a new keeper is picked by
 
         engine.View.Zoom = Math.Clamp(data.View.Zoom, ViewWindow.ZoomLevels[0], ViewWindow.ZoomLevels[^1]);
         engine.View.JumpTo(data.View.Center);    // after the zoom, so the center is kept inside the world for it
@@ -313,6 +315,7 @@ public class SaveData
     public bool FrostcrestSeen { get; set; }                          // from before 4.99; now also in SeenSpecies
     public List<string> SeenSpecies { get; set; } = new();            // keys of rare species seen at least once (Birds.IsDiscovered)
     public bool VisitedStore { get; set; }
+    public KeeperSave? Keeper { get; set; }                           // this season's shopkeeper; null before 5.68 (one is picked)
     public ViewSave View { get; set; } = new();
     public Dictionary<SeedType, float> BagSupply { get; set; } = new();
     public BucketSave Bucket { get; set; } = new();
@@ -342,6 +345,14 @@ public class ViewSave
     public float Zoom { get; set; } = 1f;
     public float Yaw { get; set; }
     public float StoreYaw { get; set; }
+}
+
+public class KeeperSave
+{
+    public int Season { get; set; }              // WorldClock.SeasonNumber
+    public string Species { get; set; } = "";    // the species key
+    public int Look { get; set; }
+    public string Name { get; set; } = "";
 }
 
 public class BucketSave

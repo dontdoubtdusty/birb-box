@@ -72,6 +72,7 @@ public partial class WorldDrawer
         grainMaterial = Raylib.LoadMaterialDefault();
         grainMaterial.Shader = grain;
         LoadRainMeshes();
+        LoadSeedMeshes();
         LoadBucket();
         featherModel = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(0.5f, 8, 12));
         rockModel = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(0.5f, 6, 9));
@@ -90,6 +91,7 @@ public partial class WorldDrawer
         Raylib.UnloadMesh(grainRoundMesh);
         Raylib.UnloadMesh(grainBlockMesh);
         UnloadRainMeshes();
+        UnloadSeedMeshes();
         UnloadBucket();
         Raylib.UnloadModel(featherModel);
         Raylib.UnloadModel(rockModel);

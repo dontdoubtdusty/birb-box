@@ -1,3 +1,6 @@
+// Not used for the game's font since 5.69.0: tools/make_arkhane.py makes it now, with redrawn letters. This cuts the
+// specimen exactly as drawn; never point it at birb-engine/fonts, it would undo the font pass.
+//
 // FontAtlas: cuts the Arkhane specimen SVG (claude/arkhane.svg, made by tools/Vectorize) into single
 // glyphs and writes a glyph atlas for the game: arkhane.png (white glyphs, alpha coverage) and
 // arkhane.txt (one line per character: where it is in the atlas and where it sits against the baseline).

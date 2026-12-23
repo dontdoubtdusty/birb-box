@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.69.0 (2026-12-23)
+- The game's lettering is easier to read: real small letters (l, n, r, t and y used to be shrunken capitals), all one height, with even spacing between letters.
+- Names, buttons and menus are sharper at every text size.
+- Numbers and signs match the capitals, and Q has a clearer tail.
+
+## 5.68.0 (2026-12-23)
+- Every seed has its own shape now, on the ground, in the tray, in the bucket and on sprouts: whole and cracked corn kernels, round millet, thin bent thistle, creased blue barley, and wild seed as a mix of buckwheat, milo and oats.
+- One shopkeeper minds the Gilded Granary for a whole season, and is still there when you close the game and come back. The next season brings a new one.
+
 ## 5.67.0 (2026-12-23)
 - The seed bucket you pour from is a real see-through pail now, with a rim, a handle and a grip. Your seed shows through its side as loose grains, in the layers you added or mixed if you stirred, and sinks as you pour.
 

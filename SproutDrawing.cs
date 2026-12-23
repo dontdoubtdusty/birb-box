@@ -3,8 +3,8 @@ using Raylib_cs;
 using BirbEngine;
 
 // Draws the sprouts (Sprout.cs) inside the hologram, as part of WorldDrawer: each one is a tuft of grass blades
-// plus a few stalks that bend under seedheads in their seed's color. Every blade, stalk and head grain goes into
-// the same two grain batches as the seed (see SeedDrawing.cs), so sprouts add no draw calls.
+// plus a few stalks that bend under seedheads in their seed's color and shape. Blades and stalks go into the plain block
+// batch, head grains into their seed's own batches (SeedDrawing.cs, SeedMeshes.cs).
 // What it looks like at any moment comes from its stages: Growth (it rises from a nub), Ripeness (the heads swell
 // and take on the seed's color, bending the stalks), HeadFill (eaten heads lose grains) and Withering (it browns,
 // flops over and sinks). Its blades, stalks and lean come from its Look, so a sprout always looks the same.
@@ -73,7 +73,7 @@ public partial class WorldDrawer
                 Vector3 color = Vector3.Lerp(StalkGreen, Straw, wither);
                 AddBend(local, around, lean, curl, length, new Vector2(StalkWidth, StalkWidth) * thin, StalkSegments, color, view,
                         out Vector3 tip, out Quaternion tipTurn);
-                AddHead(local, tip, tipTurn, grains, grainSize, headColor, seed.Grain.Mesh, look, s, view);
+                AddHead(local, tip, tipTurn, grains, grainSize, headColor, seed.Grain, look, s, view);
             }
         }
     }
@@ -107,7 +107,7 @@ public partial class WorldDrawer
 
     // A seedhead: grains packed around the end of a stalk, from its tip back down toward its middle, lying along it.
     private void AddHead(Vector3 local, Vector3 tip, Quaternion tipTurn, int grains, Vector3 grainSize, Vector3 color,
-                         GrainMesh mesh, int look, int stalk, ViewWindow view)
+                         GrainLook grain, int look, int stalk, ViewWindow view)
     {
         if (grains <= 0) return;
 
@@ -123,7 +123,7 @@ public partial class WorldDrawer
             float angle = g * 2.4f + Rng.Fixed(look, 12, stalk) * MathF.Tau;    // a spiral around the stalk
             Vector3 spot = tip - along * back + (side * MathF.Cos(angle) + other * MathF.Sin(angle)) * ring;
             Vector3 shade = Shade(color, Rng.Fixed(look, 13, stalk, g));
-            AddGrain(mesh, local + spot * view.Zoom, lying, grainSize * view.Zoom, shade, view);
+            AddGrain(grain.Shape(Rng.Fixed(look, 14, stalk, g)), local + spot * view.Zoom, lying, grainSize * view.Zoom, shade, view);
         }
     }
 }

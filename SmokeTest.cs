@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text.Json;
 using Raylib_cs;
 using BirbEngine;
 
@@ -36,6 +37,7 @@ public static class SmokeTest
         bool poweredOn = run.AdvanceUntil(() => engine.Projector.Ready, PowerOnLimit, Step);
         report.Check("the box powers on", poweredOn, poweredOn ? "" : $"not up after {PowerOnLimit} s");
 
+        string keeper = engine.Store.Keeper.Name;
         HashSet<Bird> arrived = new();
         int mostAtOnce = 0, badPositions = 0;
         string firstBad = "";
@@ -60,6 +62,25 @@ public static class SmokeTest
         report.Check("no errors", report.ErrorCount == 0, report.ErrorCount == 0 ? "" : $"{report.ErrorCount}, see Errors");
 
         foreach (string line in WorldLines(engine, run.SimSeconds)) report.Line("World", line);
+        CheckKeeper(engine, run, keeper, Step);    // last: it jumps to the next season
+    }
+
+    // The shopkeeper stays for the season, comes back from the save file's text, and hands over when the season turns.
+    private static void CheckKeeper(GameEngine engine, ToolRun run, string atStart, Action<float> step)
+    {
+        Shopkeeper keeper = engine.Store.Keeper;
+        run.Report.Check("the shopkeeper stays for the season", keeper.Name == atStart, $"{atStart}, then {keeper.Name}");
+
+        using JsonDocument saved = JsonDocument.Parse(engine.Saves.SaveText(engine));
+        Shopkeeper loaded = new();
+        loaded.Restore(saved.RootElement.GetProperty(nameof(SaveData.Keeper)).Deserialize<KeeperSave>());
+        run.Report.Check("the save brings the same shopkeeper back", loaded.Name == keeper.Name && loaded.Type == keeper.Type, loaded.Name);
+
+        engine.Clock.NextSeason();
+        run.Advance(1f, step);
+        run.Report.Check("a new season brings a new shopkeeper", keeper.Name != atStart, keeper.Name);
+        loaded.Update(0.01f, null);
+        run.Report.Check("a save from last season brings the same new one", loaded.Name == keeper.Name, loaded.Name);
     }
 
     // What the world looks like now, so two runs can be compared line by line (the replay uses these too).

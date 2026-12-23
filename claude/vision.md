@@ -92,7 +92,7 @@ Decided Oct 25. Feeding was the weakest part of the game: seed came out too fast
 - Decided: feeders are the main way to feed (seed in them stays fresh); seed on the ground is the small extra.
 - [Built] Feathers replace coins entirely, one kind per species: Ember Plume (Emberwing), Dusk Down (Dusk Dove), Gild Quill (Gildfinch), Rime Feather (Frostcrest, rare), and "<Name> Feather" for each Designer species. A bird that finishes a full meal sometimes drops one of its own kind (about 1 meal in 4.5; regulars and named birds half again as often, Open-handed birds more often still). It pops out, floats down swaying, lies flat and fades after about a minute (half as long out of view). Clicking one picks it up and says whose it was.
 - [Built] Feathers are only for spending: never kept or shown as objects in the room. A collection grid in the right column HUD shows a colored dot and a count per species, each appearing after its first feather; the pedestal's FEATHERS window shows the total (the window goes with the Halo Puck; the HUD grid stays). Counts are saved.
-- [Built] The store has one shelf per species, shown once you hold that species' first feather (four to a page, arrows to turn), selling the seeds that species eats, priced in that species' own feathers. No chain between species. The shopkeeper's ledger book on the counter opens a panel that trades 3 feathers of one kind for 1 of another you already hold. The crate by the door sells a rare species' lure seed for feathers of any kind until you hold that species' feather. The feeders are paid in a matching species' feather. Prices are first guesses, tuned by play.
+- [Built] The store has one shelf per species, shown once you hold that species' first feather (four to a page, arrows to turn), selling the seeds that species eats, priced in that species' own feathers. No chain between species. One shopkeeper minds the counter for a whole season (5.68.0). The shopkeeper's ledger book on the counter opens a panel that trades 3 feathers of one kind for 1 of another you already hold. The crate by the door sells a rare species' lure seed for feathers of any kind until you hold that species' feather. The feeders are paid in a matching species' feather. Prices are first guesses, tuned by play.
 - Decided: a species roughly pays for its own food, and growth takes some care (the target numbers are in `code-rules.md`, The feeding numbers).
 - [Undecided] Mulch (what rotted seed could become instead of disappearing).
 - [Undecided] Comfort items on each species' shelf (a dust bath for doves, a thistle sock for finches, a sunning stone for Emberwings) that change how long birds stay and how often they come back. A bird bath, placed like a feeder, is the likely first one.
@@ -168,7 +168,7 @@ The player should be able to get attached to birds. Most birds you see should co
 
 ## The cabin
 - [Built] A table with a mug, a child's drawing, a tablet, books and a candle, plus the radio beside the pedestal.
-- [Built] The radio plays your own music folders and live web stations; a station finder (clicking the radio's dial) searches for stations and puts them on the dial. It's an ImGui stand-in for now; its in-world home later is the tablet.
+- [Built] The radio plays your own music folders and live web stations; a station finder (clicking the radio's dial) searches for stations and puts them on the dial. It's an ImGui window for now; since it acts on the world, its home later is the tablet.
 - [Planned] The opening (owner, 2026-12-12, "eventually"): a new game begins with the Birb Cube package arriving. You unbox it and assemble it with your hands, piece by piece, until a final satisfying click says it's done and the cube hums on. Until then a new world starts gently (design page, C7).
 - [Built] A big window behind the table looking out at a starfield (your own picture), drifting very slowly and shifting a little as you move, with a faint twinkle and a painted planet in front.
 
@@ -184,7 +184,7 @@ Examples: Emberwing, Dusk Dove, Gildfinch, Frostcrest, Verdewing, Gilded Granary
 
 **Readability rule:** flavor goes in nouns, headers and pictures. Instructions, numbers and grammar stay plain. "Gilded Granary" as a header, "Sunflower seed: 2 Ember Plume" on the shelf. No thee/thou in anything the player acts on. Blackletter type only for single capitals or titles, never body text. Hologram chat lines are the one place a whole sentence gets flavored, since the player never has to act on them.
 - Avoid: parchment textures behind panels, "Ye" in front of things, puns in item names.
-- No flavor work on ImGui panels (they're temporary). Settings and the Esc menu stay plain on purpose: they belong to the player, not the company.
+- No flavor work on ImGui panels: they are the game's plain UI for good (decided 2026-12-23), and stay plain. Settings and the Esc menu stay plain on purpose: they belong to the player, not the company.
 
 Flavor ideas (the order they'll be done in is on the board card `flair`):
 - [Built] The weather words, decided Nov 8: Fair skies, Gathering, Mizzling, Showers, Downpour, Mending, Thunderstorm (`Weather.Word`). The pool is the Wellspring (`Pool.HouseName`).
@@ -195,7 +195,6 @@ Flavor ideas (the order they'll be done in is on the board card `flair`):
 - [Undecided] The company's name. Ideas: Hearthward & Wren, Wrenhallow Provisioners, The Worshipful Company of Aviary Wrights.
 
 ## Open decisions
-- Order of replacing ImGui panels with in-world controls.
 - Which critters, and how they interact with birds, feeders, the pool and puddles; whether they have needs like birds. No critter events in the storyteller until this is decided.
 - Which weather comes after thunderstorms (wind or snow), and whether a forecast ever shows in the room (a barometer was offered and not picked).
 

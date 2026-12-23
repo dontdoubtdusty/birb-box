@@ -606,6 +606,8 @@ Which birds come depends on the seed: see [[seed]] for who eats what. The ATTRAC
 | Wild seed | Hedgerow Gleanings | Common birds pick at it | Middling | Not sold, refills itself | Not sold |
 A jar holds a little seed and a sack holds five jars' worth, for the price of four. You start with some Corn, Millet and Thistle in their bags, a full bag of wild seed, and no Blue Barley.
 
+You can tell them apart by shape as well as color: corn is whole and cracked kernels, millet is round, thistle is thin and bent, Blue Barley has a crease down its side, and wild seed is a mix of buckwheat, milo and oats.
+
 ## Wild seed
 A little wild seed drops on its own across the land, toward the middle and never on a rock or in the water. It keeps a garden going, but slowly; your seed is what makes it busy.
 
@@ -702,7 +704,7 @@ Click a jar or sack to see its price tag, with Buy and Cancel. Bought seed goes 
 The two [[feeders]] stand on the floor at the ends of the shelf.
 
 ## The counter
-A birb sits behind the counter and watches what you look at. The shopkeeper changes every few minutes. The ledger book on the counter opens the [[ledger]], for trading feathers.
+A birb sits behind the counter and watches what you look at. Each [[seasons|season]] has its own shopkeeper, who stays until the next season begins, even if you close the game in between. The ledger book on the counter opens the [[ledger]], for trading feathers.
 
 ## The lure crate
 The crate by the door holds a jar of a rare bird's lure seed for 20 feathers of any kind: something to save up for. See [[lure]].

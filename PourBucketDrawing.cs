@@ -118,7 +118,7 @@ public partial class WorldDrawer
 
         // One grain at a spot from the lip, leaning with the bucket. Grains can't be see-through, so they grow in instead.
         void Add(SeedInfo info, Vector3 spot, Quaternion turn, int g) =>
-            AddSceneGrain(info.Grain.Mesh, lip + Vector3.Transform(spot, lean), Quaternion.Concatenate(turn, lean),
+            AddSceneGrain(info.Grain.Shape(Roll(g, 8)), lip + Vector3.Transform(spot, lean), Quaternion.Concatenate(turn, lean),
                           info.Grain.Size * pour.Shown, Shade(ToFloats(info.Color), Roll(g, 7)));
     }
 

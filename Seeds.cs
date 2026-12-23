@@ -11,18 +11,31 @@ public enum SeedType
     Wild    // the plain seed that drops on its own; not sold in a bag
 }
 
-// The basic mesh a grain is squashed and stretched from.
+// The mesh a grain is squashed and stretched from. The plain ball and block are for things that aren't seed (droplets,
+// dust, a heap's dark core, blades of grass); every seed has its own models.
 public enum GrainMesh
 {
     Round,
     Block,
     Streak,    // the rain only: a falling drop with its tail (resources/rain, made in Blender)
-    Splash     // the rain only: the crown a drop throws up where it lands
+    Splash,    // the rain only: the crown a drop throws up where it lands
+
+    // The seeds' own shapes (resources/seeds, made in Blender; file names in SeedMeshes.cs)
+    CornWhole, CornCrackedA, CornCrackedB,
+    MilletA, MilletB,
+    ThistleA, ThistleB,
+    BlueBarleyA, BlueBarleyB,
+    WildBuckwheat, WildMilo, WildOat
 }
 
 // How one grain of a seed looks on the ground.
-// Size is the grain's width, height and length. Spread is how far grains scatter from the middle of a pile.
-public record GrainLook(GrainMesh Mesh, Vector3 Size, float Spread);
+// Shapes are its models, mixed evenly. Size is the grain's width, height and length. Spread is how far grains scatter
+// from the middle of a pile.
+public record GrainLook(GrainMesh[] Shapes, Vector3 Size, float Spread)
+{
+    // The shape of one grain, from its own fixed random number (0 to 1)
+    public GrainMesh Shape(float roll) => Shapes[Math.Min((int)(roll * Shapes.Length), Shapes.Length - 1)];
+}
 
 // Everything about one kind of seed: how it looks and what its bag says. Which birds like it is in each species' Tastes (Birds.cs).
 // Name is what it's called inside the box; ProductName is the brand printed on the bag.
@@ -64,31 +77,31 @@ public static class Seeds
         [SeedType.Corn] = new SeedInfo(
             "Corn", "Castellan Feed 9", new Color(230, 110, 50, 255),
             "Warm, crackly kernels. A favorite of fire-colored birds.",
-            new GrainLook(GrainMesh.Block, new Vector3(0.09f, 0.06f, 0.08f), Spread: 0.12f),
+            new GrainLook([GrainMesh.CornWhole, GrainMesh.CornCrackedA, GrainMesh.CornCrackedB], new Vector3(0.09f, 0.06f, 0.08f), Spread: 0.12f),
             spoilTime: 300f),
 
         [SeedType.Millet] = new SeedInfo(
             "Millet", "Pip-Mk II Millet", new Color(180, 160, 220, 255),
             "Scatter at dusk. Doves can't resist. Small birds peck at it too.",
-            new GrainLook(GrainMesh.Round, new Vector3(0.06f, 0.06f, 0.06f), Spread: 0.35f),
+            new GrainLook([GrainMesh.MilletA, GrainMesh.MilletB], new Vector3(0.06f, 0.06f, 0.06f), Spread: 0.35f),
             spoilTime: 120f),
 
         [SeedType.Thistle] = new SeedInfo(
             "Thistle", "Squire Starter Mix", new Color(150, 230, 120, 255),
             "Tiny and bright. Small beaks only.",
-            new GrainLook(GrainMesh.Round, new Vector3(0.03f, 0.03f, 0.10f), Spread: 0.22f),
+            new GrainLook([GrainMesh.ThistleA, GrainMesh.ThistleB], new Vector3(0.03f, 0.03f, 0.10f), Spread: 0.22f),
             spoilTime: 180f),
 
         [SeedType.BlueBarley] = new SeedInfo(
             "Blue Barley", "Royal Reserve Pellets", new Color(70, 110, 230, 255),
             "Rare. Something pale and blue has been seen nearby.",
-            new GrainLook(GrainMesh.Round, new Vector3(0.06f, 0.05f, 0.10f), Spread: 0.18f),
+            new GrainLook([GrainMesh.BlueBarleyA, GrainMesh.BlueBarleyB], new Vector3(0.06f, 0.05f, 0.10f), Spread: 0.18f),
             spoilTime: 240f, jarPrice: 5, startingSupply: 0f),
 
         [SeedType.Wild] = new SeedInfo(
             "Wild Seed", "Hedgerow Gleanings", new Color(214, 178, 112, 255),
             "Whatever the wind brings. Common birds pick at it.",
-            new GrainLook(GrainMesh.Round, new Vector3(0.06f, 0.045f, 0.07f), Spread: 0.25f),
+            new GrainLook([GrainMesh.WildBuckwheat, GrainMesh.WildMilo, GrainMesh.WildOat], new Vector3(0.06f, 0.045f, 0.07f), Spread: 0.25f),
             spoilTime: 180f, jarPrice: 0, startingSupply: BucketPanel.WildBagFull),
     };
 

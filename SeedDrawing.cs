@@ -4,7 +4,7 @@ using BirbEngine;
 
 // Draws the seed piles inside the hologram, as part of WorldDrawer. Also owns the two grain batches
 // (round and block) that the sprouts (SproutDrawing.cs), the pool's splash droplets and the rain (RainDrawing.cs) add to as well.
-// The rain's streaks and crowns have two batches of their own (RainDrawing.cs).
+// The rain's streaks and crowns have two batches of their own (RainDrawing.cs), and each seed shape has one (SeedMeshes.cs).
 public partial class WorldDrawer
 {
     // Each pile is drawn as a heap of small grains, shaped by its seed type (GrainLook in Seeds.cs) and laid out by SeedHeap:
@@ -16,8 +16,8 @@ public partial class WorldDrawer
     // Poured seed appears at the bucket's lip: its grains grow in, glowing, over the first stretch of the fall, and
     // a glowing puff of dust rises where it lands (THE POUR'S LOOK).
     // Seed in a tray stays inside its rim; seed in a tube is shown by the tube itself (FeederModel).
-    // All grains go into two batches (round and block grains), each drawn in one go with the grain shader (grain.vs).
-    // Sprouts (SproutDrawing.cs) add their blades, stalks and heads to the same batches.
+    // Grains go into a batch per shape (SeedMeshes.cs), each drawn in one go with the grain shader (grain.vs). The dust and
+    // a heap's core go into the plain round batch. Sprouts (SproutDrawing.cs) add their blades, stalks and heads as well.
     private const float TraySpread = 0.24f * Feeders.WorldScale;
     private static readonly Color RotColor = new Color(78, 74, 40, 255);    // the dark brown spoiling seed turns
 
@@ -46,7 +46,7 @@ public partial class WorldDrawer
     private const float CoreShrink = 0.75f;       // the core's size as a share of the heap, so it stays under the grains
     private const float CoreDarken = 0.4f;
 
-    private Mesh grainRoundMesh;    // unit-sized; each seed type stretches these into its own grain shape
+    private Mesh grainRoundMesh;    // unit-sized, stretched to fit
     private Mesh grainBlockMesh;
     private Material grainMaterial;
     private Matrix4x4[] roundBatch = new Matrix4x4[512];
@@ -59,6 +59,7 @@ public partial class WorldDrawer
         blockCount = 0;
         streakCount = 0;
         splashCount = 0;
+        ClearSeedBatches();
 
         foreach (Food food in World.Instance.GetAllEntities<Food>())
         {
@@ -85,6 +86,7 @@ public partial class WorldDrawer
             Raylib.DrawMeshInstanced(grainBlockMesh, grainMaterial, blockBatch, blockCount);
             DrawStats.CountModel();
         }
+        DrawSeedBatches();
         DrawRainBatches();
     }
 
@@ -109,7 +111,7 @@ public partial class WorldDrawer
                 Quaternion turn = Quaternion.Concatenate(RestTurn(layer, g, HeapTilt), Spin(layer, g, tumble + Pick(layer, g, 16) * MathF.Tau));
                 Vector3 grainSize = size, grainColor = Shade(color, Pick(layer, g, 7));
                 if (food.DropFrom is float from && !Appear(from - (food.Position.Y + offset.Y), ref grainSize, ref grainColor)) continue;
-                AddGrain(info.Grain.Mesh, local + offset * view.Zoom, turn, grainSize * view.Zoom, grainColor, view);
+                AddGrain(info.Grain.Shape(Pick(layer, g, 17)), local + offset * view.Zoom, turn, grainSize * view.Zoom, grainColor, view);
             }
         }
     }
@@ -190,7 +192,7 @@ public partial class WorldDrawer
                     rest = now;
                     turn = Quaternion.Concatenate(turn, Spin(layer, g, spin));
                 }
-                AddGrain(look.Mesh, local + rest * view.Zoom, turn, size * view.Zoom, Shade(color, Pick(layer, g, 7)), view);
+                AddGrain(look.Shape(Pick(layer, g, 17)), local + rest * view.Zoom, turn, size * view.Zoom, Shade(color, Pick(layer, g, 7)), view);
             }
         }
 
@@ -353,7 +355,8 @@ public partial class WorldDrawer
             case GrainMesh.Block: AddToBatch(ref blockBatch, ref blockCount, transform); break;
             case GrainMesh.Streak: AddToBatch(ref streakBatch, ref streakCount, transform); break;
             case GrainMesh.Splash: AddToBatch(ref splashBatch, ref splashCount, transform); break;
-            default: AddToBatch(ref roundBatch, ref roundCount, transform); break;
+            case GrainMesh.Round: AddToBatch(ref roundBatch, ref roundCount, transform); break;
+            default: AddToSeedBatch(mesh, transform); break;
         }
     }
 

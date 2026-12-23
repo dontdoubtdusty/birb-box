@@ -8,10 +8,13 @@
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
 in vec3 vertexNormal;
+in vec4 vertexColor;    // a seed's markings: rgb shades its color, a is 1 minus how much pale cream shows (make_seeds.py)
 in mat4 instanceTransform;
 
 // Input uniform values
 uniform mat4 mvp;
+
+const vec3 cream = vec3(0.95, 0.74, 0.42);    // a corn kernel's tip, a broken face
 
 // Output to fragment shader
 out vec3 fragPosition;
@@ -31,7 +34,9 @@ void main()
     // fragPosition is in scene space, like hologram.vs
     fragPosition = vec3(model * vec4(vertexPosition, 1.0));
     fragTexCoord = vertexTexCoord;
-    fragColor = vec4(color, 1.0);
+    // A shape without markings (droplets, blades, rain) may read as all zero here: it keeps its plain color
+    vec4 marks = dot(vertexColor.rgb, vec3(1.0)) > 0.0 ? vertexColor : vec4(1.0);
+    fragColor = vec4(mix(cream, color * marks.rgb, marks.a), 1.0);
     fragNormal = normalize(transpose(inverse(mat3(model))) * vertexNormal);
 
     gl_Position = mvp * model * vec4(vertexPosition, 1.0);

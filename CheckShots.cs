@@ -833,6 +833,41 @@ public static class CheckShots
             }
         });
 
+        // Every seed's own shapes (SeedMeshes.cs): a pile of each and a ripe sprout, from the room and from inside the garden.
+        shots.Scene("seeds", () =>
+        {
+            Vector2 clear = ClearGround(3f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the seeds");
+            engine.View.JumpTo(clear);
+            engine.View.Zoom = BirdZoom;
+            Close();
+            Vector3 At(float x, float z) => Terrain.OnGround(new Vector3(clear.X + x, 0f, clear.Y + z));
+            if (!Sprout.TryPlant(At(0.9f, 0.6f), SeedType.Corn, grown: true)) throw new InvalidOperationException("the sprout would not grow");
+            Advance(Step);
+            AdvanceUntil(() => World.Instance.GetAllEntities<Sprout>().Any(s => s.Seed == SeedType.Corn && s.Ripeness >= 1f), 120f, "the sprout ripening");
+            foreach (Food old in World.Instance.GetAllEntities<Food>().Where(f => f.Feeder == null && f.Plant == null && engine.View.Contains(f.Position)).ToList())
+                World.Instance.RemoveEntity(old);    // seed left about by the scenes before
+            World.Instance.FlushChanges();
+            SeedType[] kinds = Seeds.All;
+            for (int i = 0; i < kinds.Length; i++)
+                engine.FoodSpawner.ThrowFood(At(-0.9f + 0.9f * (i % 3), i < 3 ? -0.35f : 0.6f), At(0f, 0f).Y + 1f, new() { [kinds[i]] = 4f });
+            Bare(() =>
+            {
+                ParkMouse();
+                Advance(2.5f);    // the piles land and settle
+                shots.Picture("seeds");
+                engine.Camera.EnterHologramView();
+                FramesUntil(() => engine.Camera.Immersion >= 1f && !engine.Camera.IsChangingView, 900, "the dive into the garden");
+                engine.Camera.HoloPitch = 0.5f;
+                Frames(5);
+                shots.Picture("seeds-inside");
+                engine.Camera.LeaveHologramView();
+                FramesUntil(() => engine.Camera.Immersion <= 0f && !engine.Camera.IsChangingView, 900, "the way back out");
+            });
+            engine.View.Zoom = 1f;
+            engine.View.JumpTo(home);
+            Far();
+        });
+
         shots.Finish();
     }
 

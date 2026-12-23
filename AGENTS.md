@@ -14,8 +14,8 @@ Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 ## Files and folders
 - `resources/` (shaders, sounds, fonts, starfield, species, birbs) is copied to the build output automatically.
 - The save, settings and `Radio/` folder sit next to the exe and are git-ignored.
-- `tools/` is excluded from the game build (`BirdsApp.csproj`): the screenshot driver and the font tools (`tools/Vectorize`, `tools/FontAtlas`).
+- `tools/` is excluded from the game build (`BirdsApp.csproj`): the screenshot driver and the font tools (`tools/Vectorize`, `tools/FontAtlas`, `tools/make_arkhane.py`).
 - `claude/file-map.md` has one entry per file and a "Where to find things" index. Read it before searching the code.
 
 ## Text
-In-game text goes through `UiText`: Arkhane (a glyph atlas built from `claude/arkhane.svg` by `tools/FontAtlas`) for larger sizes, Chakra Petch for small ones. The ImGui tools panel uses Chakra Petch.
+In-game text goes through `UiText`: Arkhane (Birb Engine's `Arkhane`; font files made from `claude/arkhane.svg` by `tools/make_arkhane.py`) for larger sizes, Chakra Petch for small ones. The ImGui tools panel uses Chakra Petch.

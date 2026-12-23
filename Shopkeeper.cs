@@ -2,8 +2,8 @@ using System.Numerics;
 using Raylib_cs;
 
 // The birb minding the Gilded Granary's counter, standing on a stool so it can just see over.
-// A random common birb (or a rare one, like a Frostcrest, once one has been spotted) takes the counter, and shifts change
-// every few minutes. It idles and looks around, watches the item under your mouse, and hops when you buy.
+// A common birb (or a rare one, like a Frostcrest, once one has been spotted) takes the counter for a whole season, and is
+// saved with the world, so it's the same one the next time you play. It idles and looks around, watches the item under your mouse, and hops when you buy.
 //
 // This is the keeper's state and motion; StoreRenderer draws it with BirbBuilder.
 public class Shopkeeper
@@ -32,8 +32,8 @@ public class Shopkeeper
     public BirbMotion Motion { get; private set; }
     public float Turn { get; private set; }            // radians the body is turned away from facing the customer (+Z)
 
-    private const float ShiftLength = 180f;    // seconds
-    private float shiftTimer;
+    private int season;                        // the season it's minding, counted from the world's first (WorldClock.SeasonNumber)
+    private int lookIndex;                     // which of its species' looks it wears
 
     // Idle life: the keeper moves between standing, looking around and pecking at the ledger
     private BirdPose pose = BirdPose.Idle;
@@ -46,9 +46,23 @@ public class Shopkeeper
     private static readonly string[] Titles = { "Sir", "Dame", "Master", "Goodwife", "Brother", "Lady" };
     private static readonly string[] GivenNames = { "Aldric", "Maud", "Osric", "Elspeth", "Godwin", "Hild", "Wystan", "Bertilde" };
 
+    // Someone has to stand there until the world is loaded; Restore then brings in the right one.
     public Shopkeeper()
     {
-        StartShift();
+        StartShift(0, null);
+    }
+
+    public KeeperSave ToSave() => new() { Season = season, Species = Type.Key, Look = lookIndex, Name = Name };
+
+    // The keeper saved with the world. A new world, a save from before 5.68, or a keeper whose species is gone gets a new one.
+    public void Restore(KeeperSave? save)
+    {
+        if (save != null && Birds.Find(save.Species) is { CanAppear: true } species)
+        {
+            season = save.Season;    // if that season is over, Update brings in the next keeper
+            TakeCounter(species, save.Look, save.Name);
+        }
+        else StartShift(WorldClock.Instance.SeasonNumber, null);
     }
 
     // Returns true if a new keeper took over this frame.
@@ -57,10 +71,10 @@ public class Shopkeeper
     {
         clock += dt;
         bool newShift = false;
-        shiftTimer -= dt;
-        if (shiftTimer <= 0f)
+        int now = WorldClock.Instance.SeasonNumber;
+        if (now != season)
         {
-            StartShift();
+            StartShift(now, Type);
             newShift = true;
         }
 
@@ -110,21 +124,29 @@ public class Shopkeeper
         else { pose = BirdPose.Peck; poseTimer = Rng.Range(0.6f, 1.2f); }
     }
 
-    // Picks a different birb than last time if there's a choice, and names it.
-    private void StartShift()
+    // Picks this season's birb (not the outgoing one's species, if there's a choice) and names it. The picks come from the
+    // world's seed and the season, so they use nothing from the world's random sequence.
+    private void StartShift(int forSeason, Species? outgoing)
     {
         List<Species> choices = Birds.All.Where(species => species.CanAppear && (species.Common || Birds.IsDiscovered(species))).ToList();
-        if (choices.Count > 1 && Shape != null) choices.Remove(Type);
+        if (choices.Count > 1 && outgoing != null) choices.Remove(outgoing);
 
-        Type = choices[Rng.Next(choices.Count)];
-        List<BirdLook> looks = Type.Looks;
-        BirdLook look = looks[Rng.Next(looks.Count)];
-        Shape = look.Shape;
-        Size = look.Size;
-        Name = $"{Titles[Rng.Next(Titles.Length)]} {GivenNames[Rng.Next(GivenNames.Length)]} the {Type.Name}";
+        season = forSeason;
+        Species type = choices[Pick(1, choices.Count)];
+        TakeCounter(type, Pick(2, type.Looks.Count), $"{Titles[Pick(3, Titles.Length)]} {GivenNames[Pick(4, GivenNames.Length)]} the {type.Name}");
+
+        int Pick(int purpose, int count) => Math.Min((int)(Rng.Fixed(Rng.Seed, forSeason, purpose) * count), count - 1);
+    }
+
+    // Puts this birb behind the counter. A look that is gone (a deleted design) becomes the last one left.
+    private void TakeCounter(Species type, int look, string name)
+    {
+        Type = type;
+        lookIndex = Math.Clamp(look, 0, type.Looks.Count - 1);
+        Shape = type.Looks[lookIndex].Shape;
+        Size = type.Looks[lookIndex].Size;
+        Name = name;
         bounds = null;    // a new shape, so it gets measured again
-
-        shiftTimer = ShiftLength;
         Turn = 0f;
         Motion = new BirbMotion();
     }
