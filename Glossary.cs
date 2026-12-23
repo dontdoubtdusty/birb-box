@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
-// The words the game's tips can link to (Raykit NestedTips), and the tips themselves. Trait, scale, seed and species
+// The words the game's tips can link to (Birb Engine NestedTips), and the tips themselves. Trait, scale, seed and species
 // tips are built from their tables (Traits, Seeds, Birds), so they never disagree with the game; the rest is written
 // here, in the same words as the wiki pages they match.
 // Link from any tip text, and from a trait's line or a scale's meaning in Traits.cs, with [key|words] or [key].
@@ -263,7 +263,7 @@ public static class Glossary
         FeederInfo info = Feeders.Get(style);
         FeatherTier paidIn = FeatherTiers.All[Math.Clamp(info.PaidIn, 0, FeatherTiers.All.Length - 1)];
         string body = $"{info.Label}\nSeed in a feeder stays fresh ([spoiling|spoiling]) and draws new birds better than seed on the " +
-            $"ground. Pour over it to fill it; seed past full spills onto the dirt. Birds never [squabble|squabble] at a feeder." +
+            $"ground. Point at it and pour to fill it; seed past full spills onto the dirt. Birds never [squabble|squabble] at a feeder." +
             $"\nCosts {info.Price} [{TierKey(paidIn)}|{paidIn.FeatherName}s] at the store.";
         List<TipRow> rows = Birds.All
             .Where(species => species.CanAppear && species.AppealFor(style) > 0f)

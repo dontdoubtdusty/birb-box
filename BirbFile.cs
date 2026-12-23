@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Raylib_cs;
 
 // One saved birb: its shape plus which species wears it. Each birb is one .json file in resources/birbs/.
 // The file is plain text, so it can be read (and carefully hand-edited) in any text editor.

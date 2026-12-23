@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Raylib_cs;
 
 // A recipe: a whole species written as a short text file in resources/recipes/, named by its key (Rimewing.json).
 // It picks one part-kit option per slot plus markings and colors (the looks, built by PartKit), optional variants

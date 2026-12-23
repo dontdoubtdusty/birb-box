@@ -9,6 +9,7 @@ using Raylib_cs;
 //   X near -100 sends it back and a little down (wings and tails).
 // To try a Blender part, change a mesh name (e.g. PartLibrary.Cone to "beak_hooked").
 // Roles say how a part animates; a Parent makes it follow another part (see BirbShape.cs).
+// All of them are drawn as storybook birds (BirdSculpt.cs); their parts here still set their size, and stand in if a model is missing.
 public static class StarterBirbs
 {
     private const string Sphere = PartLibrary.Sphere;
@@ -24,21 +25,21 @@ public static class StarterBirbs
     private static readonly MotionStyle FinchStyle = MotionStyle.Flighty;
 
     public static readonly BirbShape EmberwingCock = Cardinal("Emberwing Cock",
-        body: Rgb(210, 40, 40), wing: Rgb(160, 30, 35), crest: Rgb(225, 50, 45), mask: Black, beak: Rgb(240, 140, 60));
+        body: Rgb(210, 40, 40), wing: Rgb(160, 30, 35), crest: Rgb(225, 50, 45), mask: Black, beak: Rgb(240, 140, 60), sculpt: BirdSculpt.EmberwingCock);
 
     public static readonly BirbShape EmberwingHen = Cardinal("Emberwing Hen",
-        body: Rgb(175, 140, 105), wing: Rgb(165, 85, 65), crest: Rgb(190, 95, 70), mask: Rgb(90, 80, 75), beak: Rgb(240, 140, 60));
+        body: Rgb(175, 140, 105), wing: Rgb(165, 85, 65), crest: Rgb(190, 95, 70), mask: Rgb(90, 80, 75), beak: Rgb(240, 140, 60), sculpt: BirdSculpt.EmberwingHen);
 
     public static readonly BirbShape Frostcrest = Cardinal("Frostcrest",
-        body: Rgb(80, 130, 240), wing: Rgb(50, 85, 180), crest: Rgb(185, 225, 255), mask: Rgb(20, 30, 60), beak: Rgb(215, 230, 240));
+        body: Rgb(80, 130, 240), wing: Rgb(50, 85, 180), crest: Rgb(185, 225, 255), mask: Rgb(20, 30, 60), beak: Rgb(215, 230, 240), sculpt: BirdSculpt.Frostcrest);
 
     public static readonly BirbShape DuskDove = MakeDuskDove();
     public static readonly BirbShape Gildfinch = MakeGildfinch();
 
     // Emberwings and Frostcrests share one build: a pointed crest, a dark face mask and a thick beak.
-    private static BirbShape Cardinal(string name, Color body, Color wing, Color crest, Color mask, Color beak)
+    private static BirbShape Cardinal(string name, Color body, Color wing, Color crest, Color mask, Color beak, BirdSculpt? sculpt = null)
     {
-        BirbShape s = new BirbShape(name)
+        BirbShape s = new BirbShape(name) { Sculpt = sculpt }
             .Add(new BirbPart("Body", Sphere, V(0, -0.72f, 0), V(0.75f, 0.72f, 1f), V(0, 0, 0), body) { Role = PartRole.Body })
             .Add(new BirbPart("Head", Sphere, V(0, 0.22f, 0.7f), V(0.5f, 0.5f, 0.5f), V(0, 0, 0), body) { Role = PartRole.Head, Parent = "Body" })
             .Add(new BirbPart("Crest", Cone, V(0, 0.99f, 0.62f), V(0.2f, 0.32f, 0.2f), V(-25, 0, 0), crest) { Parent = "Head" })
@@ -58,7 +59,7 @@ public static class StarterBirbs
         Color body = Rgb(200, 195, 185);
         Color wing = Rgb(165, 160, 152);
 
-        BirbShape s = new BirbShape("Dusk Dove")
+        BirbShape s = new BirbShape("Dusk Dove") { Sculpt = BirdSculpt.DuskDove }
             .Add(new BirbPart("Body", Sphere, V(0, -0.75f, 0), V(0.85f, 0.75f, 1.1f), V(0, 0, 0), body) { Role = PartRole.Body })
             .Add(new BirbPart("Neck Sheen", Sphere, V(0, 0.2f, 0.85f), V(0.42f, 0.25f, 0.3f), V(0, 0, 0), Rgb(150, 140, 170)) { Parent = "Body" })
             .Add(new BirbPart("Head", Sphere, V(0, 0.28f, 0.85f), V(0.4f, 0.4f, 0.4f), V(0, 0, 0), Rgb(180, 175, 170)) { Role = PartRole.Head, Parent = "Body" })
@@ -81,7 +82,7 @@ public static class StarterBirbs
         // The cap and the wing bars share the head's and the wing's placement: their meshes are shaped to sit on them.
         Vector3 headAt = V(0, 0.22f, 0.75f), headSize = V(0.48f, 0.48f, 0.48f);
         Vector3 wingAt = V(0.7f, 0.28f, 0.56f), wingSize = V(0.18f, 0.75f, 0.45f), wingTurn = V(-102, 0, 8);
-        BirbShape s = new BirbShape("Gildfinch")
+        BirbShape s = new BirbShape("Gildfinch") { Sculpt = BirdSculpt.Gildfinch }
             .Add(new BirbPart("Body", "body_finch", V(0, -0.72f, 0), V(0.75f, 0.72f, 0.95f), V(0, 0, 0), gold) { Role = PartRole.Body })
             .Add(new BirbPart("Head", "head_finch", headAt, headSize, V(0, 0, 0), gold) { Role = PartRole.Head, Parent = "Body" })
             .Add(new BirbPart("Cap", "cap_finch", headAt, headSize, V(0, 0, 0), Black) { Parent = "Head" })

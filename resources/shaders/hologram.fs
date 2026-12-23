@@ -26,11 +26,24 @@ uniform vec3 viewPos;        // camera position, for rim glow
 uniform float rimGlow;       // how bright the hologram-colored rim on models' edges is (tools panel, Hologram, Rim glow; 0.45 as built)
 uniform vec3 holoColor;
 uniform float time;
+// The bird shader is this file with STORYBOOK defined (HologramRenderer.Load). Fixed values instead of uniforms let the
+// graphics card drop everything a bird never uses (the ground, the water), so it is small and quick to get ready.
+#ifdef STORYBOOK
+const int isFloor = 0;
+const int storybook = 1;     // flat illustrated light, and colors picked by the masks in fragColor
+#else
 uniform int isFloor;
+const int storybook = 0;
+#endif
 uniform int plainFloor;      // 1 in the Birb Designer: the floor is a bare dark grid (see the end of the floor block)
 uniform int flatShade;       // 1 while drawing birbs: each triangle gets one flat shade (the faceted look)
 uniform float moss;          // 0 normally; while drawing a rock, how mossy its tops are (0 to 1)
 uniform int useVertexColor;  // 1 only in the grain shader (grain.vs), which hands each grain's color over in fragColor
+uniform vec3 birdMain;        // a storybook bird part's colors: main, marking (mask, wing tips) and pale belly
+uniform vec3 birdMark;
+uniform vec3 birdPale;
+uniform vec3 birdCap;         // two more zones, from fragTexCoord: cap, crest tip or shoulder (x)
+uniform vec3 birdVent;        // and vent, lower belly or pale feather edges (y)
 uniform vec3 lightDir;       // toward the sun (or the moon at night), in scene space
 uniform vec3 ambientLight;   // light from all around: 0.45 at midday, dim blue at night
 uniform vec3 directLight;    // light from the sun or moon: 0.65 at midday, golden when low, faint at night
@@ -61,6 +74,11 @@ uniform float nightLevel;    // 0 by day, 1 at full night (DayLight.Darkness): c
 uniform float cloudCover;    // how much of the sky the drifting clouds cover (Weather.Cover): 0 clear, 1 solid
 uniform vec2 cloudDrift;     // how far the clouds have drifted, in world units (Weather.CloudDrift)
 uniform float cloudShadow;   // how dark their shadows are right now: 0 in the store, the Designer, at night and under full overcast
+uniform vec3 skyZenith;       // the sky's colors right now, as horizon.fs draws them (HorizonSky.cs), mirrored in the water
+uniform vec3 skyHorizon;
+uniform vec3 sunGlow;
+uniform vec3 highGlow;
+uniform vec3 skySunDir;       // toward the sun, in box space
 uniform vec4 hawkShadow;     // the Hawk's Shadow (HawkShadow.cs): world X, world Z, wingspan in world units, strength 0 to 1 (0: no hawk)
 uniform vec2 hawkDir;        // which way the hawk flies, world X and Z (unit length)
 
@@ -83,8 +101,22 @@ const float GoldenTintEase = 0.5;    // at golden hour the hologram tint drops b
 const float NightMute = 0.3;         // at full night colors move this far toward gray: moonlight shows shapes more than colors
 const float NightRim = 0.8;          // at full night the rim glow is this much brighter, so birds keep a clear outline
 
+// STORYBOOK BIRDS (BirdSculptDrawing.cs): light falls in one flat band with a clean edge, and the shade leans purple
+const float ShadeEdge = 0.43;        // where the lit side ends: 0 facing away from the sun, 1 facing it
+const float HeadLighter = 0.2;       // the head keeps its light this much further around, so the face stays clear
+const float HeadSoftEdge = 0.12;     // and its shade begins this softly (a crisp edge looked like a hook behind the crest)
+const float GoldenShade = 0.3;       // near golden hour the shaded side keeps this much of the low sun's light, and the edge softens,
+const float GoldenSoft = 0.12;       // so a bird isn't split into bright and black
+const float StoryRimDay = 0.55;      // share of the rim glow they get by day, when their flat colors carry the shape
+const float StoryRimNight = 1.35;    // and at night, when the outline is most of what you see
+
 // CLOUD SHADOWS (5.05)
 const float ShadowSkyShare = 0.25;   // a cloud's shadow also takes this share of the light from all around (the sky above is dimmer)
+
+// THE SKY IN THE WATER
+const float MirrorLeast = 0.18;      // how much of the sky still water shows when you look straight down...
+const float MirrorMost = 0.85;       // ...and when you look along it
+const float CloudMirror = 0.45;      // how strongly the drifting clouds show in it
 
 // THE HAWK'S SHADOW (5.22)
 const float HawkDarkness = 0.6;      // how much of the sun the hawk's shadow takes away at its darkest
@@ -246,14 +278,30 @@ vec2 gFlow = vec2(0.0);
 float gFlowAmount = 0.0;
 
 // How high the water surface stands at a world spot: two slow drifting swells, plus the ripple rings.
-// In the stream the swells run downstream, faster and stronger, so the glints visibly flow.
+// In the stream the swells run downstream, faster and stronger, so the glints visibly flow. They're carried for
+// FlowSpan seconds, then start over while a second set, half a span behind, covers for them: carried on forever, the
+// bends would shear the pattern into thin swirls.
 // Only its slope is used (for the glints); the surface itself is drawn flat.
+const float FlowSpan = 3.0;
+
+float swells(vec2 world, vec2 moved1, vec2 moved2)
+{
+    return noise(world * 1.7 + moved1) * 0.012 + noise(world * 4.1 + moved2) * 0.005;
+}
+
 float waterHeight(vec2 world)
 {
-    vec2 drift1 = mix(vec2(0.11, 0.07), -gFlow * 0.9, gFlowAmount);
-    vec2 drift2 = mix(vec2(-0.09, -0.14), -gFlow * 1.8, gFlowAmount);
-    float h = (noise(world * 1.7 + time * drift1) * 0.012
-             + noise(world * 4.1 + time * drift2) * 0.005) * (1.0 + gFlowAmount * 1.5);
+    float h = gFlowAmount < 1.0 ? swells(world, time * vec2(0.11, 0.07), time * vec2(-0.09, -0.14)) : 0.0;
+    if (gFlowAmount > 0.0)
+    {
+        float turn = time / FlowSpan;
+        float a = fract(turn), b = fract(turn + 0.5);
+        vec2 startA = vec2(7.3, 3.1) * mod(floor(turn), 50.0), startB = vec2(5.7, 9.4) * mod(floor(turn + 0.5), 50.0) + 31.0;    // a new pattern each time
+        vec2 carry = -gFlow * FlowSpan;
+        float flowing = mix(swells(world, startB + carry * 0.9 * (b - 0.5), startB + carry * 1.8 * (b - 0.5)),
+                            swells(world, startA + carry * 0.9 * (a - 0.5), startA + carry * 1.8 * (a - 0.5)), 1.0 - abs(a * 2.0 - 1.0));
+        h = mix(h, flowing * 2.5, gFlowAmount);
+    }
     for (int i = 0; i < 8; i++)
     {
         if (i >= rippleCount) break;
@@ -311,6 +359,21 @@ vec3 waterColor(float d, vec3 ground)
     return mix(water, ground * 0.5, (1.0 - smoothstep(0.0, 0.3, -d)) * 0.45);
 }
 
+// The sky's color in this direction (box space), for the water to mirror: the same gradient and glows as horizon.fs,
+// without the discs, stars and wisps. The drifting clouds show as soft paler patches.
+vec3 skyInWater(vec3 dir, vec2 world)
+{
+    float el = asin(clamp(dir.y, 0.0, 1.0));
+    vec3 sky = mix(skyHorizon, skyZenith, pow(smoothstep(0.0, 0.9, el), 0.6));
+    float flatSun = length(skySunDir.xz) * length(dir.xz);
+    float sunSide = flatSun > 0.0001 ? max(dot(dir.xz, skySunDir.xz) / flatSun, 0.0) : 0.0;
+    float halo = pow(max(dot(dir, skySunDir), 0.0), 12.0);
+    vec3 glow = sunGlow * (exp(-pow(el / 0.25, 2.0)) * pow(sunSide, 3.0) * 0.6 + halo * 0.35)
+              + highGlow * exp(-pow((el - 0.22) / 0.3, 2.0)) * (0.35 + 0.65 * sunSide);
+    float cloud = cloudField(world + dir.xz / max(dir.y, 0.12) * 8.0, cloudCover);
+    return mix(sky + glow, skyHorizon + glow * 1.2, cloud * CloudMirror);
+}
+
 void main()
 {
     // fragPosition is in scene space, already turned with the hologram.
@@ -326,6 +389,16 @@ void main()
     // drivers fill the missing value with zero, which made birds invisible.
     // The exception is seed grains: grain.vs fills fragColor with each grain's own color.
     vec4 base = useVertexColor == 1 ? vec4(fragColor.rgb, 1.0) : texture(texture0, fragTexCoord) * colDiffuse;
+
+    // A storybook bird: fragColor holds masks (r marking with 0.5 as its border, g pale belly, b baked shadow),
+    // so one model takes any bird's colors. colDiffuse is the bird's plumage tint.
+    if (storybook == 1)
+    {
+        float aa = max(fwidth(fragColor.r), 0.002);
+        vec3 soft = mix(mix(mix(birdMain, birdPale, fragColor.g * 0.7), birdVent, fragTexCoord.y), birdCap, fragTexCoord.x);
+        vec3 zones = mix(soft, birdMark, smoothstep(0.5 - aa, 0.5 + aa, fragColor.r));
+        base = vec4(zones * fragColor.b * colDiffuse.rgb, colDiffuse.a);
+    }
 
     // Guard against a zero-length normal, which would turn into NaN
     vec3 normal = length(fragNormal) > 0.0001 ? normalize(fragNormal) : vec3(0.0, 1.0, 0.0);
@@ -438,6 +511,18 @@ void main()
     if (isFloor == 1) diffuse = max(diffuse, GroundSunShare * golden);
     vec3 ambient = ambientLight * mix(shadeColor, vec3(1.0), lit);
 
+    // Storybook birds: the sun's light in one even band with a gentle lift toward it, instead of a slow fade
+    if (storybook == 1)
+    {
+        float around = 0.5 + 0.5 * facingLight;
+        float aa = fwidth(around) * 1.2 + HeadSoftEdge * fragColor.a + GoldenSoft * golden;
+        float edge = ShadeEdge - HeadLighter * fragColor.a;
+        float band = smoothstep(edge - aa, edge + aa, around) * 0.78 + 0.12 * smoothstep(0.55, 1.0, around);
+        band = max(band, GoldenShade * golden);
+        diffuse = band * 0.95;
+        base.rgb *= mix(vec3(0.86, 0.68, 1.12), vec3(1.06, 1.03, 0.98), min(band * 1.7, 1.0));
+    }
+
     // A drifting cloud's shadow takes away most of the sun and a little of the sky's light
     if (cloudShadow > 0.0)
     {
@@ -474,7 +559,7 @@ void main()
     // Something that gives off its own light shows its own color, bright, whatever the time of day
     color = mix(color, base.rgb * 1.3, selfLit);
 
-    // On the water: the sun's (or moon's) glint off the moving surface, a faint sky sheen at low angles,
+    // On the water: the sun's (or moon's) glint off the moving surface, the sky mirrored in it,
     // a few slow sparkles, and the waterline's soft hologram glow
     if (wet > 0.0 || waterline > 0.0)
     {
@@ -487,7 +572,10 @@ void main()
         float sparkle = step(0.9, hash(cell)) * pow(max(sin(time * (1.0 + hash(cell + 3.1) * 1.5) + hash(cell + 9.7) * 6.28), 0.0), 24.0)
                       * (1.0 - smoothstep(0.08, 0.14, length(fract(world * 5.0) - 0.5)));
         color += directLight * (glint * 0.45 + sparkle * 0.3 + rippleShine * 0.06) * wet;
-        color += ambientLight * sheen * 0.12 * wet;
+        // The sky mirrored in it: more the flatter you look along the water
+        vec3 mirrored = reflect(-toCamera, normal);
+        vec3 mirroredBox = normalize(vec3(c * mirrored.x - s * mirrored.z, abs(mirrored.y), s * mirrored.x + c * mirrored.z));
+        color = mix(color, skyInWater(mirroredBox, world), mix(MirrorLeast, MirrorMost, sheen) * wet);
         color += (ambientLight * 0.35 + directLight * 0.1) * rainRings(world) * wet;
         color += holoColor * waterline * 0.1;
     }
@@ -503,6 +591,17 @@ void main()
     {
         vec3 toCamera = normalize(viewPos - fragPosition);
         float rim = pow(1.0 - max(dot(normal, toCamera), 0.0), 3.0);
+        if (storybook == 1)
+        {
+            // The far side of a thin part, seen through its edge, gets none
+            rim *= mix(StoryRimDay, StoryRimNight, nightLevel);
+            if (!gl_FrontFacing && dot(normal, toCamera) < 0.0) rim = 0.0;
+            // On a bent neck or over the crest the smooth normal can point away though the skin faces us; a glow there is a bright blotch
+            vec3 skin = normalize(cross(dFdx(fragPosition), dFdy(fragPosition)));
+            float faces = abs(dot(skin, toCamera));
+            float neck = smoothstep(0.0, 0.1, fragColor.a);
+            rim *= mix(1.0, 1.0 - smoothstep(0.25, 0.6, faces), neck);
+        }
         color += holoColor * rim * rimGlow * (1.0 + NightRim * nightLevel);
     }
 

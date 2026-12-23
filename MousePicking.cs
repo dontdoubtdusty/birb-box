@@ -1,4 +1,4 @@
-using Raykit;
+using BirbEngine;
 using System.Numerics;
 using Raylib_cs;
 
@@ -52,6 +52,13 @@ public class MousePicking
         float limit = MathF.Max(0.85f, view.FogStart);
         if (ViewWindow.EdgeAmount(localPoint.X, localPoint.Z, view.HalfWidth) > limit) return null;
         return localPoint;
+    }
+
+    // Where a pour aims, in box space: the middle of the feeder under the mouse (and which one), else the spot on the ground.
+    public Vector3? PourPoint(out Feeder? feeder)
+    {
+        feeder = PickFeeder(RayInBox());
+        return feeder != null ? view.ToLocal(feeder.Position) : FloorPoint();
     }
 
     // The nearest feather in view the box-space ray passes near (a bigger target than the feather, so it's easy to click).

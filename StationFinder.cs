@@ -51,8 +51,8 @@ public class StationFinder
         TakeSearchResult();
 
         Vector2 display = ImGui.GetIO().DisplaySize;
-        Vector2 size = Raykit.TextSize.Px(new Vector2(660, 480));    // grows with the text size
-        Raykit.TextSize.PlaceNextWindow("Radio stations", display / 2f - size / 2f, size);
+        Vector2 size = BirbEngine.TextSize.Px(new Vector2(660, 480));    // grows with the text size
+        BirbEngine.TextSize.PlaceNextWindow("Radio stations", display / 2f - size / 2f, size);
 
         bool open = true;
         if (ImGui.Begin("Radio stations", ref open))
@@ -79,10 +79,10 @@ public class StationFinder
     // The search row, the results table, and the preview line under it.
     private void DrawFind()
     {
-        ImGui.SetNextItemWidth(Raykit.TextSize.Px(90));
+        ImGui.SetNextItemWidth(BirbEngine.TextSize.Px(90));
         ImGui.Combo("##by", ref searchBy, SearchByNames, SearchByNames.Length);
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - Raykit.TextSize.Px(80));
+        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - BirbEngine.TextSize.Px(80));
         bool enter = ImGui.InputTextWithHint("##query", "e.g. Radio Paradise, ambient, Iceland", ref query, 200, ImGuiInputTextFlags.EnterReturnsTrue);
         ImGui.SameLine();
         bool busy = searching != null;
@@ -223,7 +223,7 @@ public class StationFinder
             ImGui.TextUnformatted(pick.Tag);
             ImGui.SameLine(160);
             int count = pick.Count;
-            ImGui.SetNextItemWidth(Raykit.TextSize.Px(90));
+            ImGui.SetNextItemWidth(BirbEngine.TextSize.Px(90));
             if (ImGui.InputInt("stations", ref count)) web.SetTagCount(pick, count);
             ImGui.SameLine();
             int found = web.FoundForTag(pick.Tag);
@@ -235,7 +235,7 @@ public class StationFinder
         ImGui.EndChild();
         if (removeTag != null) web.RemoveTag(removeTag);
 
-        ImGui.SetNextItemWidth(Raykit.TextSize.Px(200));
+        ImGui.SetNextItemWidth(BirbEngine.TextSize.Px(200));
         bool enter = ImGui.InputTextWithHint("##newtag", "add a genre, e.g. folk", ref newTag, 60, ImGuiInputTextFlags.EnterReturnsTrue);
         ImGui.SameLine();
         if ((ImGui.Button("Add genre") || enter) && newTag.Trim().Length > 0)

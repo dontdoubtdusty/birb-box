@@ -21,8 +21,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Raylib-cs, ImGui.NET and rlImgui-cs come through Raykit, which also writes the wiki page (Wiki.cs) -->
-    <ProjectReference Include="..\raykit\Raykit.csproj" />
+    <!-- Raylib-cs, ImGui.NET and rlImgui-cs come through Birb Engine, which also writes the wiki page (Wiki.cs) -->
+    <ProjectReference Include="..\birb-engine\BirbEngine.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,6 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
 // What the picture and bench runs share (wiki-shots in WikiShots.cs, shots in CheckShots.cs, bench in BenchRun.cs):
 // the window size, stepping the game with a set time step, the garden every scene starts from, and small set-up
@@ -135,6 +135,14 @@ public static class ShotStage
         engine.Weather.ClearUp(engine.Clock.Season);
         AdvanceUntil(() => engine.Weather.Cloud <= 0.01f && engine.Weather.Rain <= 0f, 240f, "the sky clearing");
         engine.Weather.Held = true;
+    }
+
+    // Clears any rain, sets how cloudy the fair weather is (0 clear), then holds the weather and waits for the drifting clouds to match.
+    internal static void FairCover(float cover)
+    {
+        ClearSky();
+        engine.Weather.SetFairCover(cover);
+        AdvanceUntil(() => MathF.Abs(engine.Weather.Cover - MathF.Max(cover, engine.Weather.Cloud)) < 0.01f, 240f, "the clouds settling");
     }
 
     // Lets any running event finish, so the next one can be fired.

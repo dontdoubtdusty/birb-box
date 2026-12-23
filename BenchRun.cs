@@ -1,9 +1,9 @@
-using Raykit;
+using BirbEngine;
 using static ShotStage;
 
 // The bench (--run bench [--scenes a,b], Bench.bat): a throwaway world (never saved, default settings, no sound)
 // set up as the garden with as many birds as the game allows, then the scenes below, each played as fast as the PC
-// can with vsync off while the ring turns slowly. Raykit Bench times every frame into a CSV beside the report; the
+// can with vsync off while the ring turns slowly. Birb Engine Bench times every frame into a CSV beside the report; the
 // kit's bench-compare.js compares it with the run before (../claude/kit/tools/README.md, "Bench"). Each scene puts
 // things back as it found them, so any one can run alone.
 public static class BenchRun
@@ -61,6 +61,25 @@ public static class BenchRun
         {
             engine.Mode.SwitchTo(BoxScene.Birds);
             FramesUntil(() => engine.Mode.Showing == BoxScene.Birds && !engine.Mode.IsSwitching, 300, "the switch back to the birds");
+        });
+
+        // Standing by the pond at sunset under scattered clouds: the sky and its reflection at their busiest.
+        bench.Scene("sunset", () =>
+        {
+            Hour(engine.Clock.Sunset - 0.15f);
+            FairCover(0.45f);
+            if (Pool.Current != null) engine.View.JumpTo(Pool.Current.Lobes[0].Center);
+            engine.Camera.EnterHologramView();
+            FramesUntil(() => engine.Camera.Immersion >= 1f && !engine.Camera.IsChangingView, 900, "the dive into the garden");
+            engine.Camera.HoloPitch = 0.2f;
+        },
+        Turning(MathF.PI),
+        () =>
+        {
+            engine.Camera.LeaveHologramView();
+            FramesUntil(() => engine.Camera.Immersion <= 0f && !engine.Camera.IsChangingView, 900, "the way back out");
+            engine.View.JumpTo(home);
+            Hour(12f);
         });
 
         bench.Finish();

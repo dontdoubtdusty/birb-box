@@ -1,8 +1,8 @@
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
 // Chaos mode (--run chaos [--seed <n>] [--minutes 5] [--plant], Chaos.bat; tools plan Phase 4, Chaos Chick persona).
-// Raykit Chaos mashes random keys and mouse through Raykit Input for a stretch of sim time, in a throwaway world with
+// Birb Engine Chaos mashes random keys and mouse through Birb Engine Input for a stretch of sim time, in a throwaway world with
 // the box powered on, while the shared rules (GameRules.cs) are checked after every frame. This file says what is
 // worth mashing in Birb Cube and what "closing the window mid-drag" does here (the save and settings written).
 // Everything is written into a sandbox folder (Assets.UseSandbox), never the player's files.
@@ -96,7 +96,7 @@ public static class ChaosRun
                                           KeyboardKey.Enter, KeyboardKey.KpEnter, KeyboardKey.Backspace, KeyboardKey.LeftAlt, KeyboardKey.RightShift })
             plan.Keys.Add((k, 1f));
         plan.Keys.Add((KeyboardKey.F9, 0.2f));    // a screenshot, into the sandbox
-        plan.Keys.Add((KeyboardKey.F1, 0.2f));    // the wiki; Raykit does not open the browser in a tool run
+        plan.Keys.Add((KeyboardKey.F1, 0.2f));    // the wiki; Birb Engine does not open the browser in a tool run
         if (plant) plan.Keys.Add((PlantKey, 1f));
         plan.MenuKeys.Add(KeyboardKey.Escape);
         plan.MenuKeys.Add(KeyboardKey.Tab);

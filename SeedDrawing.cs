@@ -1,6 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
 // Draws the seed piles inside the hologram, as part of WorldDrawer. Also owns the two grain batches
 // (round and block) that the sprouts (SproutDrawing.cs), the pool's splash droplets and the rain (RainDrawing.cs) add to as well.
@@ -117,6 +117,13 @@ public partial class WorldDrawer
     private void AddHeap(Food food, Vector3 local, ViewWindow view)
     {
         bool inTray = food.Feeder != null;
+        float traySide = 0f;
+        if (food.Feeder is Feeder tray)    // scattered over the tray's seed bed (FeederModel), spreading as it widens
+        {
+            float full = tray.ShownHeld / tray.Info.Capacity;
+            local.Y += FeederModel.TrayBedHeight(full) * Feeders.WorldScale * view.Zoom;
+            traySide = FeederModel.TrayBedSide(full) * Feeders.WorldScale * 0.92f;
+        }
         float maxRadius = inTray ? TraySpread : float.MaxValue;
 
         // The whole heap's size first: the landing grains and the core need it. Grains still landing don't count for the core yet.
@@ -174,7 +181,8 @@ public partial class WorldDrawer
                 }
 
                 Vector3 rest = new Vector3(MathF.Cos(angle) * distance, y, MathF.Sin(angle) * distance);
-                Quaternion turn = RestTurn(layer, g, straggler ? StragglerTilt : HeapTilt);
+                if (inTray) rest = new Vector3((Pick(layer, g, 2) - 0.5f) * traySide, size.Y * 0.4f, (Pick(layer, g, 3) - 0.5f) * traySide);
+                Quaternion turn = RestTurn(layer, g, straggler || inTray ? StragglerTilt : HeapTilt);
 
                 if (layer.Age < LandingTime && Landing(layer, g, straggler, rest, size.Y, radius, height, inTray, out Vector3 now, out float spin))
                 {

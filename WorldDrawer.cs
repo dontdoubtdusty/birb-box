@@ -1,4 +1,4 @@
-using Raykit;
+using BirbEngine;
 using System.Numerics;
 using Raylib_cs;
 
@@ -298,9 +298,6 @@ public partial class WorldDrawer
         DrawPourBucket(view, ringColor);
     }
 
-    private const float NearlyFull = 0.85f;        // the landing ring starts turning amber at this share of a feeder's capacity
-    private static readonly Color WarnAmber = new Color(255, 170, 60, 255);
-
     // The seed bucket hanging over the garden (Pouring): see-through so its seed shows, tipping about its lip as it
     // pours, with a dotted drop line and a ring where the seed will land (around the feeder if it'll land in one).
     private void DrawPourBucket(ViewWindow view, Color ringColor)
@@ -315,7 +312,7 @@ public partial class WorldDrawer
         float angle = pour.Tip * 105f * Raylib.DEG2RAD;
         Vector3 up = new Vector3(-MathF.Sin(angle), MathF.Cos(angle), 0f);
         Vector3 side = new Vector3(MathF.Cos(angle), MathF.Sin(angle), 0f);
-        Vector3 lip = view.BoxToScene(new Vector3(pour.Spot.X, pour.Lip(view), pour.Spot.Z));
+        Vector3 lip = view.BoxToScene(new Vector3(pour.Spot.X, pour.Lip, pour.Spot.Z));
         Vector3 mouth = lip + side * Pouring.BucketRadius;
         Vector3 bottom = mouth - up * Pouring.BucketHeight;
 
@@ -350,11 +347,11 @@ public partial class WorldDrawer
 
             // A feeder that's nearly full turns the ring amber; a full one pulses it
             float full = feeder.Held / feeder.Info.Capacity;
-            if (full >= NearlyFull)
+            if (full >= FeederGauge.NearlyFull)
             {
-                float warn = MathEx.Smooth(NearlyFull, 1f, full);
-                if (full >= 0.99f) warn *= 0.65f + 0.35f * MathF.Sin((float)Input.GetTime() * 8f);
-                ring = Palette.Mix(ring, new Color(WarnAmber.R, WarnAmber.G, WarnAmber.B, ring.A), warn);
+                float warn = MathEx.Smooth(FeederGauge.NearlyFull, 1f, full);
+                if (full >= FeederGauge.Full) warn *= 0.65f + 0.35f * MathF.Sin((float)Input.GetTime() * 8f);
+                ring = Palette.Mix(ring, new Color(FeederGauge.Amber.R, FeederGauge.Amber.G, FeederGauge.Amber.B, ring.A), warn);
             }
         }
         else
@@ -365,7 +362,7 @@ public partial class WorldDrawer
         ground.Y += 0.03f;
         Raylib.DrawCircle3D(ground, ringRadius, Vector3.UnitX, 90f, ring);
         Raylib.DrawCircle3D(ground, ringRadius * 0.55f, Vector3.UnitX, 90f, new Color(ring.R, ring.G, ring.B, (byte)(ring.A / 2)));
-        Vector3 dropTop = view.BoxToScene(new Vector3(pour.Spot.X, pour.Lip(view), pour.Spot.Z));
+        Vector3 dropTop = view.BoxToScene(new Vector3(pour.Spot.X, pour.Lip, pour.Spot.Z));
         float drop = dropTop.Y - ground.Y;
         for (float d = 0.1f; d < drop - 0.1f; d += 0.3f)
         {

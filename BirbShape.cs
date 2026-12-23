@@ -87,6 +87,11 @@ public class BirbShape
     public Gait Gait = Gait.Hop;                  // how it moves in the simulation (BirdMover)
     public MotionStyle Style = new MotionStyle(); // how its movements look (BirbAnimator)
 
+    // The sculpted bird drawn instead of the parts, or null (BirdSculptDrawing). The parts still set its size and reach.
+    // Not saved and not copied: a design edited in the Designer is made of parts, so it shows them.
+    [JsonIgnore]
+    public BirdSculpt? Sculpt;
+
     // An empty shape for BirbFiles to fill in when loading.
     public BirbShape() : this("New Birb") { }
 

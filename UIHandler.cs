@@ -1,6 +1,7 @@
 using System.Numerics;
 using ImGuiNET;
 using Raylib_cs;
+using BirbEngine;
 
 // The ImGui tool panels: settings, bird tracker and the log.
 // Hidden by default; Tab shows and hides them. The always-visible HUD is in Hud.cs and MiniMap.cs.
@@ -30,7 +31,6 @@ public class UIHandler
         "Radio: click buttons, drag or scroll knobs",
         "TV: click buttons, scroll over it for volume",
         "Tab: show/hide tools   F: fullscreen",
-        "B: Birb Designer",
         "F1: wiki (opens in your browser)",
         "F9: screenshot   Esc: menu",
     };
@@ -53,7 +53,7 @@ public class UIHandler
 
     private void DrawControlPanel(GameEngine engine)
     {
-        Raykit.TextSize.PlaceNextWindow("Birb Cube", new Vector2(12, 150), Raykit.TextSize.Px(new Vector2(290, 0)));    // grows with the text size
+        BirbEngine.TextSize.PlaceNextWindow("Birb Cube", new Vector2(12, 150), BirbEngine.TextSize.Px(new Vector2(290, 0)));    // grows with the text size
         ImGui.Begin("Birb Cube");
 
         ImGui.Text($"Window center: {engine.View.Center.X:0.0}, {engine.View.Center.Y:0.0}");
@@ -63,7 +63,7 @@ public class UIHandler
         ImGui.Text($"slow frames {pacing.RecentSlowFrames} last min, {pacing.SlowFrames} total   {pacing.RefreshRate} Hz {(pacing.TimerCap ? "timer" : "vsync")}");
         ImGui.Text($"Birds {World.Instance.GetAllEntities<Bird>().Count}   food {World.Instance.GetAllEntities<Food>().Count}   sprouts {World.Instance.GetAllEntities<Sprout>().Count}");
 
-        if (ImGui.Button(engine.Paused ? "Play" : "Pause", new Vector2(Raykit.TextSize.Px(80), 0)))
+        if (ImGui.Button(engine.Paused ? "Play" : "Pause", new Vector2(BirbEngine.TextSize.Px(80), 0)))
         {
             engine.Paused = !engine.Paused;
         }
@@ -100,7 +100,7 @@ public class UIHandler
         Checkbox("Natural seed drops", ref t.NaturalDrops, d.NaturalDrops);
         Slider("Drops", ref t.DropsPerMinute, d.DropsPerMinute, 0f, 60f, "%.1f per min");
         Slider("Max food", ref t.MaxFood, d.MaxFood, 50, 1000);
-        ImGui.SetNextItemWidth(Raykit.TextSize.Px(100));
+        ImGui.SetNextItemWidth(BirbEngine.TextSize.Px(100));
         ImGui.InputInt("Amount", ref scatterCount);
         scatterCount = Math.Clamp(scatterCount, 1, 100);
         if (ImGui.Button("Scatter in view")) food.ScatterInView(scatterCount, engine.View);
@@ -202,6 +202,7 @@ public class UIHandler
             Slider("Edge width", ref r.EdgeWidth, start.EdgeWidth, 0.1f, 2.5f);
             Slider("Edge strength", ref r.EdgeStrength, start.EdgeStrength, 0f, 2f);
             Checkbox("Projector base", ref r.ShowProjector, start.ShowProjector);
+            Checkbox("Storybook birds", ref BirdSculptDrawing.Enabled, true);
         }
 
         if (ImGui.CollapsingHeader("Controls"))
@@ -376,8 +377,8 @@ public class UIHandler
 
     private void DrawBirdTracker(GameEngine engine)
     {
-        Raykit.TextSize.PlaceNextWindow("Birbs Tracker", new Vector2(ImGui.GetIO().DisplaySize.X - Raykit.TextSize.Px(262), 270),
-                                        Raykit.TextSize.Px(new Vector2(250, 230)));
+        BirbEngine.TextSize.PlaceNextWindow("Birbs Tracker", new Vector2(ImGui.GetIO().DisplaySize.X - BirbEngine.TextSize.Px(262), 270),
+                                        BirbEngine.TextSize.Px(new Vector2(250, 230)));
         ImGui.Begin("Birbs Tracker");
 
         ImGui.Checkbox("Only birds in view", ref onlyBirdsInView);
@@ -457,8 +458,8 @@ public class UIHandler
     private void DrawEventLog()
     {
         Vector2 display = ImGui.GetIO().DisplaySize;
-        Raykit.TextSize.PlaceNextWindow("Bird Log", new Vector2(display.X - Raykit.TextSize.Px(412), display.Y - Raykit.TextSize.Px(380)),
-                                        Raykit.TextSize.Px(new Vector2(400, 130)));
+        BirbEngine.TextSize.PlaceNextWindow("Bird Log", new Vector2(display.X - BirbEngine.TextSize.Px(412), display.Y - BirbEngine.TextSize.Px(380)),
+                                        BirbEngine.TextSize.Px(new Vector2(400, 130)));
         ImGui.Begin("Bird Log");
 
         foreach (string entry in EventLog.Entries)
@@ -481,7 +482,32 @@ public class UIHandler
     // The panels use Chakra Petch, a squared-off sci-fi font. All other in-game text is Arkhane (see UiText).
     public static void LoadFont()
     {
-        Raykit.TextSize.AddImGuiFont(Assets.PathTo("fonts/ChakraPetch-Medium.ttf"), 16f);    // one sharp copy per text size step
+        BirbEngine.TextSize.AddImGuiFont(Assets.PathTo("fonts/ChakraPetch-Medium.ttf"), 16f);    // one sharp copy per text size step
+    }
+
+    // The same look for the tofu test's tag and note box, which Birb Engine draws without ImGui. Text sizes stay at 18
+    // or below, where UiText uses Chakra Petch.
+    public static TofuStyle TofuLook()
+    {
+        Color teal = new Color(92, 219, 209, 255), window = new Color(18, 23, 31, 240), field = new Color(31, 38, 48, 255);
+        return new TofuStyle
+        {
+            Measure = UiText.Measure,
+            Text = UiText.Draw,
+            Panel = r =>
+            {
+                Raylib.DrawRectangleRounded(r, 12f / MathF.Min(r.Width, r.Height), 6, window);
+                Raylib.DrawRectangleRoundedLinesEx(r, 12f / MathF.Min(r.Width, r.Height), 6, 1f, Raylib.Fade(teal, 0.35f));
+            },
+            Field = r => Raylib.DrawRectangleRounded(r, 8f / MathF.Min(r.Width, r.Height), 6, field),
+            TitleSize = 16,
+            Size = 13,
+            SmallSize = 12,
+            LineHeight = 19,
+            TitleColor = teal,
+            TextColor = Color.White,
+            DimColor = new Color(140, 150, 158, 255),
+        };
     }
 
     // Dark panels with teal accents to match the hologram.

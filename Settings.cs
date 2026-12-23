@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Raykit;
+using BirbEngine;
 
 // The player's settings, kept between runs in their own small file next to the save (birbcube-settings.json).
 // Separate from the world save, so starting a New world keeps them.
@@ -86,7 +86,7 @@ public static class Settings
             TvVolume = engine.Tv.Volume,
             TvChannel = engine.Tv.Channel,
             ColorVision = ColorFilter.Vision,
-            TextSize = Raykit.TextSize.Scale,
+            TextSize = BirbEngine.TextSize.Scale,
         };
     }
 
@@ -120,7 +120,7 @@ public static class Settings
         engine.Tv.Volume = Math.Clamp(data.TvVolume, 0f, 1f);
         engine.Tv.Channel = Math.Clamp(data.TvChannel, Tv.LowestChannel, Tv.HighestChannel);
         ColorFilter.Vision = Enum.IsDefined(data.ColorVision) ? data.ColorVision : ColorVision.Normal;
-        Raykit.TextSize.Set(data.TextSize);
+        BirbEngine.TextSize.Set(data.TextSize);
 
         engine.Window.SetTrueFullscreen(data.TrueFullscreen);
         if (data.Fullscreen != engine.Window.IsFullscreen) engine.Window.ToggleFullscreen();
@@ -158,6 +158,6 @@ public class SettingsData
     public TableSetKind OnTable { get; set; } = TableSetKind.Radio;    // the radio or the TV beside the pedestal
     public float TvVolume { get; set; } = 0.4f;
     public int TvChannel { get; set; } = 3;
-    public ColorVision ColorVision { get; set; } = ColorVision.Normal;    // colorblind aid over the whole screen (Raykit ColorFilter)
-    public float TextSize { get; set; } = 1f;                            // 1, 1.25 or 1.5 (Raykit TextSize): ImGui and the flat panels
+    public ColorVision ColorVision { get; set; } = ColorVision.Normal;    // colorblind aid over the whole screen (Birb Engine ColorFilter)
+    public float TextSize { get; set; } = 1f;                            // 1, 1.25 or 1.5 (Birb Engine TextSize): ImGui and the flat panels
 }

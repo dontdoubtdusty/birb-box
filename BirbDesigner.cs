@@ -13,6 +13,11 @@ using Raylib_cs;
 // Opened with B or from the Esc menu.
 public class BirbDesigner
 {
+    // Shelved 2026-12-22 (claude/decisions.md): no key or menu button opens it. The code stays, the tool runs still open it
+    // directly, and saved designs for built-in species stay out of the garden (Birds.LoadDesigns). Set this to false to bring
+    // it all back.
+    public static readonly bool Shelved = true;
+
     public bool IsOpen { get; private set; }
 
     // The birb being designed: its shape, which species wears it (by key) and its size.
@@ -132,7 +137,7 @@ public class BirbDesigner
     {
         if (!IsOpen) return;
 
-        Raykit.TextSize.PlaceNextWindow("Birb Designer", new Vector2(12, 60), Raykit.TextSize.Px(new Vector2(380, 680)));    // grows with the text size
+        BirbEngine.TextSize.PlaceNextWindow("Birb Designer", new Vector2(12, 60), BirbEngine.TextSize.Px(new Vector2(380, 680)));    // grows with the text size
         bool stayOpen = true;
         ImGui.SetNextWindowBgAlpha(1f);    // solid, unlike the other tool windows: it sits over the Seed Bucket panel, whose text would show through
         ImGui.Begin("Birb Designer", ref stayOpen);
@@ -284,6 +289,7 @@ public class BirbDesigner
     public void ShowBird(Species type, BirdLook look, float zoom)
     {
         design = FromBird(type, look);
+        design.Shape.Sculpt = look.Shape.Sculpt;    // pictures show the bird as the garden does; designing one works on its parts
         selected = -1;
         testPose = BirdPose.Idle;
         currentFile = null;

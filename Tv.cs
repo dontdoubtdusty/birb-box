@@ -1,4 +1,4 @@
-using Raykit;
+using BirbEngine;
 using System.Numerics;
 using Raylib_cs;
 
@@ -181,7 +181,7 @@ public class Tv : ITableSet
         // VLC's sound doesn't go through Raylib, so the master volume is applied here. VLC's own scale is
         // already gentle, so the volume knob is used straight (squaring it as well left the TV nearly silent).
         float vlcHeard = On ? Volume * Warmth : 0f;
-        player.SetVolume(vlcHeard * duck * Sounds.Master);
+        player.SetVolume(Tofu.On ? 0f : vlcHeard * duck * Sounds.Master);    // VLC is outside Raylib's master volume, which the tofu test mutes
         Raylib.SetMusicVolume(hiss, ShowingVideo ? 0f : Heard * duck * SnowLevel);
         Raylib.UpdateMusicStream(hiss);
     }

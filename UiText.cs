@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
 // All in-game text (everything except the ImGui windows) is drawn through here. Larger text is in
 // Arkhane, the game's own font; small text is in Chakra Petch (see SmallMaxSize). Arkhane is not a .ttf: it is a glyph atlas (resources/fonts/arkhane.png) plus a
@@ -46,7 +46,7 @@ public static class UiText
     private const float SmallLift = 0.2f;        // Nudges small text up to sit where the old text did.
 
     // Chakra Petch loaded once per pixel size, the first time that size is used, so every size stays sharp. Inside
-    // Raykit's UiSpace (the side panels at a larger text size) it is loaded at the size it lands on screen.
+    // Birb Engine's UiSpace (the side panels at a larger text size) it is loaded at the size it lands on screen.
     private static readonly Dictionary<int, Font> smallFonts = new();
 
     // Draws one line of text with its top-left corner at x, y.

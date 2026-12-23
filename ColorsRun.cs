@@ -1,7 +1,7 @@
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
-// --run colors: writes the game's text colors and what they sit on (Raykit ColorPairs, kit format in
+// --run colors: writes the game's text colors and what they sit on (Birb Engine ColorPairs, kit format in
 // ../claude/kit/tools/README.md, "Accessibility") to <out>/colors.txt, for contrast-check.js (Contrast.bat).
 // Panels are see-through, so each pair is written over what is behind it: the brass recess for the side panels,
 // and both the darkest (the room at night) and the brightest (the garden at noon) backdrop for the cards, the Esc
@@ -44,6 +44,7 @@ public static class ColorsRun
             pairs.Add($"card-{name}.dim-text", Palette.DimText, Palette.CardFill, false, behind);                // activity, age, scale names
             pairs.Add($"card-{name}.faint-text", Palette.FaintText, Palette.CardFill, false, behind);            // average trait words, "Nothing stands out"
             pairs.Add($"card-{name}.need-low", Hud.NeedLow, Palette.CardFill, false, behind);                         // a need the bird will see to
+            pairs.Add($"card-{name}.feeder-nearly-full", FeederGauge.Amber, Palette.CardFill, false, behind);        // the feeder gauge's number
             pairs.Add($"card-{name}.header", accent, Palette.CardFill, false, behind);                           // SELECTED, tip links
             pairs.Add($"card-{name}.trait-word", Palette.BrassLight, Palette.CardFill, false, behind);           // trait words, tip titles
             foreach (Species species in Birds.All)

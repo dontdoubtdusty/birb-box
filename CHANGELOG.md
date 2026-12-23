@@ -1,5 +1,37 @@
 # Changelog
 
+## 5.65.0 (2026-12-22)
+- Gildfinches and Frostcrests have new sculpted models too, so every built-in bird now has the new look. The Gildfinch has a black cap and white wing bars; the Frostcrest is a rare blue Emberwing with a frosted crest.
+- Dusk Doves look more like real ones: a thin ring around the eye, a gray cap, a pinkish breast and a long white-edged tail.
+- Emberwings have longer tails, smaller masks and redder beaks, and hens have a red tip on their crest.
+
+## 5.64.0 (2026-12-22)
+- Emberwings (cock and hen) and Dusk Doves have new sculpted models: round, smooth birds with one skin from beak to tail, necks that bend, wings that fold and open, and flat storybook colors. The other birds look as before.
+- Tab panel, Hologram: "Storybook birds" switches between the new and the old look, to compare.
+- The Birb Designer is put away for now: the B key and its Esc menu button are gone. Your saved designs are kept, but the ones for built-in birds (Emberwings and so on) stay out of the garden for now. Species you made yourself still visit.
+
+## 5.63.0 (2026-12-22)
+- Point anywhere on a feeder to pour into it. You no longer have to aim at its foot.
+- A small gauge beside a feeder shows how full it is while you pour into it or rest the mouse on it. It turns amber when the feeder is nearly full.
+- The Almoner's Tray shows its level: seed spreads across the tray and rises to the rim as it fills.
+- The bucket hangs lower and rises only to clear a feeder, so you can see it while pouring from inside the garden.
+- Pouring sounds like dry seed now, without the ringing tone.
+- The creek's sound comes in more slowly when the view moves near it.
+
+## 5.62.1 (2026-12-22)
+- The tofu test's note box (F7) takes pasted text with Ctrl+V, holds long notes over several lines (Shift+Enter starts a new one), and matches the look of the other tool windows.
+
+## 5.62.0 (2026-12-21)
+- Every sunrise and sunset now has its own colors: gold, rose, peach or violet, blended a little differently each time, and once in a while a blazing red one. Sunrises lean pinker, sunsets warmer.
+- High, wispy clouds on many days, which catch the color of the low sun.
+- The sun is bigger and warmer near the horizon, and a rosy band rises on the far side of the sky at dawn and dusk.
+- The pond, the creek and puddles mirror the sky instead of looking almost black.
+- Fixed: the creek's surface slowly twisted into thin swirls the longer the game was open.
+
+## 5.61.0 (2026-12-14)
+- A short "Dusty's Raykit" splash when the game starts; any key or click skips it.
+- Tofu test (F7): the garden turns into plain blocks with no sound, so you can see whether feeding and watching the birds is fun on its own. Birds are blocks in their species' color with a nose showing which way they face. Press F7 again to stop and leave a short note on how it played.
+
 ## 5.60.1 (2026-12-13)
 - The bird card is easier to read: Food, Water and Rest show their numbers above a thin bar instead of on it, and the label turns orange with the bar when the bird goes to see to that need.
 - The bird card is darker behind its text, so a sunny garden no longer washes it out, and tips are solid, so the card no longer shows through them.
@@ -61,5 +93,49 @@
 ## 5.49.0 (2026-12-10)
 - Behind-the-scenes fixes.
 
+## 5.48.0 (2026-11-25)
+- The Birb Cube wiki: F1 or Esc > Wiki opens a guide to the birds, feeders, seed and everything else, with pictures.
+
+## 5.47.0 (2026-11-25)
+- Birds remember where you fed them: a returning regular flies straight to its favourite spot, and a hungry one goes to check it.
+- A big, steady pour can draw a bird in out of the fog.
+
+## 5.46.0 (2026-11-20)
+- Rain falls as slanted streaks that splash, blown by the wind.
+
+## 5.45.0 (2026-11-19)
+- The Gildfinch, a new bird built from finer parts.
+
+## 5.43.0 (2026-11-11)
+- Birds notice your seed: hungry birds look up and come over, rivals square up over fresh seed, and a heart shows when a bird gets its favourite.
+
+## 5.42.0 (2026-11-11)
+- Pouring and landing seed has sound, and feeders fill visibly and overflow when full.
+
+## 5.41.0 (2026-11-11)
+- Pour seed from a bucket right in the garden: tap for a pinch, hold to tip it further.
+- Faceted low-poly bird shapes.
+
+## 5.39.0 (2026-11-11)
+- A mini CRT TV with channels in the room.
+
+## 5.37.0 (2026-11-11)
+- The room gets one consistent look, with mother-of-pearl inlay, a late-1970s deck and a chunky lit rocker switch.
+
+## 5.34.0 (2026-11-09)
+- The Halo Puck, a control deck with a power button and rocker, and a day dial.
+
+## 5.32.0 (2026-11-08)
+- A bigger world with a creek through the whole land and a bigger pond.
+
+## 5.31.0 (2026-11-07)
+- Birds no longer get stuck between rocks or stack up on roosts; the Designer preview fits the cube.
+
+## 5.26.0 (2026-11-06)
+- Thunderstorms, rainbows, a trickling creek, feather tiers, and species built from a kit of parts in the Birb Designer.
+
+## 5.25.0 (2026-11-05)
+- The pool sits in a real dip, fed by a creek from a spring that birds sip from, bathe in and cross.
+
 ## Earlier versions
-- Birb Cube from its first garden up to 5.48.1: birds, feeders, the store, weather, the Birb Designer and the wiki.
+- Birb Cube before 5.25: a holographic garden in a cube with birds, feeders, the store and weather.

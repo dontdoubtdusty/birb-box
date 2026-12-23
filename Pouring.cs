@@ -1,9 +1,10 @@
-using Raykit;
+using BirbEngine;
 using System.Numerics;
 using Raylib_cs;
 
 // The seed bucket in the garden: while right mouse is held, a small hologram bucket hangs low over the spot under the
-// mouse, with a ring on the ground (or around a feeder) showing where its seed will land. Holding tips it
+// mouse, with a ring on the ground (or around a feeder) showing where its seed will land. Pointing anywhere on a feeder
+// aims at that feeder: the bucket slides over its middle and rises to clear its top, then sinks again past it. Holding tips it
 // and pours: a quick tap drops a pinch, holding tips it further and pours faster. Seed falls from the bucket's
 // lip. The bucket glides after the mouse rather than jumping, so it has a little weight. It is hidden the rest of
 // the time (and whenever the box is off, the store is showing or the mouse is over something else). Each unbroken
@@ -13,7 +14,10 @@ public class Pouring
 {
     // WHERE IT HANGS (box units, so it's the same size at any zoom)
     public const float BucketRadius = 0.42f, BucketHeight = 0.55f;
-    private const float LipShare = 0.25f;           // the lip hangs at this share of the cube's height above the floor
+    private const float LowHang = 1.1f;             // the lip's height over bare ground (low enough to see from inside the garden)
+    private const float LowHangWorld = 0.8f;        // and never less than this in world units, so seed has room to fall when leaned in
+    private const float FeederClearance = 0.4f;     // over a feeder: this far above where it catches seed
+    private const float Rise = 12f;                 // how quickly it rises and sinks
     private const float Follow = 10f;               // how quickly it glides after the mouse
 
     // POURING
@@ -27,11 +31,7 @@ public class Pouring
 
     // STATE (read by the drawing)
     public Vector3 Spot { get; private set; }       // box space, on the ground under the bucket
-    // At a share of the cube's height, but never below the tallest feeder's catch point (plus a little clearance),
-    // so seed can still be poured into any feeder.
-    private static readonly float TallestCatch = Feeders.All.Max(style => Feeders.Get(style).CatchHeight);
-    private const float FeederClearance = 0.4f;
-    public float Lip(ViewWindow view) => MathF.Max(view.Height * LipShare, TallestCatch * view.Zoom + FeederClearance);
+    public float Lip { get; private set; }          // box space, how high the bucket's lip is now
     public float Tip { get; private set; }          // 0 upright, 1 fully tipped
     public float Tilt => Math.Clamp((Tip - StartTip) / (1f - StartTip), 0f, 1f);    // 0 a pinch, 1 pouring flat out
     public float Shown { get; private set; }        // 0 hidden, 1 pouring
@@ -47,6 +47,24 @@ public class Pouring
     // draw a bird in).
     private readonly Dictionary<SeedType, float> runSeed = new();
     private Vector3 runWeighted;                    // world-space landing points times the amount poured at each
+
+    // How high the lip hangs over a spot (box space): low over the ground or a rock, above the top of a feeder.
+    private static float HangHeight(ViewWindow view, Vector3 boxSpot, Feeder? over)
+    {
+        float low = boxSpot.Y + MathF.Max(LowHang, LowHangWorld * view.Zoom);
+        if (Rock.At(view.ToWorld(boxSpot)) is Rock rock) low += rock.Height * view.Zoom;
+        return over == null ? low : MathF.Max(low, CatchTop(view, over) + FeederClearance);
+    }
+
+    // The height a feeder catches seed at, in box space.
+    private static float CatchTop(ViewWindow view, Feeder feeder) => view.ToLocal(feeder.Position).Y + feeder.Info.CatchHeight * view.Zoom;
+
+    // The world height seed falls from when poured over this world spot (tool runs that pour without the mouse).
+    public static float DropHeight(ViewWindow view, Vector3 worldSpot)
+    {
+        Vector3 ground = new Vector3(worldSpot.X, Terrain.SurfaceAt(worldSpot), worldSpot.Z);
+        return view.ToWorld(new Vector3(0f, HangHeight(view, view.ToLocal(ground), FoodSpawner.FeederUnder(worldSpot)), 0f)).Y;
+    }
 
     // Gone at once, upright, not pouring: for frames the update doesn't run (Esc menu, Designer). A pour cut off this way counts for nothing.
     public void Hide()
@@ -83,11 +101,13 @@ public class Pouring
     // blocked: the mouse is over something else, or the birds aren't showing.
     public void Update(float dt, bool blocked, MousePicking mouse, SeedBucket bucket, FoodSpawner spawner, ViewWindow view)
     {
-        Vector3? point = blocked ? null : mouse.FloorPoint();
+        Feeder? aimed = null;
+        Vector3? point = blocked ? null : mouse.PourPoint(out aimed);
         bool down = Input.IsMouseButtonDown(MouseButton.Right) && point != null;
 
         // Glide toward the mouse; shown only while pouring. Hovering hides it and keeps its spot right under the mouse,
         // so it appears there when the button goes down.
+        bool wasPlaced = placed;
         if (point != null)
         {
             Spot = placed ? Vector3.Lerp(Spot, point.Value, MathF.Min(1f, Follow * dt)) : point.Value;
@@ -97,8 +117,11 @@ public class Pouring
         Shown += (shownTarget - Shown) * MathF.Min(1f, FadeRate * dt);
         if (Shown < 0.01f) placed = false;
 
-        Vector3 lipWorld = view.ToWorld(new Vector3(Spot.X, Lip(view), Spot.Z));
-        Target = point != null ? FoodSpawner.FeederBelow(lipWorld) : null;
+        // It starts rising as soon as you point at a feeder, so it is clear of the top by the time it gets there
+        Target = point != null ? FoodSpawner.FeederUnder(view.ToWorld(Spot)) : null;
+        float hang = HangHeight(view, Spot, aimed ?? Target);
+        Lip = wasPlaced ? Lip + (hang - Lip) * MathF.Min(1f, Rise * dt) : hang;
+        Vector3 lipWorld = view.ToWorld(new Vector3(Spot.X, Lip, Spot.Z));
 
         if (!down)
         {
@@ -119,6 +142,9 @@ public class Pouring
         pileTimer -= dt;
         bool movedFar = lastPilePoint != null && Vector3.Distance(Spot, lastPilePoint.Value) >= PileSpacing;
         if (!justPressed && !movedFar && pileTimer > 0f) return;
+
+        // Still rising over a feeder: the seed waits until the lip is above it, or it would fall past
+        if (Target != null && Lip <= CatchTop(view, Target) + 0.01f) return;
 
         lastPilePoint = Spot;
         pileTimer = SlowInterval + (FastInterval - SlowInterval) * tilt;

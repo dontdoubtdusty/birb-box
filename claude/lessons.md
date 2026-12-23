@@ -14,7 +14,10 @@ that apply to any project go in `../claude/lessons.md` instead. Seeded on 2026-1
 - 2026-12-13: a tip at 94% opacity still showed the card under it clearly (only full opacity hid it). Rule: a panel drawn over other text is fully solid.
 
 ## Looks
+- 5.62.0: the creek's surface sheared into thin swirls the longer the game was open: the flow direction, which varies from place to place, was multiplied by the running time. Dark water hid it for months. Rule: never multiply a direction or speed that varies across a surface by an ever-growing clock in a shader; carry it for a few seconds, start over, and blend two offset copies (`waterHeight`).
 - 5.45.0: thin wing blades and hips vanished inside the plumper Blender body. Rule: after changing a body's size, recheck every attached part (BirbCheck `attach`, then a sheet).
+- 5.64.0: bright blotches on a pecking bird's back took three rounds. Skin bent in the vertex shader keeps the smooth normals of its rest shape, so on the bend they can point away from the camera and catch the full rim glow. Rule: on bent skin, judge what faces the camera from the drawn surface (`cross(dFdx, dFdy)`), and look at peck and bathe poses, not just standing.
+- 5.64.0: a second copy of the big hologram shader cost 0.4 ms a frame and long one-off frames; building it with a #define that turns unused uniforms into constants brought the average back to within about 0.1 ms. Rule: a shader variant gets a #define, not a uniform switch.
 - 5.31: a flat beak built as a square block read as poking through the face. Rule: bury parts in the head and look from the side.
 - 5.34-5.36: the compass ring burned out to flat yellow until `RingBrass` and `RingShine` were toned down. Rule: check new brass and shine at dawn, noon and night before handing over.
 

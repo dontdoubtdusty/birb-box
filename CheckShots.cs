@@ -1,6 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 using static ShotStage;
 
 // Claude's eyes in the real game (--run shots [--scenes a,b], Check Shots.bat): a throwaway world (never saved,
@@ -171,7 +171,7 @@ public static class CheckShots
             try
             {
                 ParkMouse();
-                engine.Menu.ShowPageForShot(engine, "Main", focusAt: 4);    // Settings
+                engine.Menu.ShowPageForShot(engine, "Main", focusAt: 3);    // Settings
                 Frames(2);
                 shots.Picture("menu-keys-main");
                 engine.Menu.ShowPageForShot(engine, "Settings", focusAt: 1);    // the Hologram hum slider
@@ -294,21 +294,20 @@ public static class CheckShots
                 Close();
                 engine.View.Zoom = PourZoom;
                 engine.View.JumpTo(home);
-                float lip = engine.View.ToWorld(new Vector3(0f, engine.Pour.Lip(engine.View), 0f)).Y;
+                float DropFrom(Vector2 spot) => Pouring.DropHeight(engine.View, new Vector3(spot.X, 0f, spot.Y));
                 bool falling() => World.Instance.GetAllEntities<Food>().Any(f => f.IsPoured && !f.IsLanded);
                 Vector2 first = home + new Vector2(0.1f, 1.3f), second = home + new Vector2(0.7f, 1.1f);
-                engine.FoodSpawner.ThrowFood(new Vector3(first.X, 0f, first.Y), lip, new() { [SeedType.Millet] = 1f });
+                engine.FoodSpawner.ThrowFood(new Vector3(first.X, 0f, first.Y), DropFrom(first), new() { [SeedType.Millet] = 1f });
                 Advance(Step);    // the pile joins the world on the next update
                 AdvanceUntil(() => !falling(), 10f, "the first pile landing");
-                engine.FoodSpawner.ThrowFood(new Vector3(second.X, 0f, second.Y), lip, new() { [SeedType.Corn] = 1f });
+                engine.FoodSpawner.ThrowFood(new Vector3(second.X, 0f, second.Y), DropFrom(second), new() { [SeedType.Corn] = 1f });
                 shots.Picture("pour");
                 Frames(6);
                 shots.Picture("pour-later");
                 // At the usual zoom, with the bucket's lip in the picture: a pile just leaving it
                 engine.View.Zoom = 1f;
                 engine.View.JumpTo(home);
-                lip = engine.View.ToWorld(new Vector3(0f, engine.Pour.Lip(engine.View), 0f)).Y;
-                engine.FoodSpawner.ThrowFood(new Vector3(first.X, 0f, first.Y), lip, new() { [SeedType.Corn] = 1f });
+                engine.FoodSpawner.ThrowFood(new Vector3(first.X, 0f, first.Y), DropFrom(first), new() { [SeedType.Corn] = 1f });
                 Advance(0.1f);
                 shots.Picture("pour-lip");
                 Advance(5f);
@@ -415,7 +414,264 @@ public static class CheckShots
             Far();
         });
 
+        // The tofu test (F7): the room view with every panel, and a selected bird close up, as plain blocks.
+        // Last, since its frames move the birds on and would change every picture after it.
+        shots.Scene("tofu", () =>
+        {
+            Tofu.Set(true);
+            Far();
+            Frames(5);
+            ParkMouse();
+            shots.Picture("tofu-room");
+            Bird bird = NearestBird(home) ?? throw new InvalidOperationException("no bird about");
+            engine.SelectedBird = bird;
+            engine.View.Zoom = BirdZoom;
+            engine.JumpToBird(bird);
+            Close();
+            Frames(10);
+            ParkMouse();
+            shots.Picture("tofu-bird");
+            engine.SelectedBird = null;
+            engine.View.Zoom = 1f;
+            engine.View.JumpTo(home);
+            Far();
+            Tofu.Set(false);
+        });
+
+        // The Hologram View's sky at the ends of the day, looking toward the sun and away from it, under a clear sky and
+        // a cloudy one, on a few different days, and over the pond. After tofu for the same reason tofu comes late:
+        // its frames would move the scenes above.
+        shots.Scene("sky", () =>
+        {
+            double day = engine.Clock.Days;
+            float yaw = engine.View.Yaw, cover = engine.Weather.FairCover;
+            Bare(() =>
+            {
+                engine.Camera.EnterHologramView();
+                FramesUntil(() => engine.Camera.Immersion >= 1f && !engine.Camera.IsChangingView, 900, "the dive into the garden");
+                Advance(8f);
+                for (int i = 0; i < 6; i++)
+                {
+                    engine.Clock.Days = Math.Floor(day) + i;
+                    engine.Clock.Refresh();
+                    FairCover(i % 2 == 0 ? 0f : 0.45f);
+                    SkyPicture($"sunrise-{i + 1}", engine.Clock.Sunrise + 0.15f, toSun: true);
+                    SkyPicture($"sunset-{i + 1}", engine.Clock.Sunset - 0.15f, toSun: true);
+                }
+                SkyPicture("sunset-far-side", engine.Clock.Sunset + 0.2f, toSun: false);
+                SkyPicture("afterglow", engine.Clock.Sunset + 0.6f, toSun: true);
+                SkyPicture("sky-noon", 12f, toSun: false);
+                SkyPicture("sky-night", 0.5f, toSun: false);
+                FairCover(0f);
+                SkyPicture("far-side-clear", engine.Clock.Sunset + 0.2f, toSun: false);
+                SkyPicture("afterglow-clear", engine.Clock.Sunset + 0.6f, toSun: true);
+                FairCover(0.45f);
+                if (Pool.Current != null)
+                {
+                    engine.View.JumpTo(Pool.Current.Lobes[0].Center);
+                    SkyPicture("sunset-pond", engine.Clock.Sunset - 0.15f, toSun: true, pitch: 0.25f);
+                    SkyPicture("noon-pond", 12f, toSun: false, pitch: 0.25f);
+                }
+                engine.Camera.LeaveHologramView();
+                FramesUntil(() => engine.Camera.Immersion <= 0f && !engine.Camera.IsChangingView, 900, "the way back out");
+                Close();
+                Hour(engine.Clock.Sunset - 0.15f);
+                Advance(3f);
+                shots.Picture("sunset-room");
+                Hour(12f);
+                shots.Picture("noon-room");
+            });
+            engine.Clock.Days = day;
+            engine.View.Yaw = yaw;
+            engine.View.JumpTo(home);
+            FairCover(cover);
+            Hour(12f);
+        });
+
+        // The tofu test's note box: empty with the tag below it (in play the tag is gone by then), then holding a long
+        // pasted note, both beside the Tab tools panel whose look they share, and the long note at the largest text size.
+        shots.Scene("tofu-note", () =>
+        {
+            const string note = "sounds come on too suddenly in creek\r\nBIRDS don't usually walk around in the same spot for that long, "
+                + "we need more places and things for them to roost on\r\nthe pouring sound doesn't come across as seeds falling to me\r\n"
+                + "the bucket is too high up when you're in hologram view\r\nwe should be able to see named birds in the tofu test";
+            engine.UI.ShowTools = true;
+            ParkMouse();
+            Tofu.Set(true);
+            Tofu.OpenNote();
+            shots.Picture("tofu-note-empty");
+            Tofu.Set(false);
+            Tofu.OpenNote(note);
+            shots.Picture("tofu-note-long");
+            Tofu.CloseNote();
+            TextSize.Set(TextSize.Steps[^1]);
+            try
+            {
+                Frames(2);    // the panels' scale is worked out while the garden runs, which waits while the box is open
+                Tofu.OpenNote(note);
+                shots.Picture("tofu-note-large");
+                Tofu.CloseNote();
+            }
+            finally { TextSize.Set(1f); }
+            engine.UI.ShowTools = false;
+            Frames(2);
+        });
+
+        // Pouring at a feeder by pointing at its upper part, not its foot (5.63): the seed must land in it. Then a pour on
+        // bare ground, and both again from inside the garden. Last, as it moves everything after it.
+        shots.Scene("feeder-pour", () =>
+        {
+            TwoFeeders(out Feeder tray, out Feeder tube);
+            Close();
+            engine.View.JumpTo(home);
+            engine.Bucket.Bucket.Pour(SeedType.Corn, 40f);
+            Frames(5);
+            foreach (Feeder feeder in new[] { tray, tube })
+            {
+                feeder.Seed?.ClearAway();
+                Frames(30);
+                string name = feeder.Style.ToString().ToLowerInvariant();
+                PourAt(feeder.Position + new Vector3(0f, feeder.Info.CatchHeight * 0.85f, 0f), 45, $"feeder-pour-{name}");
+                AdvanceUntil(() => !World.Instance.GetAllEntities<Food>().Any(f => f.IsPoured && !f.IsLanded), 10f, "the pour landing");
+                if (feeder.Held < 0.5f) throw new InvalidOperationException($"poured at the top of the {name} but it holds {feeder.Held:0.00}");
+                if (FeederGauge.Shown != feeder) throw new InvalidOperationException($"no gauge on the hovered {name}");
+                Frames(30);
+                shots.Picture($"feeder-gauge-{name}");
+            }
+            Vector3 bare = Terrain.OnGround(new Vector3(home.X + 0.2f, 0f, home.Y + 1.6f));
+            PourAt(bare, 45, "feeder-pour-ground");
+            engine.Camera.EnterHologramView();
+            FramesUntil(() => engine.Camera.Immersion >= 1f && !engine.Camera.IsChangingView, 900, "the dive into the garden");
+            engine.Camera.HoloPitch = 0.3f;
+            ParkMouse();
+            Advance(8f);
+            PourAt(bare, 45, "feeder-pour-inside-ground");
+            PourAt(tray.Position + new Vector3(0f, tray.Info.CatchHeight * 0.85f, 0f), 45, "feeder-pour-inside-tray");
+            engine.Camera.LeaveHologramView();
+            FramesUntil(() => engine.Camera.Immersion <= 0f && !engine.Camera.IsChangingView, 900, "the way back out");
+            engine.Bucket.Bucket.Take(100f);
+            ParkMouse();
+            Far();
+        });
+
+        // The storybook birds (BirdSculpt.cs) held still on clear ground (last, so the scenes above keep
+        // their pictures): standing, their busier poses, asleep at night, and
+        // seen from inside the garden. The last picture is the same three as the old part birds (the Tab panel's switch).
+        shots.Scene("storybook", () =>
+        {
+            Vector2 spot = ClearGround(3f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the birds");
+            (Species species, int look)[] first = { (Species.Emberwing, 0), (Species.Emberwing, 1), (Species.DuskDove, 0) };
+            (Species species, int look)[] second = { (Species.Emberwing, 0), (Species.Gildfinch, 0), (Species.Frostcrest, 0) };
+            var cast = first;
+            float cover = engine.Weather.FairCover;
+            FairCover(0f);
+            engine.View.Zoom = BirdZoom * 0.75f;
+            engine.View.JumpTo(spot);
+            Close();
+            Frames(5);
+            engine.Paused = true;    // so nobody walks off
+            try
+            {
+                Bare(() =>
+                {
+                    Pose("storybook", 0.6f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+                    Pose("storybook-side", MathF.PI / 2f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+                    Pose("storybook-back", MathF.PI + 0.5f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+                    Pose("storybook-poses", 0.9f, BirdPose.Peck, BirdPose.Fly, BirdPose.Walk);
+                    Pose("storybook-poses-2", 0.4f, BirdPose.Bathe, BirdPose.Squabble, BirdPose.LookAround);
+                    Hour(engine.Clock.Sunset - 0.15f);
+                    Pose("storybook-sunset", 0.6f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+                    Hour(0.5f);
+                    Pose("storybook-night", 0.6f, BirdPose.Roost, BirdPose.Idle, BirdPose.Idle);
+                    Hour(12f);
+                    cast = second;
+                    Pose("storybook-more", 0.6f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+                    Pose("storybook-more-side", MathF.PI / 2f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+                    Pose("storybook-more-back", MathF.PI + 0.5f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+                    Pose("storybook-more-poses", 0.9f, BirdPose.Peck, BirdPose.Fly, BirdPose.Fly);
+                    cast = first;
+                    BirdSculptDrawing.Enabled = false;
+                    Pose("storybook-off", 0.6f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+                    BirdSculptDrawing.Enabled = true;
+                    engine.View.Zoom = 1f;
+                    engine.View.JumpTo(spot);
+                    engine.Camera.EnterHologramView();
+                    FramesUntil(() => engine.Camera.Immersion >= 1f && !engine.Camera.IsChangingView, 900, "the dive into the garden");
+                    Pose("storybook-inside", 0.5f, BirdPose.Idle, BirdPose.Peck, BirdPose.Idle);
+                    cast = second;
+                    Pose("storybook-more-inside", 0.5f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+                    engine.Camera.LeaveHologramView();
+                    FramesUntil(() => engine.Camera.Immersion <= 0f && !engine.Camera.IsChangingView, 900, "the way back out");
+                });
+            }
+            finally
+            {
+                BirdSculptDrawing.Enabled = true;
+                engine.Paused = false;
+                engine.View.Zoom = 1f;
+                engine.View.JumpTo(home);
+                Hour(12f);
+                FairCover(cover);
+                Far();
+            }
+
+            // Sets the three down side by side, each in its pose and turned the same way, takes the picture, takes them away
+            void Pose(string name, float heading, params BirdPose[] poses)
+            {
+                List<Bird> birds = new();
+                for (int i = 0; i < cast.Length; i++)
+                {
+                    Vector2 at = spot + new Vector2((i - 1) * 1.05f, 0.2f);
+                    Bird bird = new Bird(cast[i].species, "") { Quiet = true };
+                    bird.UseLook(cast[i].species.BuiltInLooks[cast[i].look]);
+                    bird.Position = new Vector3(at.X, Terrain.HeightAt(new Vector3(at.X, 0f, at.Y)) + bird.GroundY, at.Y);
+                    bird.Heading = heading;
+                    bird.HopPhase = MathF.PI / 2f;    // the bottom of a peck, the middle of a step
+                    bird.Pose = poses[i];
+                    birds.Add(bird);
+                    World.Instance.AddEntity(bird);
+                }
+                World.Instance.FlushChanges();
+                shots.Picture(name);
+                foreach (Bird bird in birds) World.Instance.RemoveEntity(bird);
+                World.Instance.FlushChanges();
+            }
+        });
+
         shots.Finish();
+    }
+
+    // One picture of the sky from inside the garden at this hour, facing the sun's side of the horizon or the side opposite.
+    private static void SkyPicture(string name, float hour, bool toSun, float pitch = 0.08f)
+    {
+        Hour(hour);
+        Vector2 way = MathEx.Flat(engine.Clock.SunDirection) * (toSun ? 1f : -1f);
+        engine.View.Yaw = MathF.Atan2(way.X, -way.Y);
+        engine.Camera.HoloPitch = pitch;
+        Advance(1f);
+        shots.Picture(name);
+    }
+
+    // The garden's two feeders.
+    private static void TwoFeeders(out Feeder tray, out Feeder tube)
+    {
+        List<Feeder> feeders = World.Instance.GetAllEntities<Feeder>().ToList();
+        tray = feeders.First(f => f.Style == FeederStyle.Tray);
+        tube = feeders.First(f => f.Style == FeederStyle.Tube);
+    }
+
+    // Points at this world spot, holds the right button for some frames, takes the picture while pouring, and lets go.
+    private static void PourAt(Vector3 world, int frames, string picture)
+    {
+        Vector2 at = Raylib.GetWorldToScreen(engine.View.BoxToScene(engine.View.ToLocal(world)), engine.Camera.HologramCamera);
+        Input.SetMousePosition((int)at.X, (int)at.Y);
+        Frames(3);
+        ScriptedInput script = Input.Source as ScriptedInput ?? throw new InvalidOperationException("the shots run has no scripted input");
+        script.Hold(MouseButton.Right);
+        Frames(frames);
+        shots.Picture(picture);
+        script.Release(MouseButton.Right);
+        Frames(5);
     }
 
     // A left click where the mouse is, through the tool run's scripted input (pressed one frame, let go the next).

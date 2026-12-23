@@ -1,24 +1,27 @@
 using System.Numerics;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
 // Draws a BirbShape part by part, through the hologram shader so birbs get fog and glow.
 // The meshes come from PartLibrary and the motion from BirbAnimator; this file only places them.
+// A shape with a storybook bird (BirbShape.Sculpt) is handed to BirdSculptDrawing instead.
 public static class BirbBuilder
 {
     private static Shader shader;
     private static int locFlatShade;
 
-    public static void Load(Shader holoShader)
+    public static void Load(Shader holoShader, Shader birdShader)
     {
         shader = holoShader;
         locFlatShade = Raylib.GetShaderLocation(shader, "flatShade");
         PartLibrary.Load(shader);
+        BirdSculptDrawing.Load(birdShader);
     }
 
     public static void Unload()
     {
         PartLibrary.Unload();
+        BirdSculptDrawing.Unload();
     }
 
     // position: where the shape's origin goes in the scene. yaw: radians, 0 = facing +Z.
@@ -33,6 +36,12 @@ public static class BirbBuilder
         Matrix4x4 placeBird = Raymath.MatrixMultiply(
             Raymath.MatrixMultiply(Raymath.MatrixScale(scale, scale, scale), Raymath.MatrixRotateY(yaw)),
             Raymath.MatrixTranslate(position.X, position.Y, position.Z));
+
+        if (BirdSculptDrawing.Shows(shape))
+        {
+            BirdSculptDrawing.Draw(shape.Sculpt!, placeBird, shape.GetBounds().Min.Y, tint, motion);
+            return;
+        }
 
         Raylib.SetShaderValue(shader, locFlatShade, 1, ShaderUniformDataType.Int);
         foreach (BirbPart part in shape.Parts)

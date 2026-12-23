@@ -1,9 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
-  <ItemGroup><PackageReference Include="Raylib-cs" Version="8.0.0" /></ItemGroup>
+  <!-- Raylib-cs comes through Birb Engine, which also makes the picture sheet (ModelSheet); no ImGui needed here -->
+  <Import Project="../../../birb-engine/NoImGui.props" />
+  <ItemGroup><ProjectReference Include="../../../birb-engine/BirbEngine.csproj" /></ItemGroup>
   <ItemGroup>
     <Compile Include="../../PartKit.cs" />
     <Compile Include="../../BirbShape.cs" />
+    <Compile Include="../../BirdSculpt.cs" />
+    <Compile Include="../../BirdSculptDrawing.cs" />
+    <Compile Include="../../BirbMotion.cs" />
     <Compile Include="../../MotionStyle.cs" />
     <Compile Include="../../Enums.cs" />
     <Compile Include="../../BirbRecipe.cs" />

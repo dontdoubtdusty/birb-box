@@ -3,7 +3,9 @@ using Raylib_cs;
 public enum SeedType { Corn, Millet, Thistle, BlueBarley, Wild }
 public enum FeederStyle { Tray, Tube }
 public enum Trait { FaintHearted, Wary, StoutHearted, Dainty, BigEater, Hearthbound, Wayfarer, Hushed, TownCrier, EarlyRiser, NightOwl, RainProud, Dabbler, Watchman, Particular, OathKeeper, OpenHanded }
-public static class Assets { public static string? ProjectFolder { get { for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent) if (Directory.Exists(Path.Combine(d.FullName, "resources", "recipes"))) return d.FullName; return null; } } public static string PathTo(string f) => f; }
+public static class Assets { public static string? ProjectFolder { get { for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent) if (Directory.Exists(Path.Combine(d.FullName, "resources", "recipes"))) return d.FullName; return null; } } public static string PathTo(string f) => Path.Combine(ProjectFolder ?? "", "resources", f); }
+public static class EventLog { public static void Add(string line) => Console.WriteLine(line); }
+public static class DrawStats { public static void CountModel() { } }
 // Mirror of Recipes.BuildShape's color rules (scratch only).
 public static class MiniRecipes
 {

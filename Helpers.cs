@@ -1,6 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
 // Small shared pieces that several files used to define for themselves.
 
@@ -60,7 +60,7 @@ public static class Palette
     public static int GlowAlpha(int alpha, float brightness) => (int)MathF.Min(255f, alpha * brightness);
 }
 
-// The game's random numbers. Range, Chance and Next draw from one seeded generator (Raykit's GameRandom) that is
+// The game's random numbers. Range, Chance and Next draw from one seeded generator (Birb Engine's GameRandom) that is
 // saved with the world, so a seed gives the same garden and the same birds every time (tool runs: --run smoke
 // --seed 1). Gameplay and world code use these; only the game's update may call them.
 // Sound, music, radio and other looks-only randomness that must not shift the game's sequence (or that runs off

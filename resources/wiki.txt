@@ -31,7 +31,7 @@
 
 == main | Main page | Getting started
 @portal Getting started | shot:room
-@portal The cabin | shot:designer
+@portal The cabin | shot:store-night
 @portal The garden | shot:pool
 @portal Time and weather | shot:dusk
 @portal Birds | shot:card
@@ -70,7 +70,6 @@ Its maker loves the Middle Ages, which is why the birds are called Emberwings an
 - Scatter seed and fill feeders, so birds come and stay. See [[feeding]].
 - Watch and get to know them: each bird has a name, a few [[traits]] and a favorite seed.
 - Pick up the feathers they drop and spend them on seed and feeders. See [[feathers]].
-- Design your own birds in the [[designer]].
 
 ## The cozy rule
 Nothing in Birb Cube punishes you. Birds never die of neglect: a hungry bird leaves, and may come back. Time passes only while the game is running. Paying attention gets you more, but looking away costs nothing.
@@ -121,11 +120,11 @@ These are also listed in the game: Esc, then Controls.
 | P or Space | Pause |
 | 1, 2, 3 | Normal speed, twice, four times |
 | - and + | One speed slower or faster |
-| B | The [[designer]] |
 | Tab | The tools panel |
 | F | Fullscreen |
 | F1 | This wiki, in your browser |
 | F9 | Save a screenshot |
+| F7 | Tofu test: the garden as plain blocks with no sound; F7 again to stop and leave a note (typed, or pasted with Ctrl+V) |
 | Esc | The [[menu]] |
 | Arrow keys, Enter | Move round the [[menu]] and pick |
 
@@ -155,7 +154,6 @@ The Hologram View is for the birds only, not the store.
 @see saving, controls, accessibility
 Esc opens the menu and pauses the garden; closing it puts things back as they were.
 - Resume: back to the game.
-- Birb Designer: see [[designer]].
 - Wiki: opens this wiki in your browser.
 - Fullscreen or Windowed.
 - Settings: volumes (master, the hologram's hum, birds, effects), hand color (a strip of shades, or Groening yellow), fullscreen type, name tags (birds you named, all birds, or off), hologram quality (high, medium, low), lightning glow (soft, faint, off), and what stands on the table beside the cube: the [[radio]] or the [[tv|TV]].
@@ -309,7 +307,7 @@ Seed that lands in the water sinks. Feathers that fall in wash up on the shore. 
 @info Runs: Through the whole land
 @cat The garden, Water
 @see wellspring
-The creek runs in from the fog at one edge of the world, through the [[wellspring|Wellspring]], and out past the far edge. You hear it when the view is near.
+The creek runs in from the fog at one edge of the world, through the [[wellspring|Wellspring]], and out past the far edge. You hear it, a few seconds after the view comes near. Like the pond, it mirrors the color of the sky.
 
 Birds hop across the narrow stretches and fly over the wide ones. They drink and bathe at its shallow edges too. Seed that lands in it drifts downstream and sinks. It rises a little after [[weather|rain]] and goes back down as the ground dries.
 
@@ -335,6 +333,8 @@ A heap of seed that rots away sometimes comes up as a grassy tuft. It grows seed
 @cat Time and weather
 @see seasons, holoview, traits
 A full day and night takes about a quarter of an hour at normal speed. The day dial and the right column show the time. Only the garden has day and night; the cabin stays the same.
+
+No two sunrises or sunsets look quite the same. Some are gold, some rose, peach or violet, and now and then one is a blazing red. Thin, high clouds catch the color on some days. The best view is from inside the garden, in the [[holoview]], and the pond and creek mirror the sky.
 
 At night birds glow a little brighter, so you can still see and click them.
 
@@ -507,7 +507,6 @@ Each bird keeps a short record of what has happened to it, shown at the bottom o
 @image shot:emberwing
 @caption An Emberwing
 @info Built in: Four
-@info Your own: Any number, from the Designer
 @cat Species
 @see emberwing, duskdove, gildfinch, frostcrest, designerspecies
 Each species has its own looks, size, color, the seeds it eats, the [[feeders]] it uses, the way its [[traits]] lean, its voice, and a rarity: common, uncommon or rare. Its rarity decides which [[feathers|feather]] it drops.
@@ -516,7 +515,7 @@ Each species has its own looks, size, color, the seeds it eats, the [[feeders]] 
 | [[duskdove]] | Common | Millet | Tray only | Dusk Down |
 | [[gildfinch]] | Uncommon | Thistle | Turret best, Tray | Gild Quill |
 | [[frostcrest]] | Rare | Blue Barley | Tray, Turret | Rime Feather |
-The common and uncommon birds also pick at wild seed. You can add species of your own in the [[designer]]: see [[designerspecies]].
+The common and uncommon birds also pick at wild seed.
 
 == emberwing | Emberwing | Species
 @image shot:emberwing
@@ -529,7 +528,7 @@ The common and uncommon birds also pick at wild seed. You can add species of you
 @info Looks: Cock and hen
 @cat Species
 @see seed, duskdove, traits
-A red, medium-sized bird, usually the first to find your corn. It comes as a cock or a hen. Emberwings lean bold and loud: many are Stout-hearted, Town Criers, Early Risers or Rain-proud, and few are Faint-hearted.
+A red, medium-sized bird with a pointed crest, usually the first to find your corn. It comes as a cock, red with a black mask, or a hen, tan with red wings and a red-tipped crest. Emberwings lean bold and loud: many are Stout-hearted, Town Criers, Early Risers or Rain-proud, and few are Faint-hearted.
 
 == duskdove | Dusk Dove | Species
 @image shot:duskdove
@@ -541,7 +540,7 @@ A red, medium-sized bird, usually the first to find your corn. It comes as a coc
 @info Feather: Dusk Down (Common)
 @cat Species
 @see daynight, feeders, emberwing
-A pale gray dove, the biggest of the built-in birds. Doves eat out of the Almoner's Tray but can't perch on the Turret Feeder. They lean shy and quiet, and many are Night Owls, so they are the birds you see most at night. Few are Stout-hearted, Early Risers or Rain-proud.
+A soft brown dove with a gray cap, a pinkish breast, spotted wings and a long tail, the biggest of the built-in birds. Doves eat out of the Almoner's Tray but can't perch on the Turret Feeder. They lean shy and quiet, and many are Night Owls, so they are the birds you see most at night. Few are Stout-hearted, Early Risers or Rain-proud.
 
 == gildfinch | Gildfinch | Species
 @image shot:gildfinch
@@ -553,7 +552,7 @@ A pale gray dove, the biggest of the built-in birds. Doves eat out of the Almone
 @info Feather: Gild Quill (Uncommon)
 @cat Species
 @see feeders, seed, frostcrest
-A small golden-orange finch, the smallest of the built-in birds. Gildfinches love thistle and like the Turret Feeder best. They lean Dainty, Town Crier, Wayfarer and Early Riser. As an uncommon bird, a Gildfinch drops Uncommon Feathers, which buy thistle and the Turret Feeder.
+A small golden finch with a black cap and white bars on its black wings, the smallest of the built-in birds. Gildfinches love thistle and like the Turret Feeder best. They lean Dainty, Town Crier, Wayfarer and Early Riser. As an uncommon bird, a Gildfinch drops Uncommon Feathers, which buy thistle and the Turret Feeder.
 
 == frostcrest | Frostcrest | Species
 @image shot:frostcrest
@@ -565,7 +564,7 @@ A small golden-orange finch, the smallest of the built-in birds. Gildfinches lov
 @info Feather: Rime Feather (Rare)
 @cat Species
 @see lure, seed, gildfinch
-A rare blue bird. Until you have seen one in the cube, only Blue Barley draws it. A lured Frostcrest flies straight in. Once one has been spotted, it also comes for corn now and then.
+A rare blue cousin of the [[emberwing]], with the same shape and a frosted crest. Until you have seen one in the cube, only Blue Barley draws it. A lured Frostcrest flies straight in. Once one has been spotted, it also comes for corn now and then.
 
 Frostcrests lean Wayfarer, Hushed, Wary, Night Owl and Rain-proud. Once you have seen one, a Frostcrest can also mind the store's counter.
 
@@ -576,7 +575,7 @@ Your first Blue Barley comes from the crate by the [[granary|store's]] door. See
 @info Feather: "<Name> Feather"
 @cat Species, Making birbs
 @see designer, species, recipes
-In the [[designer]]'s Species section you can make a species of your own: its name, map color, size, rarity, the seeds it likes, how its traits lean, the feeders it uses and which built-in bird's voice it borrows (at its own pitch). A new species copies its details from one you pick, then you change what you like. Each edit saves at once.
+The [[designer]] is put away for now, so new species can't be made; ones made before still visit. In its Species section you can make a species of your own: its name, map color, size, rarity, the seeds it likes, how its traits lean, the feeders it uses and which built-in bird's voice it borrows (at its own pitch). A new species copies its details from one you pick, then you change what you like. Each edit saves at once.
 
 A common or uncommon Designer species gets its own share of arrivals, drawn by the seeds it likes. A rare one needs a lure seed, like the [[frostcrest]]. Its feather is named after it, for example "Mossback Feather".
 
@@ -635,7 +634,7 @@ The left column holds your seed bags and the see-through seed bucket.
 @info Pour: Hold the right mouse button
 @cat Feeding
 @see bucket, feeders, spots, yourseed
-Hold the right mouse button over the garden. The bucket follows your mouse and seed pours where it hangs: it takes shape as it leaves the bucket's lip, and a glowing puff rises where it lands. A tap pours a pinch; holding pours faster. Pouring in one place grows one mound, newer seed on top of older. Dragging leaves a trail. Hold it over a [[feeders|feeder]] to fill it.
+Hold the right mouse button over the garden. The bucket follows your mouse and seed pours where it hangs: it takes shape as it leaves the bucket's lip, and a glowing puff rises where it lands. A tap pours a pinch; holding pours faster. Pouring in one place grows one mound, newer seed on top of older. Dragging leaves a trail. Point anywhere on a [[feeders|feeder]] to pour into it: the bucket rises over it, and a gauge beside it shows how full it is.
 
 ## Good pours
 One big, unbroken pour of seed something eats can call a bird in: a little after you let go, a bird may fly in low out of the fog toward it, often a [[regulars|regular]] who is away. Not at night, and less in the rain.
@@ -655,7 +654,7 @@ Seed in a feeder stays fresh and draws birds better than seed on the ground, so 
 After buying one, go back to the birds and click the dirt to set it down. It can't go next to another feeder, on a rock or in the water. A feeder turns paler while the mouse is over it, and the pointer becomes a hand. Click it to select it; its card has Move (pick it up and click the dirt to set it down again) and Center.
 
 ## Filling it
-Pour seed over it: seed that falls inside is caught. A feeder holds only so much; the rest spills onto the dirt. When you fill one, a few peckish birds nearby notice and come over.
+Point anywhere on it and pour. A gauge beside the feeder shows how full it is, and turns amber when it is nearly full; rest the mouse on a feeder to see the gauge without pouring. A feeder holds only so much; the rest spills onto the dirt. When you fill one, a few peckish birds nearby notice and come over.
 
 == yourseed | Birds and your seed | Feeding
 @info Notice: Hungry birds nearby
@@ -778,9 +777,11 @@ A gust drops a few piles of seed near where you are looking: seed the birds in t
 == designer | The Birb Designer | Making birbs
 @image shot:designer
 @caption The Designer, with an Emberwing on the stand
-@info Open: B, or the Esc menu
+@info Status: Put away for now
 @cat Making birbs, Interface
 @see designerspecies, recipes
+The Birb Designer is put away for now: nothing in the game opens it. Species you made with it still visit; designs you saved for the built-in birds are kept but stay out of the garden for now. This page describes it as it was.
+
 The Birb Designer takes over the cube while it is open and pauses the garden. The birb stands in the middle in daylight; drag to turn it.
 - Edit its parts: each part has a shape, size, place, turn and color. The selected part can be highlighted.
 - Preview: test poses (hop, walk, peck, sip, bathe and more) and a zoom.
@@ -791,8 +792,8 @@ The Birb Designer takes over the cube while it is open and pauses the garden. Th
 Give eye parts the Eye role so they blink.
 
 == recipes | Recipe birbs | Making birbs
-@image shot:gildfinch
-@caption The Gildfinch, built from a kit of shaped parts
+@image shot:designer
+@caption The Birb Designer, where the recipes are shown
 @info Where: The Designer's Recipes section
 @info Status: Drafts, gallery only
 @cat Making birbs

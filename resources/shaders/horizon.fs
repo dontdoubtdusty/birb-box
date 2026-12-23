@@ -3,7 +3,7 @@
 // The Hologram View's sky (HorizonSky.cs): drawn over the whole screen behind the hologram while you stand in the garden.
 // A sky that follows the time of day, the sun or moon, stars at night, and three faint rows of hills and trees on the
 // horizon that rise out of the mist. In a storm, lightning glows in the clouds and a far strike can show a faint bolt
-// over the treeline; after rain, a rainbow can stand opposite the sun. Everything is worked out from the direction each pixel looks in, turned back into
+// over the treeline; high, wispy clouds catch the low sun's color, and a rosy band rises opposite it; after rain, a rainbow can stand opposite the sun. Everything is worked out from the direction each pixel looks in, turned back into
 // box space so the sky and the treeline turn with the garden. The garden's own fog fades into the horizon color.
 
 in vec2 fragTexCoord;
@@ -20,6 +20,13 @@ uniform vec3 moonDir;         // toward the moon, in box space
 uniform vec3 skyZenith;       // straight up
 uniform vec3 skyHorizon;      // at the horizon (the fog's haze matches it)
 uniform vec3 sunGlow;         // the warm glow around the sun and along the horizon on its side; strongest at dawn and dusk
+uniform vec3 highGlow;        // a second glow above that one, reaching higher; only at dawn and dusk
+uniform vec3 belt;            // the rosy band on the side of the sky away from the sun, while it's at the horizon
+uniform float shadowTop;      // the top of the dark band under it (radians above the horizon): the ground's own shadow, rising
+uniform vec3 sunColor;        // the sun's disc: pale high up, golden orange at its rim when low
+uniform float sunSize;        // ...and its radius (radians), a little bigger when low
+uniform float wisps;          // how many high, wispy clouds there are (SkyMood.Wisps): 0 none
+uniform vec3 wispColor;       // their own color; the sun's glow is added to it
 uniform vec3 treeNear;        // the nearest row of trees, and the farthest row of hills
 uniform vec3 treeFar;
 uniform float stars;          // how much the stars and moon show: 0 by day, 1 at night (less under cloud)
@@ -44,7 +51,6 @@ uniform vec2 rainFront;       // which way the rain moved off, in box space (x, 
 out vec4 finalColor;
 
 // SHAPES (radians above the horizon)
-const float SunSize = 0.022;
 const float MoonSize = 0.016;
 const float StarCells = 140.0;    // star cells per unit of direction; more is finer
 const float StarShare = 0.02;     // share of cells with a star
@@ -52,6 +58,14 @@ const float RidgeGlow = 0.05;     // the faint hologram line along the nearest r
 const float CloudHeight = 8.0;    // how high the cloud layer is, in world units (sets how big clouds look overhead)
 const float CloudOpacity = 0.92;  // how much a cloud's thick middle hides what's behind it
 const float Earthshine = 0.12;    // the moon's dark side, faintly lit, at night
+
+const float SoftFrom = 0.8;       // the sky's brightness is squeezed gently above this...
+const float SoftShare = 0.45;     // ...by this much (0 clips, 1 keeps every color but loses the glare around the sun)
+
+// HIGH, WISPY CLOUDS
+const float WispHeight = 14.0;    // how high they are, in world units: well above the others, so they drift past more slowly
+const vec2 WispWay = vec2(0.94, 0.34);    // the high wind that draws them out (always the same, so they never swing round)
+const float WispOpacity = 0.7;
 
 // LIGHTNING
 const vec3 FlashColor = vec3(0.62, 0.68, 0.88);    // a cool blue-white
@@ -99,6 +113,17 @@ float cloudField(vec2 world, float cover)
     f = (f - 0.5) * 1.8 + 0.5;
     float threshold = mix(0.85, 0.0, cover);
     return smoothstep(threshold, threshold + 0.12, f);
+}
+
+// The high clouds, by world position: long thin streaks in loose patches. 0 open sky, 1 the middle of a streak.
+float wispField(vec2 world)
+{
+    vec2 p = world - cloudDrift * 0.5;
+    vec2 q = vec2(dot(p, WispWay) * 0.035, dot(p, vec2(-WispWay.y, WispWay.x)) * 0.13);
+    q += (vec2(noise(q * 1.3 + 4.7), noise(q * 1.3 + 9.2)) - 0.5) * vec2(0.5, 0.7);    // bends the streaks a little
+    float f = noise(q) * 0.45 + noise(q * vec2(2.1, 3.1) + 5.3) * 0.33 + noise(q * vec2(4.0, 8.3) + 2.9) * 0.22;
+    float patches = smoothstep(0.25, 0.65, noise(p * 0.028 + 13.1));
+    return smoothstep(0.42, 0.82, f) * patches;
 }
 
 // A soft spectrum, 0 violet to 1 red, eased a little toward white so it sits in the hologram's palette.
@@ -185,10 +210,18 @@ void main()
 
     // The warm glow: a wide band along the horizon on the sun's side, and a softer halo around the sun itself
     vec2 sunCompass = length(sunDir.xz) > 0.0001 ? normalize(sunDir.xz) : vec2(1.0, 0.0);
-    float sunSide = max(dot(compass, sunCompass), 0.0);
+    float facingSun = dot(compass, sunCompass);
+    float sunSide = max(facingSun, 0.0);
     float band = exp(-pow(max(el, 0.0) / 0.18, 2.0)) * pow(sunSide, 3.0);
     float halo = pow(max(dot(d, sunDir), 0.0), 24.0);
-    color += sunGlow * (band * 0.7 + halo * 0.5);
+    float highBand = exp(-pow((max(el, 0.0) - 0.22) / 0.2, 2.0)) * (0.35 + 0.65 * sunSide);
+    color += sunGlow * (band * 0.7 + halo * 0.5) + highGlow * highBand;
+
+    // The far side at dawn and dusk: a rosy band, over the ground's own shadow standing on the horizon as a cool dark one
+    float away = smoothstep(0.0, 0.8, -facingSun);
+    float beltShows = clamp(belt.r * 5.0, 0.0, 1.0) * away;
+    color *= mix(vec3(1.0), vec3(0.74, 0.82, 0.98), beltShows * (1.0 - smoothstep(shadowTop - 0.04, shadowTop + 0.04, el)));
+    color += belt * away * exp(-pow((el - shadowTop - 0.08) / 0.08, 2.0));
 
     // Stars: one in a few cells, each its own brightness, twinkling gently; thinning out toward the horizon
     if (stars > 0.0 && el > 0.0)
@@ -226,8 +259,18 @@ void main()
 
     // The sun: a soft bright disc
     float toSun = acos(clamp(dot(d, sunDir), -1.0, 1.0));
-    float sun = 1.0 - smoothstep(SunSize * 0.7, SunSize, toSun);
-    color = mix(color, vec3(1.0, 0.95, 0.85), sun * sunShows);
+    float sun = 1.0 - smoothstep(sunSize * 0.85, sunSize, toSun);
+    vec3 disc = mix(sunColor, vec3(1.0, 0.98, 0.88), 0.9 * (1.0 - smoothstep(0.0, sunSize, toSun)));    // brightest in its middle
+    color = mix(color, disc, sun * sunShows);
+
+    // The high, wispy clouds, in front of the sun and behind the low clouds: brightest and most colorful toward the sun.
+    // The far ones are drawn closer than they are, so they don't shrink to nothing at the horizon.
+    if (wisps > 0.001 && el > 0.0)
+    {
+        float wisp = wispField(viewCenter + d.xz / (d.y + 0.1) * WispHeight) * wisps * smoothstep(0.02, 0.12, el);
+        vec3 lit = wispColor + (sunGlow * 0.6 + highGlow) * (0.2 + 0.8 * sunSide * sunSide);
+        color = mix(color, lit, wisp * WispOpacity);
+    }
 
     float aa = 1.5 * tanHalfFov * 2.0 / resolution.y;    // about a pixel and a half, as an angle
     float cloudHere = 0.0;    // how much drifting cloud is in front of this pixel (for the rainbow)
@@ -251,6 +294,14 @@ void main()
         cloud += sunGlow * pow(sunSide, 2.0) * (1.0 - 0.5 * here) * 0.9;    // at dawn and dusk the sun's side of the sky lights them rose and gold
         color = mix(color, cloud, density * CloudOpacity);
         cloudHere = density;
+    }
+
+    // The brightest parts ease off instead of only clipping, so a glowing sky keeps more of its color
+    float brightest = max(color.r, max(color.g, color.b));
+    if (brightest > SoftFrom)
+    {
+        float eased = SoftFrom + (1.0 - SoftFrom) * (1.0 - exp(-(brightest - SoftFrom) / (1.0 - SoftFrom)));
+        color = mix(min(color, vec3(1.0)), color * eased / brightest, SoftShare * (1.0 - sun * sunShows * (1.0 - cloudHere)));    // the sun keeps its full light
     }
 
     // The rainbow: a band at 42 degrees around the point opposite the sun, red outside, and a fainter second bow at
@@ -307,6 +358,9 @@ void main()
     color = row(color, el, mid, -0.08, 0.0, mix(treeFar, treeNear, 0.5), aa);
     color = row(color, el, near, -0.16, -0.01, treeNear, aa);
     color += holoColor * RidgeGlow * exp(-pow((el - near) / (aa * 1.5), 2.0));
+
+    // A grain too fine to see, so the wide soft gradients don't show steps
+    color += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
 
     finalColor = vec4(color, alpha);    // normal alpha blending over the fading room
 }

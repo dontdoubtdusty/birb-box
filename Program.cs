@@ -1,12 +1,12 @@
 using System.Runtime.InteropServices;
-using Raykit;
+using BirbEngine;
 
 public class Program
 {
     // Plays the game. Flags for the build, the wiki and tool runs instead:
     //   --wiki-html <file>    writes the wiki page (Wiki.cs) and wiki-problems.txt beside it if links or pictures are broken, then exits
     //   --run <mode> [--seed <n>] [--out <folder>]
-    //                         a tool run (Raykit Harness, kit format in ../claude/kit/tools/README.md): a throwaway world
+    //                         a tool run (Birb Engine Harness, kit format in ../claude/kit/tools/README.md): a throwaway world
     //                         from the seed, never saved; writes a report ending in a verdict line, exit code 0 or 1.
     //                         Modes: smoke (SmokeTest.cs), shots [--scenes a,b] (CheckShots.cs, pictures into --out),
     //                         wiki-shots (WikiShots.cs, pictures into --out), bench [--scenes a,b] (BenchRun.cs, frame times),
@@ -31,7 +31,7 @@ public class Program
             return;
         }
 
-        // One copy per save: a second start brings the running one to the front and quits (Raykit SingleInstance).
+        // One copy per save: a second start brings the running one to the front and quits (Birb Engine SingleInstance).
         using SingleInstance? onlyCopy = SingleInstance.Claim(SaveGame.FilePath);
         if (onlyCopy == null) return;
 

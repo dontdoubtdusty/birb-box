@@ -31,7 +31,7 @@ Run the game and check:
 - [ ] F toggles fullscreen and back; F9 saves a screenshot (a line in the Bird Log)
 - [ ] P, 1/2/3 and -/+ change the speed, and the right speed button lights
 - [ ] Pause menu (Esc) opens and closes; Settings changes stick after a restart
-- [ ] Birb Designer opens, edits, saves, and loads a birb (its preview stays clear and bright, even in rain); its Species dropdown lists every species
+- [ ] (Shelved 2026-12-22, skip) Birb Designer opens, edits, saves, and loads a birb (its preview stays clear and bright, even in rain); its Species dropdown lists every species
 - [ ] Game closes cleanly
 
 Anything that fails goes in the bug log (section 6) before you fix it. If it's broken and you can't fix it in about 20 minutes, discard changes and try a smaller step.

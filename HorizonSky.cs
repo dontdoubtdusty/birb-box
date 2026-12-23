@@ -1,15 +1,17 @@
 using System.Numerics;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
 // The Hologram View's sky: what you see past the garden's far fog while standing in it (see HoloCamera.Immersion).
 // A sky that follows the time of day (blue by day, a warm glow on the sun's side at dawn and dusk, stars and the moon
 // at night, grayer under rain clouds and darker in a storm), with three faint rows of hills and trees on the horizon,
 // rising out of the mist. In a storm the lightning glows inside the clouds (all over for a close strike, on its own side
 // for a far one), and some far strikes show a faint bolt over the treeline. After rain, a rainbow can stand opposite the sun.
+// No two sunrises or sunsets are quite alike: SkyMood leans the colors a different way each time and sets how many high,
+// wispy clouds catch them. The low sun is bigger and deeper in color, and a rosy band rises on the far side of the sky.
 // It turns with the garden, so it reads as the land around it. The shapes are drawn by horizon.fs; this class works
 // out the colors for this moment and hands them over. Horizon is also what the garden's fog fades into in this view,
-// so the ground melts into the sky at the far edge.
+// so the ground melts into the sky at the far edge, and the garden's water mirrors these colors (skyInWater in hologram.fs).
 //
 // Nothing in here changes the world. Drawn over the whole screen behind the hologram, faded in as the camera steps
 // into the garden (replacing the room).
@@ -35,6 +37,14 @@ public class HorizonSky
     private const float CloudGray = 0.85f;          // how gray the sky goes under full cloud
     private const float CloudDarken = 0.8f;         // how bright that gray is, as a share of the clear sky's brightness
     private const float DayMoon = 0.35f;            // how much the moon shows by day (a pale ghost of it)
+    // THE LOW SUN AND ITS COLORS (sun elevations in degrees)
+    private static readonly Vector3 HighSun = new Vector3(1f, 0.95f, 0.85f), LowSun = new Vector3(1f, 0.78f, 0.42f);    // the disc's rim high up, and at the horizon (its middle stays pale)
+    private const float LowSunFrom = 12f, LowSunFull = 2f;    // it starts to turn below the first and is all the way there at the second
+    private const float SunSize = 0.022f, LowSunSize = 0.032f;    // the disc's radius (radians)
+    private const float MoodGlowLevel = 0.36f;      // the brightness the moods' glows were picked at; the SKY KEYS set how bright each moment is
+    private const float ShadowLow = 0.05f, ShadowHigh = 0.2f;     // the top of the dark band under the rosy one (radians), at sunset and well after it
+    private const float WispBright = 1.22f;         // the high clouds, against the horizon's color
+
     private const float StormDarken = 0.35f;        // a full storm darkens the sky and its clouds by this share
 
     // THE DRIFTING CLOUDS (5.05; their shapes come from cloudField in horizon.fs, the same as their shadows on the ground)
@@ -46,6 +56,12 @@ public class HorizonSky
 
     // This frame's colors (Refresh)
     public Vector3 Horizon { get; private set; } = new Vector3(0.5f);    // the garden's fog fades into this in the Hologram View
+    public Vector3 Zenith => zenith;            // for the sky mirrored in the water
+    public Vector3 Glow => glow;
+    public Vector3 HighGlow => highGlow;
+    public Vector3 SunDirection => sunDir;
+    private Vector3 highGlow, belt, sunColor, wispColor;
+    private float sunSize, shadowTop, wisps;
     private Vector3 zenith, glow, treeNear, treeFar, sunDir, moonDir, cloudLit, cloudShade;
     private float stars, sunShows, moonShows, cloudCover;
     private Vector2 cloudDrift, viewCenter;
@@ -56,6 +72,7 @@ public class HorizonSky
     private int locResolution, locForward, locRight, locUp, locTanHalfFov, locBoxYaw, locSunDir, locMoonDir;
     private int locZenith, locHorizon, locGlow, locTreeNear, locTreeFar, locStars, locSunShows, locMoonShows, locHoloColor, locTime, locAlpha;
     private int locCloudCover, locCloudDrift, locViewCenter, locCloudLit, locCloudShade;
+    private int locHighGlow, locBelt, locShadowTop, locSunColor, locSunSize, locWisps, locWispColor;
     private int locFlash, locFlashDir, locFlashFar, locBolt, locBoltSeed, locRainbow, locRainFront;
 
     public void Load()
@@ -72,6 +89,13 @@ public class HorizonSky
         locZenith = Raylib.GetShaderLocation(shader, "skyZenith");
         locHorizon = Raylib.GetShaderLocation(shader, "skyHorizon");
         locGlow = Raylib.GetShaderLocation(shader, "sunGlow");
+        locHighGlow = Raylib.GetShaderLocation(shader, "highGlow");
+        locBelt = Raylib.GetShaderLocation(shader, "belt");
+        locShadowTop = Raylib.GetShaderLocation(shader, "shadowTop");
+        locSunColor = Raylib.GetShaderLocation(shader, "sunColor");
+        locSunSize = Raylib.GetShaderLocation(shader, "sunSize");
+        locWisps = Raylib.GetShaderLocation(shader, "wisps");
+        locWispColor = Raylib.GetShaderLocation(shader, "wispColor");
         locTreeNear = Raylib.GetShaderLocation(shader, "treeNear");
         locTreeFar = Raylib.GetShaderLocation(shader, "treeFar");
         locStars = Raylib.GetShaderLocation(shader, "stars");
@@ -102,9 +126,23 @@ public class HorizonSky
     // Works out this moment's colors from the sun's height, the moon, the light on the garden and the clouds.
     // toMoon: where the moon is in the sky; moonLit: how much of its face is lit (0 new, 1 full).
     // light: the garden's light this frame (already dimmed under cloud); cloud: 0 clear to 1 overcast; storm: 0 none to 1 full.
-    public void Refresh(float sunElevation, Vector3 toSun, Vector3 toMoon, float moonLit, DayLight light, float cloud, float storm, Vector3 holoColor)
+    // days: the clock's day count, which picks the sunrise's or sunset's mood and the high clouds.
+    public void Refresh(double days, float sunElevation, Vector3 toSun, Vector3 toMoon, float moonLit, DayLight light, float cloud, float storm, Vector3 holoColor)
     {
         Blend(sunElevation, out zenith, out Vector3 horizon, out glow);
+
+        // This sunrise's or sunset's own colors, while the sun is low
+        SkyMood mood = SkyMood.For(days);
+        float low = MathEx.Smooth(-13f, -6f, sunElevation) * MathEx.Smooth(15f, 6f, sunElevation);
+        float level = Luminance(glow) / MoodGlowLevel;
+        horizon *= Vector3.Lerp(Vector3.One, mood.Horizon, low);
+        glow = Vector3.Lerp(glow, mood.Glow * level, low);
+        highGlow = mood.High * level * low * (1f - cloud);
+        belt = mood.Belt * MathEx.Smooth(-8f, -2f, sunElevation) * MathEx.Smooth(6f, 0f, sunElevation) * (1f - cloud);
+        shadowTop = float.Lerp(ShadowLow, ShadowHigh, MathEx.Smooth(1f, -6f, sunElevation));
+        float lowSun = MathEx.Smooth(LowSunFrom, LowSunFull, sunElevation);
+        sunColor = Vector3.Lerp(HighSun, LowSun, lowSun);
+        sunSize = float.Lerp(SunSize, LowSunSize, lowSun);
 
         // A touch of the hologram's own color, so the sky belongs to the projection
         zenith = TowardHolo(zenith, holoColor);
@@ -117,6 +155,10 @@ public class HorizonSky
         zenith *= 1f - StormDarken * storm;
         horizon *= 1f - StormDarken * storm;
         Horizon = horizon;
+
+        // The high, wispy clouds: a little brighter than the sky; the shader adds the sun's glow to them
+        wisps = SkyMood.Wisps(days) * (1f - cloud);
+        wispColor = horizon * WispBright;
 
         // The trees: their own color in this light, faded into the horizon by distance
         float lightLevel = Luminance(light.Ambient + light.Direct * 0.5f);
@@ -189,6 +231,13 @@ public class HorizonSky
         Raylib.SetShaderValue(shader, locZenith, zenith, ShaderUniformDataType.Vec3);
         Raylib.SetShaderValue(shader, locHorizon, Horizon, ShaderUniformDataType.Vec3);
         Raylib.SetShaderValue(shader, locGlow, glow, ShaderUniformDataType.Vec3);
+        Raylib.SetShaderValue(shader, locHighGlow, highGlow, ShaderUniformDataType.Vec3);
+        Raylib.SetShaderValue(shader, locBelt, belt, ShaderUniformDataType.Vec3);
+        Raylib.SetShaderValue(shader, locShadowTop, shadowTop, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(shader, locSunColor, sunColor, ShaderUniformDataType.Vec3);
+        Raylib.SetShaderValue(shader, locSunSize, sunSize, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(shader, locWisps, wisps, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(shader, locWispColor, wispColor, ShaderUniformDataType.Vec3);
         Raylib.SetShaderValue(shader, locTreeNear, treeNear, ShaderUniformDataType.Vec3);
         Raylib.SetShaderValue(shader, locTreeFar, treeFar, ShaderUniformDataType.Vec3);
         Raylib.SetShaderValue(shader, locStars, stars, ShaderUniformDataType.Float);

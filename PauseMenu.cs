@@ -1,4 +1,4 @@
-using Raykit;
+using BirbEngine;
 using System.Numerics;
 using Raylib_cs;
 
@@ -17,7 +17,7 @@ public class PauseMenu
     private Page page = Page.Main;
     private bool wasPaused;    // the pause state from before the menu opened
 
-    // LAYOUT, in pixels at 100% text size; the player's text size (Raykit TextSize) scales all of it.
+    // LAYOUT, in pixels at 100% text size; the player's text size (Birb Engine TextSize) scales all of it.
     private static int PanelWidth => Px(340);    // one column of buttons
     private static int Pad => Px(20);
     private static int TitleSize => Px(20);
@@ -29,7 +29,7 @@ public class PauseMenu
     private static int SliderRowHeight => Px(38);    // label line plus the track under it
     private static int TrackHeight => Px(6);
     private const int ScreenMargin = 16;             // the panel keeps this far from the window's top and bottom
-    private static int Px(float pixels) => Raykit.TextSize.Px(pixels);
+    private static int Px(float pixels) => BirbEngine.TextSize.Px(pixels);
 
     // SLIDERS (Settings page). The volume ones read and write a level in Sounds; the last sets the hands' shade.
     // Func is "a bit of code that returns a value", Action is "a bit of code that takes one".
@@ -233,7 +233,7 @@ public class PauseMenu
             case Choice.TableSet: engine.PutOnTable(engine.OnTable == TableSetKind.Radio ? TableSetKind.Tv : TableSetKind.Radio); break;
             case Choice.Accessibility: GoTo(Page.Accessibility, engine); break;
             case Choice.ColorAid: ColorFilter.Cycle(); break;
-            case Choice.TextSize: Raykit.TextSize.Cycle(); break;
+            case Choice.TextSize: BirbEngine.TextSize.Cycle(); break;
             case Choice.Controls: GoTo(Page.Controls, engine); break;
             case Choice.NewWorld: GoTo(Page.ConfirmNewWorld, engine); break;
             case Choice.YesNewWorld:
@@ -271,7 +271,7 @@ public class PauseMenu
                 return new()
                 {
                     (Choice.ColorAid, ColorFilter.Label),
-                    (Choice.TextSize, Raykit.TextSize.Label),
+                    (Choice.TextSize, BirbEngine.TextSize.Label),
                     (Choice.Back, "Back"),
                 };
             case Page.ConfirmQuit:
@@ -279,7 +279,7 @@ public class PauseMenu
             case Page.ConfirmNewWorld:
                 return new() { (Choice.YesNewWorld, "Yes, start over"), (Choice.Back, "Cancel") };
             default:
-                return new()
+                List<(Choice, string)> main = new()
                 {
                     (Choice.Resume, "Resume"),
                     (Choice.Designer, engine.Designer.IsOpen ? "Close Birb Designer" : "Birb Designer"),
@@ -291,6 +291,8 @@ public class PauseMenu
                     (Choice.NewWorld, "New world"),
                     (Choice.Quit, "Quit"),
                 };
+                if (BirbDesigner.Shelved) main.RemoveAll(button => button.Item1 == Choice.Designer);
+                return main;
         }
     }
 

@@ -1,6 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
 // The smoke test (BirbCube.exe --run smoke --seed <n>): a fresh world from the seed, the box powered on, then five
 // sim minutes left to run on its own, checked every sim second. It is a quick "does the game still run" check
@@ -8,7 +8,7 @@ using Raykit;
 // checks, what the world looked like at the end, and any errors; the same seed gives the same report apart from
 // its second line, as long as the same species are in the cube (Designer species are the player's own, so the
 // installed copy and the dev build can differ). Never saved, no sound. The window shows while it runs; its input is
-// scripted (Raykit Input), so touching the mouse or keyboard does not change the run.
+// scripted (Birb Engine Input), so touching the mouse or keyboard does not change the run.
 public static class SmokeTest
 {
     private const float Minutes = 5f;              // sim time run after the box is up

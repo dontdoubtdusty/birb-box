@@ -16,3 +16,9 @@ Older rows moved out of `claude/session-log.md` at wrap up, oldest first. Same t
 | 59 | 11-11 | 5.41 | Faceted low-poly bird shapes (drafts); TV start off the main thread; TV volume made linear. | - |
 | 60 | 11-11 | 5.42-5.43 | Seed sounds made in code, feeders fill visibly; birds notice your seed, squabbles, first-bite heart. | - |
 | 61 | 11-19 | 5.45.0 | Gildfinch built from nine Blender parts (`tools/blender/make_finch_parts.py`); BirbCheck `starter` sheet. | - |
+| 62 | 11-25 | 5.47.0 | Learned feeding spots (`Bird.Spots.cs`) and good pours that call a bird in. | Test 5.47.0. |
+| 63 | 11-26 | 5.48.0 | Wiki prose trimmed; looks-only-when-useful rule. Committed and pushed at the owner's request (922293d). | - |
+| 64 | 11-26 | 5.48.1 | Wiki code moved to `Raykit.Wiki` in `../raykit`; no player-visible change. | Game window code could move to Raykit too. |
+| 65 | 11-29 | 5.48.1 | Docs only, from the GitHub root kit: `decisions.md`, `lessons.md`, `code-rules.md` (plan archived), log slimmed, unlogged versions reconstructed, cards `tv`, `materials`, `chunkyrocker`, `blenderbirbs` done (owner tested), new cards `checkshots`, `seedsave`; old `.glb` files to `tools/blender/old/`. | Build `--check-shots`. |
+| 66 | 11-29 | 5.48.1 | Docs only, from the GitHub root: area status table in `vision.md` (game kit section 6); Jello board replaced by the read-only `Board.bat` page (shared board kit), Jello deleted. | Test 5.47.0; build `--check-shots`. |
+| 67 | 12-10 | 5.48.1 | Docs only. Tools plan (`tools-plan.md`): 7 playtest tools, then bug key and scenarios, hot reload and presets, play log, wrap-up script; formats and Node tools in the root kit, C# pieces in Raykit. Owner: input wrapper, play log on for all, GameRandom now. | Phase 0a (`next-session-plan.md`). |

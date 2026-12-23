@@ -10,8 +10,14 @@ public static class FeederModel
     private static readonly Color WoodDark = new Color(104, 70, 42, 255);
     private static readonly Color Glass = new Color(200, 230, 240, 70);
 
-    // basePos: the middle of the feeder's foot, in the scene. fill: 0 empty to 1 full (the Tube shows its seed level;
-    // the Tray's seed is drawn as grains by HologramRenderer). tint is multiplied onto every part;
+    // THE TRAY'S SEED BED: a flat layer of seed that widens and thickens as the tray fills, level with the rim when full,
+    // so its level reads from any side. Its grains lie on top (SeedDrawing).
+    private const float TrayFloor = 0.21f, TrayInside = 0.6f, TrayRim = 0.034f;
+    public static float TrayBedHeight(float fill) => TrayRim * Math.Clamp(fill, 0f, 1f);
+    public static float TrayBedSide(float fill) => TrayInside * MathF.Sqrt(Math.Clamp(fill, 0f, 1f));
+
+    // basePos: the middle of the feeder's foot, in the scene. fill: 0 empty to 1 full (the Tube shows its seed level,
+    // the Tray its seed bed; SeedDrawing adds the tray's grains). tint is multiplied onto every part;
     // lighten moves every part toward white (for a hovered item in the store).
     // bands: the Tube's seed as stripes, bottom first, each a color and its share of the seed (adding up to 1);
     // null or empty draws one seedColor column.
@@ -44,6 +50,11 @@ public static class FeederModel
             Box(new Vector3(0f, 0.225f, -0.315f), new Vector3(0.66f, 0.04f, 0.03f), WoodDark);
             Box(new Vector3(0.315f, 0.225f, 0f), new Vector3(0.03f, 0.04f, 0.66f), WoodDark);
             Box(new Vector3(-0.315f, 0.225f, 0f), new Vector3(0.03f, 0.04f, 0.66f), WoodDark);
+            if (fill > 0.001f)
+            {
+                float side = TrayBedSide(fill), bed = TrayBedHeight(fill);
+                Box(new Vector3(0f, TrayFloor + bed / 2f, 0f), new Vector3(side, bed, side), Palette.Mix(seedColor, WoodDark, 0.35f));
+            }
         }
         else
         {

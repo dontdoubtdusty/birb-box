@@ -138,7 +138,11 @@ public static class Birds
         foreach (string file in BirbFiles.List())
         {
             BirbFile? design = BirbFiles.Load(file);
-            if (design != null) AddDesign(design, file);
+            if (design == null) continue;
+            // While the Designer is shelved, designs for built-in species stay out of the garden (their files are kept).
+            // A species made in the Designer keeps its designs: it has no other looks.
+            if (BirbDesigner.Shelved && builtIn.Any(species => SameKey(species.Key, design.Species))) continue;
+            AddDesign(design, file);
         }
     }
 

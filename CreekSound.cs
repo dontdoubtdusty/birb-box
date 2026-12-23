@@ -13,13 +13,15 @@ public static class CreekSound
     private const float HeardWithin = 14f;         // and where it has faded away
     private const float QuietShare = 0.4f;         // while the Esc menu or the Designer is open
     private const float RadioDuck = 0.5f;          // how much a loud radio covers it
-    private const float FadeRate = 1.5f;           // how quickly it eases in and out, per second
+    private const float FadeInRate = 0.9f;         // how quickly it eases in, per second: about 2 s to half, 4 to 5 s to nearly full
+    private const float FadeOutRate = 2.5f;        // and out
     private const float AudibleBelow = 0.002f;     // below this the stream is stopped to save work
 
     private static Music loop;
     private static bool hasLoop;
     private static bool playing;
     private static float level;                    // how much of full it is right now, 0 to 1
+    private static float lead;                     // what level follows: it eases toward the target first, so the sound starts from nothing with no jump
 
     // Loads the loop if its file is there. Called once the audio device is open.
     public static void Load()
@@ -48,7 +50,9 @@ public static class CreekSound
         if (!hasLoop) return;
 
         float target = nearness * MathF.Min(1f, soundShare) * (1f - RadioDuck * radioHeard) * (quiet ? QuietShare : 1f);
-        level += (Math.Clamp(target, 0f, 1f) - level) * MathF.Min(1f, FadeRate * dt);
+        target = Math.Clamp(target, 0f, 1f);
+        lead += (target - lead) * MathF.Min(1f, (target > lead ? FadeInRate : FadeOutRate) * dt);
+        level += (lead - level) * MathF.Min(1f, (lead > level ? FadeInRate : FadeOutRate) * dt);
 
         if (!playing && target > AudibleBelow)
         {

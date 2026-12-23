@@ -67,12 +67,20 @@ public class FoodSpawner
         World.Instance.AddEntity(new Food(position, contents, poured: poured) { LandOn = below });
     }
 
+    // The feeder that would catch seed falling from here, if any.
     public static Feeder? FeederBelow(Vector3 position)
+    {
+        Feeder? feeder = FeederUnder(position);
+        return feeder != null && position.Y > feeder.Position.Y + feeder.Info.CatchHeight ? feeder : null;
+    }
+
+    // The feeder whose opening is over or under this spot, whatever the height.
+    public static Feeder? FeederUnder(Vector3 position)
     {
         foreach (Feeder feeder in World.Instance.GetAllEntities<Feeder>())
         {
             float distance = Vector2.Distance(MathEx.Flat(position), MathEx.Flat(feeder.Position));
-            if (distance <= feeder.Info.CatchRadius && position.Y > feeder.Position.Y + feeder.Info.CatchHeight) return feeder;
+            if (distance <= feeder.Info.CatchRadius) return feeder;
         }
         return null;
     }

@@ -1,6 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
 // The playtest bot (--run playtest --seed <n> [--minutes 60], Playtest.bat; tools plan Phase 3, Stress Test persona).
 // A throwaway world from the seed (never saved, no sound) played for a long stretch of sim time by a simple player:
@@ -9,7 +9,7 @@ using Raykit;
 // seed for its emptiest bag once one runs low, so it saves feathers otherwise), sets bought feeders down, looks around or follows a bird at 2x for a while, and opens
 // the Designer now and then. It calls the game's own methods rather than moving the mouse (chaos mode, Phase 4,
 // covers the mouse), so it shops without walking to the store, and a 60-minute run takes well under a minute.
-// Raykit Bot does the bookkeeping: the rules below are checked after every step, and the report lists milestones,
+// Birb Engine Bot does the bookkeeping: the rules below are checked after every step, and the report lists milestones,
 // walls, resources every five minutes and what the bot did. The same seed and species give the same report apart
 // from its second line. It cannot say whether the game is fun.
 public static class PlaytestBot
@@ -100,7 +100,7 @@ public static class PlaytestBot
         if (pourLeft.Count > 0) { DropPile(); return; }
         if (engine.Placer.Carried != null) { SetFeederDown(); return; }
         if (bot.Now >= nextShop) { Shop(); nextShop = bot.Now + ShopEvery; return; }
-        if (bot.Now >= nextDesigner) { VisitDesigner(); nextDesigner = bot.Now + DesignerEvery; return; }
+        if (!BirbDesigner.Shelved && bot.Now >= nextDesigner) { VisitDesigner(); nextDesigner = bot.Now + DesignerEvery; return; }
         if (bot.Now >= nextMapCheck) { nextMapCheck = bot.Now + MapCheckEvery; if (GoToFeather()) return; }
         if (engine.FollowedBird != null && bot.Now >= followUntil) StopFollowing();
         if (bot.Now >= nextLook) { LookAround(); nextLook = bot.Now + LookEvery; return; }
@@ -194,8 +194,7 @@ public static class PlaytestBot
         if (!bucket.IsEmpty && engine.FoodSpawner.HasRoom)
         {
             Dictionary<SeedType, float> scoop = bucket.Take(PileAmount);
-            float lip = engine.View.ToWorld(new Vector3(0f, engine.Pour.Lip(engine.View), 0f)).Y;
-            engine.FoodSpawner.ThrowFood(spot, lip, scoop);
+            engine.FoodSpawner.ThrowFood(spot, Pouring.DropHeight(engine.View, spot), scoop);
             foreach ((SeedType seed, float amount) in scoop)
             {
                 runSeed[seed] = runSeed.GetValueOrDefault(seed) + amount;

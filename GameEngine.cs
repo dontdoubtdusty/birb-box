@@ -2,14 +2,14 @@ using System.Numerics;
 using Raylib_cs;
 using rlImGui_cs;
 using ImGuiNET;
-using Raykit;
+using BirbEngine;
 
 public class GameEngine
 {
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.60.1 Alpha";
+    public const string Version = "Birb Cube 5.65.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -173,11 +173,12 @@ public class GameEngine
         Load();
         Saves.LoadOrStartNew(this);
         Settings.Load(this);    // after the window is up, since it may go fullscreen
+        SetUpTofu();
         WarmUp();
 
         while (!Raylib.WindowShouldClose() && !Menu.QuitRequested)
         {
-            Input.NextFrame();    // this frame's keys, mouse and frame time (Raykit Input; the real devices here)
+            Input.NextFrame();    // this frame's keys, mouse and frame time (Birb Engine Input; the real devices here)
             float dt = Input.GetFrameTime();
             Pacing.Update(dt);
             LogSlowFrame(dt);
@@ -197,6 +198,7 @@ public class GameEngine
     public void RunTool(ToolRun run, Action<ToolRun> mode)
     {
         Load();
+        SetUpTofu();
         ImGuiHost.SetLayoutFile(null);
         Saves.Off = true;
         Sounds.Master = 0f;
@@ -216,13 +218,14 @@ public class GameEngine
     {
         Window.Open(Version);
         Pacing.Start();    // vsync paces the frames; no timer on top (see FramePacing)
+        Splash.Show(new SplashOptions { AppName = "Birb Cube" });    // the Birb Engine splash, about 2 s, any key skips; none in tool runs
 
         Sounds.Load();
         Radio.Load();
         Tv.Load();
         Renderer.Load(View);
         Rocker.Load(Renderer.Backdrop.RoomShader);    // after the Renderer, whose room shader it uses
-        BirbBuilder.Load(Renderer.HoloShader);
+        BirbBuilder.Load(Renderer.HoloShader, Renderer.BirdShader);
         Birds.LoadAll();    // Designer species and saves join the list before the world (and its birds) loads
 
         // Fonts added between Begin and End come before ImGui's built-in one, so the first becomes the default.
@@ -327,10 +330,29 @@ public class GameEngine
         UpdateMs += (ms - UpdateMs) * 0.05f;
     }
 
+    // The tofu test (Birb Engine Tofu): F7 plays the garden as plain blocks with no sound; turning it off asks for a note,
+    // saved under tofu\ beside the save. Its text and boxes look like the other debug windows (UIHandler.ApplyStyle).
+    private void SetUpTofu()
+    {
+        Tofu.Setup(new TofuOptions
+        {
+            Folder = Path.GetDirectoryName(SaveGame.FilePath) ?? AppContext.BaseDirectory,
+            Version = Version,
+            State = () => new[]
+            {
+                $"day {WorldClock.Instance.Days:0.00}, hour {WorldClock.Instance.Hour:0.0}",
+                $"birds {World.Instance.GetAllEntities<Bird>().Count()}, feeders {World.Instance.GetAllEntities<Feeder>().Count()}, feathers {Feathers.Total}",
+            },
+            Style = UIHandler.TofuLook(),
+        });
+    }
+
     // The frame in phases, in order. The menu or the Designer, while open, stop it partway.
     private void UpdateSystems(float dt)
     {
         UpdateBackground(dt);
+        Tofu.Update();
+        if (Tofu.IsOpen) return;    // the note box takes the keys, and the garden waits
         FrameInput input = ReadInput();
         phases.Mark("ReadInput");
 
@@ -346,7 +368,7 @@ public class GameEngine
         UpdateRoomControls(ref input);
 
         // The Birb Designer takes over the hologram while it's open (see BirbDesigner.cs).
-        if (!input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.B))
+        if (!BirbDesigner.Shelved && !input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.B))
         {
             Designer.Toggle(this);
             if (Designer.IsOpen) Camera.LeaveHologramView();    // the Designer works from the room view
@@ -873,6 +895,9 @@ public class GameEngine
             if (!HideUi) DrawPanels(accent);
             else Tips.Close();
             ColorFilter.Apply();    // the colorblind aid, over everything drawn (Esc > Accessibility)
+            UiSpace.Begin();    // grows with the player's text size, like the side panels
+            Tofu.Draw();        // its tag, the note box, and the picture of the last tofu frame
+            UiSpace.End();
             drawPhases.Mark("colorblind aid");
             drawPhases.Finish();
 
@@ -886,7 +911,7 @@ public class GameEngine
         Raylib.EndDrawing();
     }
 
-    // The tips the panels asked for this frame, over them (Raykit NestedTips: links lock after a second, or at once
+    // The tips the panels asked for this frame, over them (Birb Engine NestedTips: links lock after a second, or at once
     // on a middle click). None while the Esc menu or the Designer is open.
     private void DrawTips(Color accent)
     {
@@ -914,6 +939,7 @@ public class GameEngine
     {
         TipAreas.Clear();
         UiSpace.Begin();    // the columns, HUD, map and bucket, grown with the player's text size (SidePanels.Layout)
+            FeederGauge.Draw(this, accent);    // first, so the columns cover it
             Sides.Draw(this, accent);
             Hud.Draw(this, accent);
             Map.Draw(this, accent);
@@ -925,7 +951,7 @@ public class GameEngine
         TableSet.DrawLabel(Camera.Camera, accent);
         drawPhases.Mark("panels");
 
-        ImGuiHost.Begin();    // fed from Raykit Input, so a replay drives the ImGui windows too
+        ImGuiHost.Begin();    // fed from Birb Engine Input, so a replay drives the ImGui windows too
             if (!Menu.IsOpen && !Designer.IsOpen) UI.Draw(this);
             if (!Menu.IsOpen && !Designer.IsOpen && OnTable == TableSetKind.Radio) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
             if (!Menu.IsOpen) Designer.DrawWindow(this);

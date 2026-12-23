@@ -1,10 +1,10 @@
 // The Birb Cube wiki: pages read from resources/wiki.txt (format at its top), written as one web page that stands
-// alone (Birb Cube Wiki.html) by Raykit's Wiki. The game writes it and opens it in the browser (F1, or Wiki in the
+// alone (Birb Cube Wiki.html) by Birb Engine's Wiki. The game writes it and opens it in the browser (F1, or Wiki in the
 // Esc menu); the build writes it with --wiki-html and copies it to the website. This file holds only what is Birb
 // Cube's own: the name, the colors and the {{traits}} table.
 public static class Wiki
 {
-    static readonly Raykit.Wiki book = new(new Raykit.WikiOptions
+    static readonly BirbEngine.Wiki book = new(new BirbEngine.WikiOptions
     {
         App = "Birb Cube",
         Theme = Theme,

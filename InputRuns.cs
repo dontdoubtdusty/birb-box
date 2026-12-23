@@ -1,8 +1,8 @@
 using System.Numerics;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
-// Recording play and playing it back (tool runs, Raykit Input; format in ../claude/kit/tools/README.md):
+// Recording play and playing it back (tool runs, Birb Engine Input; format in ../claude/kit/tools/README.md):
 //   BirbCube.exe --run record --seed 1 [--seconds 30]
 //       you play a throwaway world from the seed (no sound, never saved) until you close the window, quit from the
 //       Esc menu, or the seconds run out. Every frame's input goes to Reports\record\last-input.txt (and a dated

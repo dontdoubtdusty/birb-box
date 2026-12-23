@@ -1,4 +1,3 @@
-using System.Numerics;
 using Raylib_cs;
 
 public enum BoxScene { Birds, Store }

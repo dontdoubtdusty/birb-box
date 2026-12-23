@@ -3,6 +3,7 @@ using Raylib_cs;
 
 // Geometry checker for PartKit. Renders sheets of birbs to PNG in ./out.
 // Usage (from tools/BirbCheck): dotnet run -- <sheet> [...]   sheets: slots, markings, fly, recipes, plans (reads plans.txt), one (env BIRB_KEY=<recipe key>, BIRB_ZOOM=<camera distance share>),
+//   sculpt (the storybook birds with the game's own drawing and shaders; env BIRB_SCULPT=<part of a name> for only those, BIRB_LIGHT=night or sunset),
 //   starter (env BIRB_STARTER=<built-in birb name>, default Gildfinch: six views plus the fly pose)
 // Blender parts (resources/parts/*.glb) are loaded by file name, as the game's PartLibrary does.
 // PNGs go to tools/BirbCheck/out/ (gitignored).
@@ -131,6 +132,9 @@ foreach (string sheet in args.Length > 0 ? args : new[] { "slots" })
                 cells.Add((b.Name + " fly", b, V34, true));
             }
             break;
+        case "sculpt":
+            SculptSheet.Render(outDir);
+            continue;    // draws its own sheet, with the game's shaders
         case "attach":
             CheckAttach();
             continue;    // prints a report; there is no picture sheet for this one

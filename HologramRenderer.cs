@@ -1,6 +1,6 @@
 using System.Numerics;
 using Raylib_cs;
-using Raykit;
+using BirbEngine;
 
 // Draws the whole scene. Nothing in here changes the simulation.
 //
@@ -62,6 +62,7 @@ public class HologramRenderer
 
     public Shader HoloShader { get; private set; }
     private Shader grainShader;    // seed grains, many in one draw (grain.vs with hologram.fs); gets the same uniforms as HoloShader
+    public Shader BirdShader { get; private set; }    // the storybook birds (bird.vs with hologram.fs); gets the same uniforms too
     private Shader postShader;
     private RenderTexture2D sceneTarget;
 
@@ -91,7 +92,7 @@ public class HologramRenderer
     public Feeder? HoveredFeeder { get => worldDrawer.HoveredFeeder; set => worldDrawer.HoveredFeeder = value; }
 
     // Shader uniform locations
-    private HoloUniforms holoUniforms = null!, grainUniforms = null!;
+    private HoloUniforms holoUniforms = null!, grainUniforms = null!, birdUniforms = null!;
     private DayLight light = DayLight.Noon;    // this frame's light inside the hologram
     private Vector3 haze;                      // this frame's fog haze (SetHologramUniforms); the sky's horizon in the Hologram View
     private bool weatherShows;                 // false while the Designer is open (its birb is always seen at a clear midday)
@@ -107,6 +108,11 @@ public class HologramRenderer
         grainShader = Raylib.LoadShader(Assets.PathTo("shaders/grain.vs"), Assets.PathTo("shaders/hologram.fs"));
         grainUniforms = new HoloUniforms(grainShader);
         Raylib.SetShaderValue(grainShader, Raylib.GetShaderLocation(grainShader, "useVertexColor"), 1, ShaderUniformDataType.Int);
+
+        // hologram.fs again with STORYBOOK defined, which leaves out the ground and water (the #define must follow the #version line)
+        string birdCode = File.ReadAllText(Assets.PathTo("shaders/hologram.fs")).Replace("#version 330", "#version 330\n#define STORYBOOK");
+        BirdShader = Raylib.LoadShaderFromMemory(File.ReadAllText(Assets.PathTo("shaders/bird.vs")), birdCode);
+        birdUniforms = new HoloUniforms(BirdShader);
 
         postShader = Raylib.LoadShader(Assets.PathTo("shaders/post.vs"), Assets.PathTo("shaders/post.fs"));
         locResolution = Raylib.GetShaderLocation(postShader, "resolution");
@@ -141,6 +147,7 @@ public class HologramRenderer
         ChatMessages.Unload();
         Raylib.UnloadShader(HoloShader);
         Raylib.UnloadShader(grainShader);
+        Raylib.UnloadShader(BirdShader);
         Raylib.UnloadShader(postShader);
         if (sceneTarget.Id != 0) Raylib.UnloadRenderTexture(sceneTarget);
     }
@@ -160,6 +167,11 @@ public class HologramRenderer
         while (scale > 1f && (width * scale > MaxSceneSize || height * scale > MaxSceneSize)) scale -= 0.5f;
         Camera3D roomCamera = holoCamera.Camera;
         Camera3D camera = holoCamera.HologramCamera;    // everything in the hologram pass is seen through this one
+        if (Tofu.On && !mode.InStore && !designer.IsOpen)
+        {
+            DrawTofu(holoCamera, view, selected, hovered, projector, rocker, mode, (int)(width * scale), (int)(height * scale));
+            return;
+        }
 
         // The birds and the store follow the time of day, dimmed under cloud; the Birb Designer always shows its birb at midday
         weatherShows = !designer.IsOpen;
@@ -169,7 +181,7 @@ public class HologramRenderer
         {
             WorldClock clock = WorldClock.Instance;
             Weather weather = Weather.Instance;
-            sky.Refresh(clock.SunElevation, clock.SunDirection, clock.MoonSkyDirection, clock.MoonLit, light, weather.Cloud, weather.Storm, HoloColor);
+            sky.Refresh(clock.Days, clock.SunElevation, clock.SunDirection, clock.MoonSkyDirection, clock.MoonLit, light, weather.Cloud, weather.Storm, HoloColor);
             sky.SetClouds(weather.Cover, weather.CloudDrift, view.Center);
             sky.SetLightning(flash, weather.StrikeDirection, weather.StrikeDistance, weather.StrikeBolt ? flash : 0f, weather.StrikeSeed);
             sky.SetRainbow(weather.Rainbow, weather.RainFront);
@@ -177,7 +189,7 @@ public class HologramRenderer
         }
         else
         {
-            sky.Refresh(45f, DayLight.Noon.Direction, -DayLight.Noon.Direction, 1f, light, cloud: 0f, storm: 0f, HoloColor);
+            sky.Refresh(0.5, 45f, DayLight.Noon.Direction, -DayLight.Noon.Direction, 1f, light, cloud: 0f, storm: 0f, HoloColor);
             sky.SetClouds(0f, Vector2.Zero, view.Center);
             sky.SetLightning(0f, Vector2.UnitX, 1f, 0f, 0f);
             sky.SetRainbow(0f, Vector2.UnitX);
@@ -280,6 +292,44 @@ public class HologramRenderer
         Phases.Finish();
     }
 
+    // The tofu test (Birb Engine Tofu, F7): the garden as plain blocks (WorldDrawer.DrawTofu) into the scene texture, laid
+    // over a flat background with no glow or scanlines. Of the room only the device's controls stay (pedestal, deck,
+    // switch, dial); no cabin, table, sky, sun and moon, chat labels or hands.
+    private void DrawTofu(HoloCamera holoCamera, ViewWindow view, Bird? selected, Bird? hovered, Projector projector, Rocker rocker,
+                          BoxMode mode, int targetWidth, int targetHeight)
+    {
+        EnsureTargetSize(targetWidth, targetHeight);
+        float immersion = holoCamera.Immersion;
+        Raylib.BeginTextureMode(sceneTarget);
+            Raylib.ClearBackground(Color.Blank);
+            if (projector.Showing)
+            {
+                Raylib.BeginMode3D(holoCamera.HologramCamera);
+                    worldDrawer.DrawTofu(view, selected, hovered, wallsShown: (1f - immersion) * projector.Cube);
+                Raylib.EndMode3D();
+            }
+        Raylib.EndTextureMode();
+        Phases.Mark("tofu garden");
+
+        Raylib.ClearBackground(Tofu.Background);
+        if (ShowProjector && immersion < 0.999f)
+        {
+            Raylib.BeginMode3D(holoCamera.Camera);
+                pedestal.Draw(Backdrop, view, view.Yaw, Tofu.You, projector);
+                deck.Draw(Backdrop, Tofu.You, projector);
+                rocker.Draw(Backdrop, mode.Heading, projector.Lens, Tofu.You);
+                dayDial.Draw(Backdrop, WorldClock.Instance, projector);
+            Raylib.EndMode3D();
+        }
+        Raylib.BeginBlendMode(BlendMode.AlphaPremultiply);
+            Rectangle source = new Rectangle(0, 0, sceneTarget.Texture.Width, -sceneTarget.Texture.Height);
+            Rectangle dest = new Rectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
+            Raylib.DrawTexturePro(sceneTarget.Texture, source, dest, Vector2.Zero, 0f, Color.White);
+        Raylib.EndBlendMode();
+        Phases.Mark("tofu controls");
+        Phases.Finish();
+    }
+
     // The bird world as seen by the fixed zoo camera, drawn into FeedTexture.
     // Clear background, the same hologram shader and fog, no glowing edges.
     private void DrawZooCamera(ViewWindow view, Bird? selected)
@@ -313,7 +363,7 @@ public class HologramRenderer
     // ---------------- SETUP HELPERS ----------------
 
     // reveal: how far the projector has the picture up (see hologram.fs); 1 when fully on.
-    // Both hologram shaders get the same values, so grains fog and tint like everything else.
+    // Every hologram shader gets the same values, so grains and storybook birds fog and tint like everything else.
     // The light comes from this frame's DayLight: its direction is turned with the hologram, since the sun stays put
     // in the bird world while the ring turns it.
     // edges: whether things near the walls get the edge look (off for the store, whose floor runs into the fog).
@@ -355,14 +405,15 @@ public class HologramRenderer
             hawk = new Vector4(h.Position.X, h.Position.Y, HawkWingspan, h.Strength);
             hawkDir = h.Direction;
         }
-        var shared = new SharedValues(light, lightDir, haze, edgeStrength, observer, cover, drift, shadow, hawk, hawkDir);
+        var shared = new SharedValues(light, lightDir, haze, edgeStrength, observer, cover, drift, shadow, hawk, hawkDir, sky);
         holoUniforms.Set(camera, view, swallow, reveal, HoloColor, RimGlow, time, EdgeWidth, shared);
         grainUniforms.Set(camera, view, swallow, reveal, HoloColor, RimGlow, time, EdgeWidth, shared);
+        birdUniforms.Set(camera, view, swallow, reveal, HoloColor, RimGlow, time, EdgeWidth, shared);
     }
 
     // This frame's values that depend on the time of day, the weather and where the camera is, handed to each hologram shader
     private readonly record struct SharedValues(DayLight Light, Vector3 SceneLightDir, Vector3 Haze, float EdgeStrength, float Observer,
-                                                float CloudCover, Vector2 CloudDrift, float CloudShadow, Vector4 Hawk, Vector2 HawkDir);
+                                                float CloudCover, Vector2 CloudDrift, float CloudShadow, Vector4 Hawk, Vector2 HawkDir, HorizonSky Sky);
 
     // The uniforms every hologram shader shares, found once per shader
     private class HoloUniforms
@@ -370,6 +421,7 @@ public class HologramRenderer
         private readonly Shader shader;
         private readonly int origin, boxYaw, halfWidth, fogStart, swallow, reveal, cubeHeight, viewCenter, viewZoom, viewPos, holoColor, rimGlow, time, isFloor;
         private readonly int lightDir, ambientLight, directLight, hazeColor, edgeWidth, edgeStrength, observer, worldHalf, lampColor, selfLit;
+        private readonly int skyZenith, skyHorizon, sunGlow, highGlow, skySunDir;
         private readonly int shadeColor, golden, nightLevel, cloudCover, cloudDrift, cloudShadow, hawkShadow, hawkDir;
 
         public HoloUniforms(Shader shader)
@@ -406,6 +458,11 @@ public class HologramRenderer
             cloudDrift = Raylib.GetShaderLocation(shader, "cloudDrift");
             cloudShadow = Raylib.GetShaderLocation(shader, "cloudShadow");
             hawkShadow = Raylib.GetShaderLocation(shader, "hawkShadow");
+            skyZenith = Raylib.GetShaderLocation(shader, "skyZenith");
+            skyHorizon = Raylib.GetShaderLocation(shader, "skyHorizon");
+            sunGlow = Raylib.GetShaderLocation(shader, "sunGlow");
+            highGlow = Raylib.GetShaderLocation(shader, "highGlow");
+            skySunDir = Raylib.GetShaderLocation(shader, "skySunDir");
             hawkDir = Raylib.GetShaderLocation(shader, "hawkDir");
         }
 
@@ -444,6 +501,11 @@ public class HologramRenderer
             Raylib.SetShaderValue(shader, cloudDrift, v.CloudDrift, ShaderUniformDataType.Vec2);
             Raylib.SetShaderValue(shader, cloudShadow, v.CloudShadow, ShaderUniformDataType.Float);
             Raylib.SetShaderValue(shader, hawkShadow, v.Hawk, ShaderUniformDataType.Vec4);
+            Raylib.SetShaderValue(shader, skyZenith, v.Sky.Zenith, ShaderUniformDataType.Vec3);
+            Raylib.SetShaderValue(shader, skyHorizon, v.Sky.Horizon, ShaderUniformDataType.Vec3);
+            Raylib.SetShaderValue(shader, sunGlow, v.Sky.Glow, ShaderUniformDataType.Vec3);
+            Raylib.SetShaderValue(shader, highGlow, v.Sky.HighGlow, ShaderUniformDataType.Vec3);
+            Raylib.SetShaderValue(shader, skySunDir, v.Sky.SunDirection, ShaderUniformDataType.Vec3);
             Raylib.SetShaderValue(shader, hawkDir, v.HawkDir, ShaderUniformDataType.Vec2);
         }
     }

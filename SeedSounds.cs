@@ -3,10 +3,9 @@ using Raylib_cs;
 
 // The sounds of seed (5.42), made in code until there are recordings.
 //
-// THE POUR: a live stream, generated a chunk at a time. A soft hiss of grains sliding off the lip with separate grain
-// ticks on top, thicker the further the bucket tips and thinning out as it empties, plus a faint hologram shimmer
-// (three soft tones with a slow tremolo and an occasional high sparkle). Pouring into a feeder raises the pitch as the
-// feeder fills, like filling a bottle. Your own sounds/pour.wav (a seamless loop) replaces the rattle; the shimmer stays.
+// THE POUR: a live stream, generated a chunk at a time by PourSynth: dry knocks of seed over a quiet rustle, thicker the
+// further the bucket tips and thinning out as it empties. Pouring into a feeder raises the pitch as the
+// feeder fills, like filling a bottle. Your own sounds/pour.wav (a seamless loop) replaces it.
 //
 // THE LANDING: each pile that lands sets off a short patter of ticks, spread over about a third of a second, in a
 // voice that depends on what it hit: dirt (a dull tap), a tray (wood), a tube feeder (glass) or a rock (a hard click).
@@ -33,19 +32,9 @@ public static class SeedSounds
     private const float TickVolume = 0.5f;
     private const float SpillVolume = 0.45f;
 
-    // THE POUR'S MIX (inside the stream, before PourVolume)
-    private const float HissLevel = 0.05f;
-    private const float GrainsSlow = 40f, GrainsFast = 380f;    // grain ticks a second, barely tipped to fully tipped
-    private const float GrainAmpMin = 0.04f, GrainAmpMax = 0.14f;
-    private const float GrainFreqMin = 1800f, GrainFreqMax = 5200f;
-    private const float GrainDecayMin = 0.002f, GrainDecayMax = 0.006f;    // seconds for a grain to fade to about a third
-    private const float ShimmerLevel = 0.014f;
-    private const float ShimmerBase = 1320f;
-    private const float TremoloRate = 5.5f;
-    private const float SparklesPerSecond = 6f;
+    // THE POUR (its own sound is tuned at the top of PourSynth.cs)
     private const float ThinBelow = 0.15f;         // the bucket share below which the stream thins out as it empties
     private const float FeederPitchRise = 0.45f;   // pouring into a full feeder sounds this much higher than into an empty one
-    private const float RateSlew = 0.04f, PitchSlew = 0.15f;    // seconds to follow a change
 
     // THE PATTER
     private const float PatterSpread = 0.32f;      // seconds a landing's ticks are spread over
@@ -56,11 +45,6 @@ public static class SeedSounds
     private const float SpillGap = 0.25f;
     private const int TickVoices = 6;
     private const float HearingMargin = 6f;        // world units past the view's edge where a landing can still be heard
-
-    private struct Grain
-    {
-        public float Phase, Step, Amp, Fade;
-    }
 
     private struct PendingTick
     {
@@ -74,10 +58,7 @@ public static class SeedSounds
     private static AudioStream stream;
     private static bool loaded;
     private static readonly float[] chunk = new float[ChunkFrames];
-    private static readonly Grain[] grains = new Grain[40];
-    private static int grainCount;
-    private static float rate, rateTarget, pitch = 1f, pitchTarget = 1f, density;
-    private static float hissLow, hissSlow, shimmer1, shimmer2, shimmer3, tremolo;
+    private static readonly PourSynth synthPour = new(SampleRate, noise);
 
     private static Music pourLoop;
     private static bool hasPourLoop;
@@ -150,22 +131,21 @@ public static class SeedSounds
         float share = bucket.Total / SeedBucket.Capacity;
         float thin = share >= ThinBelow ? 1f : float.Lerp(0.2f, 1f, share / ThinBelow);
         bool running = pour.IsPouring && !bucket.IsEmpty && pour.Shown > 0.3f;
-        rateTarget = running ? float.Lerp(0.35f, 1f, pour.Tilt) * thin : 0f;
-        density = float.Lerp(GrainsSlow, GrainsFast, pour.Tilt) * thin;
+        float rateTarget = running ? float.Lerp(0.35f, 1f, pour.Tilt) * thin : 0f;
         float feederFull = pour.Target is Feeder feeder ? feeder.Held / feeder.Info.Capacity : 0f;
-        pitchTarget = 1f + FeederPitchRise * Math.Clamp(feederFull, 0f, 1f);
+        float pitchTarget = 1f + FeederPitchRise * Math.Clamp(feederFull, 0f, 1f);
 
         float level = quiet ? 0f : Sounds.EffectsLevel;
-        Raylib.SetAudioStreamVolume(stream, PourVolume * level);
+        Raylib.SetAudioStreamVolume(stream, hasPourLoop ? 0f : PourVolume * level);    // still runs under a recording, which follows its rate and pitch
         for (int i = 0; i < 2 && Raylib.IsAudioStreamProcessed(stream); i++)
         {
-            FillPourChunk();
+            synthPour.Fill(chunk, rateTarget, pour.Tilt * thin, pitchTarget);
             Raylib.UpdateAudioStream<float>(stream, chunk, ChunkFrames);
         }
         if (hasPourLoop)
         {
-            Raylib.SetMusicVolume(pourLoop, rate * PourRecordedVolume * level);
-            Raylib.SetMusicPitch(pourLoop, pitch);
+            Raylib.SetMusicVolume(pourLoop, synthPour.Rate * PourRecordedVolume * level);
+            Raylib.SetMusicPitch(pourLoop, synthPour.Pitch);
             Raylib.UpdateMusicStream(pourLoop);
         }
 
@@ -222,78 +202,6 @@ public static class SeedSounds
             Sounds.PlayInGarden(pools[noise.Next(pools.Length)], tick.Position, tick.Volume, tick.Pitch);
             pending.RemoveAt(i);
         }
-    }
-
-    // ---------------- THE POUR STREAM ----------------
-
-    // One chunk of the pour: hiss, grain ticks and shimmer, each following the smoothed pour rate.
-    private static void FillPourChunk()
-    {
-        float rateStep = 1f - MathF.Exp(-1f / (RateSlew * SampleRate));
-        float pitchStep = 1f - MathF.Exp(-1f / (PitchSlew * SampleRate));
-        float twoPi = MathF.PI * 2f;
-        bool rattle = !hasPourLoop;
-        for (int i = 0; i < ChunkFrames; i++)
-        {
-            rate += (rateTarget - rate) * rateStep;
-            pitch += (pitchTarget - pitch) * pitchStep;
-            float s = 0f;
-
-            if (rate > 0.001f)
-            {
-                if (rattle)
-                {
-                    // Hiss: white noise with the lows and the very highs taken off
-                    float n = (float)noise.NextDouble() * 2f - 1f;
-                    hissLow += (n - hissLow) * 0.45f;
-                    hissSlow += (hissLow - hissSlow) * 0.12f;
-                    s += (hissLow - hissSlow) * HissLevel * rate;
-
-                    if (noise.NextDouble() < density * rate / SampleRate)
-                    {
-                        AddGrain(Range(GrainFreqMin, GrainFreqMax) * pitch, Range(GrainAmpMin, GrainAmpMax) * rate, Range(GrainDecayMin, GrainDecayMax));
-                    }
-                }
-                if (noise.NextDouble() < SparklesPerSecond * rate / SampleRate)
-                {
-                    AddGrain(Range(4000f, 7000f) * pitch, 0.03f * rate, 0.06f);
-                }
-
-                // Shimmer: three soft tones, a slow tremolo
-                float f = ShimmerBase * pitch / SampleRate * twoPi;
-                shimmer1 = (shimmer1 + f) % twoPi;
-                shimmer2 = (shimmer2 + f * 1.5f) % twoPi;
-                shimmer3 = (shimmer3 + f * 2.01f) % twoPi;
-                tremolo = (tremolo + TremoloRate / SampleRate * twoPi) % twoPi;
-                float tones = MathF.Sin(shimmer1) + 0.6f * MathF.Sin(shimmer2) + 0.35f * MathF.Sin(shimmer3);
-                s += tones * ShimmerLevel * rate * (0.6f + 0.4f * MathF.Sin(tremolo));
-            }
-
-            // Grains ring out even after the pour stops
-            for (int g = grainCount - 1; g >= 0; g--)
-            {
-                ref Grain grain = ref grains[g];
-                s += MathF.Sin(grain.Phase) * grain.Amp;
-                grain.Phase += grain.Step;
-                grain.Amp *= grain.Fade;
-                if (grain.Amp < 0.0005f) grains[g] = grains[--grainCount];
-            }
-
-            chunk[i] = MathF.Tanh(s * 1.5f) / 1.5f;    // soft limit, so a burst never clips hard
-        }
-    }
-
-    // A ringing tick at this pitch, fading to about a third in decay seconds. Ignored when every slot is busy.
-    private static void AddGrain(float frequency, float amp, float decay)
-    {
-        if (grainCount >= grains.Length) return;
-        grains[grainCount++] = new Grain
-        {
-            Phase = 0f,
-            Step = frequency / SampleRate * MathF.PI * 2f,
-            Amp = amp,
-            Fade = MathF.Exp(-1f / (decay * SampleRate)),
-        };
     }
 
     private static float Range(float min, float max) => min + (float)noise.NextDouble() * (max - min);
