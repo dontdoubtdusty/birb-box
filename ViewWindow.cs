@@ -34,7 +34,8 @@ public class ViewWindow
     public float HalfWidth => HalfSize * CubeScale;          // the cube spans -HalfWidth..HalfWidth on X and Z
     public float CornerReach => HalfWidth * MathF.Sqrt(2f);  // from the middle out to a corner
     public float PanSpeed = 8f;
-    public float Yaw = MathF.PI;            // how far the hologram is turned around its vertical axis, in radians (a new world starts facing south, so the sun and moon cross left to right)
+    public const float NewWorldYaw = MathF.PI;    // a new world starts facing south, so the sun and moon cross left to right (SaveGame.StartNewWorld)
+    public float Yaw = NewWorldYaw;               // how far the hologram is turned around its vertical axis, in radians
 
     // ZOOM: box units per world unit. 1 = Close, smaller shows more of the world with smaller birds, bigger shows less.
     public static readonly float[] ZoomLevels = { 0.25f, 0.5f, 1f, 3f };    // Wide, Field, Close, Perch

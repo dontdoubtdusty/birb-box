@@ -1,6 +1,6 @@
 <title>Design page</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="mechanics-kit" content="1.4.0">
+<meta name="mechanics-kit" content="1.4.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 
@@ -972,6 +972,7 @@ aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
     { id: "requirements", q: "Hard requirements from line one", fu: ["Anything every system must support: saving, a multiplayer host, a switch to turn it off."], src: "r/aigamedev guide" }
   ];
   const CHECKS = [
+    { name: "After the interview", items: [["Golden retriever test: the game explained in at most three commands of two or three words, with no \"if\" and no word that needs explaining. Again before adding a system.", "Owner"]] },
     { name: "Prototype the risky part", items: [["Tofu test: the core action is fun with placeholder art, no goals, no content.", "Nintendo"], ["Prototype how systems act on each other, not only single actions.", "Breath of the Wild"], ["Does the theme fit the mechanic?", "Splatoon"]] },
     { name: "Every phase", items: [["Its own version, commit and short report with pictures; an exit test the owner checks; an out-of-scope list.", "r/aigamedev guide"], ["New ideas wait in ideas.md until the next phase is planned, and get in only if they serve a pillar.", "Dotburg's scope-creep decision"], ["Deepen before adding: many shallow systems is the failure to fear most. Feel and sound start in the first ring.", "r/aigamedev guide"]] },
     { name: "Stop-and-play points", items: [["Play after a few days away; note where you got stuck or bored, then fix.", "Into the Breach, Fortnite"], ["Replay the first prototype: has the feel drifted?", "Miyamoto"], ["Go through the red flags. Does each feature serve a pillar? Expect to cut a third.", "Meier"], ["Stop adding content in time to polish.", ""]] }

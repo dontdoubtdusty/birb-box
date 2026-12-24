@@ -216,7 +216,7 @@ Two hands appear when there is something to do and fade away after: they press b
 @see deck, cabin
 The Halo Puck is the base the cube floats over.
 
-The compass ring around the cube turns with it when you drag. Its letters (N, E, S, W) show which way the garden faces. The build's name is engraved on it.
+The compass ring around the cube turns with it when you drag. Its letters (N, E, S, W) show which way the garden faces. A new world starts facing south, so the sun and the moon cross from left to right. The build's name is engraved on it.
 
 == deck | The control deck | The cabin
 @image shot:deck

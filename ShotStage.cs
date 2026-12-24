@@ -37,9 +37,11 @@ public static class ShotStage
         });
     }
 
-    // The box on at noon, both feeders filled on clear ground near the middle, and birds gathered round them.
+    // The box on at noon, both feeders filled on clear ground near the middle, and birds flown in for them (they may have
+    // wandered out of view by the end). Turned to face north, the side every picture is set up for; new worlds face south.
     internal static void Garden()
     {
+        engine.View.Yaw = 0f;
         engine.Projector.TurnOn();
         AdvanceUntil(() => engine.Projector.Ready, 20f, "the box powering on");
         Hour(12f);

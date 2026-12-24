@@ -92,7 +92,7 @@ None.
 
 ## 7. Code-health check (the de-tangling pass, Thursday afternoons)
 
-Once a week, Thursday afternoon after the token reset. Full passes so far: session 2 (4.42) and session 21 (Oct 29). Session 44 (Nov 5) did only the `BirdMover.cs` split. **Next: Thursday, Nov 12, `Bird.cs` first.** This section is the only watch list and the one home for the next date; keep it current.
+Once a week, Thursday afternoon after the token reset. Full passes so far: session 2 (4.42) and session 21 (Oct 29). Session 44 (Nov 5) did only the `BirdMover.cs` split; session 96 (Dec 24) split `Bird.cs`, `GameEngine.cs` and `CheckShots.cs`. **Next: Thursday, Dec 31, `Hud.cs` first.** This section is the only watch list and the one home for the next date; keep it current.
 
 **Warning signs:**
 - A file you can't describe in one sentence
@@ -103,18 +103,20 @@ Once a week, Thursday afternoon after the token reset. Full passes so far: sessi
 
 **The exercise:** one sentence per file saying what it's responsible for. Any file that needs "and" more than once is a candidate to split.
 
-**Watch list (line counts Nov 1, at 5.10; `BirdMover` Nov 5):**
-- `Bird.cs` (732): **first at the next pass.** Wants, eating, voice, night, rain, needs, personality and looks in one file. The night and NEEDS sections are the easiest to move out (a partial-class file, the way `BirdMover.Water.cs` was done).
-- `BirdMover.cs` (713): split Nov 5 (the water half is `BirdMover.Water.cs`, 338). Walking, flocking, perching, roosting and arriving remain; perching and roosting could be their own file if trees make them grow.
-- `BirbDesigner.cs` (699): the species editor is a job of its own; a partial-class file.
-- `GameEngine.cs` (711): split once already. If it climbs toward 800, split again.
-- `WebStations.cs` (510) and `RadioPlayer.cs` (544): grew with the station finder (5.08). Check whether the saved-stations part of `WebStations` is its own job.
-- `ChatMessages.cs` (490): chat lines, name tags and sleep z's. Look at whether the z's belong with it.
-- `Food.cs` (473), `SaveGame.cs` (445), `UIHandler.cs` (433), `HologramRenderer.cs` (420): one job each for now; watch them if critters add to them (feathers already did).
+**Watch list (line counts Dec 24, at 5.82.1):**
+- `Hud.cs` (761): **first at the next pass.** Grew from 562 with the bird card's tips. Written off as a stand-in in November, but it is still here: the bird card and the clock dial could each be a partial-class file.
+- `GameEngine.cs` (787): split again Dec 24 (`GameEngine.Clicks.cs`, `GameEngine.Drawing.cs`). If it climbs back past 850, the start-up and tool-run part (`Run`, `RunTool`, `Load`, `WarmUp`) goes next.
+- `ChatMessages.cs` (711, was 490): chat lines, name tags, sleep z's, sparkles and hearts. The z's and marks are the easiest to move out.
+- `PauseMenu.cs` (649): new here; the Hands page is a job of its own.
+- `Food.cs` (596), `HologramRenderer.cs` (587), `UIHandler.cs` (547), `BirdSpawner.cs` (539), `SaveGame.cs` (506): one job each for now; watch them.
+- `CheckShots.cs` (659) and `CheckShots.Garden.cs` (574): split Dec 24. Long lists of scenes, one job each.
+- `BirdMover.cs` (576), `Bird.cs` (538): split; fine now.
+- `WebStations.cs` (535) and `RadioPlayer.cs` (557): check whether the saved-stations part of `WebStations` is its own job.
 
-**Long but one job (left whole on purpose):** `Pedestal.cs` (622), `Hands.cs` (455), `Radio.cs` (453), `BirbAnimator.cs` (434), `Backdrop.cs` (432).
-**Stand-ins (not worth splitting; to be replaced by in-world controls):** `Hud.cs` (562), `BucketPanel.cs` (493).
+**Long but one job (left whole on purpose):** `Tv.cs` (760), `StoreRenderer.cs` (518), `Backdrop.cs` (495), `Radio.cs` (484), `Hands.cs` (422), `BirbAnimator.cs` (413).
+**Shelved (don't split):** `BirbDesigner.cs` (746), see card `designershelf`.
+**Stand-in (to be replaced by in-world controls):** `BucketPanel.cs` (508).
 
 Always commit before a de-tangling pass. Restructuring should change zero behavior, so the smoke test should pass the same afterward.
 
-**Proving a split changed nothing (done for `BirdMover`, Nov 5):** compare every line of the old file against the new files (only the class line, `using`, header comments and braces should differ), compile with `dotnet build`, run the smoke test (or `tools/ShotDriver/scripts/tour.txt` where a Linux workspace is available), and for behavior code run a short script that raises the relevant chances and samples the private state.
+**Proving a split changed nothing (Dec 24):** compare every line, then run smoke, playtest seeds 1 to 4 and all shots scenes on both builds with the same seed: the reports match apart from line 2, and `shot-diff.js` calls the pictures the same except `tofu-note-*` and `text-large-tools`, which differ by up to 0.3% between two runs of one build too. Earlier way (`BirdMover`, Nov 5): compare every line of the old file against the new files (only the class line, `using`, header comments and braces should differ), compile with `dotnet build`, run the smoke test (or `tools/ShotDriver/scripts/tour.txt` where a Linux workspace is available), and for behavior code run a short script that raises the relevant chances and samples the private state.

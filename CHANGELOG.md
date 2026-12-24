@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.82.1 (2026-12-24)
+- A new world opens facing south, so the sun and the moon cross from left to right. Worlds you already have keep the way they were turned.
+
 ## 5.82.0 (2026-12-24)
 - The jar of Blue Barley on the store's crate costs 90 Common Feathers, or any mix worth as much: an Uncommon Feather counts as 3. It was 20 feathers of any kind, which you could pay for cheaply by trading Uncommon Feathers down at the ledger first. The first Frostcrest should now take a few sessions to call in.
 - The jar's price tag shows what your feathers are worth together.

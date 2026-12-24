@@ -34,6 +34,7 @@ public static class SmokeTest
         report.Line("World", $"species in the cube: {string.Join(", ", Birds.All.Select(s => s.Key))}");
         report.Line("World", $"terrain seed {Terrain.Seed}, {World.Instance.GetAllEntities<Food>().Count} piles of wild seed at the start");
 
+        float facing = engine.View.Yaw;    // as it opens, before anything turns it
         engine.Projector.TurnOn();
         bool poweredOn = run.AdvanceUntil(() => engine.Projector.Ready, PowerOnLimit, Step);
         report.Check("the box powers on", poweredOn, poweredOn ? "" : $"not up after {PowerOnLimit} s");
@@ -62,6 +63,7 @@ public static class SmokeTest
 
         report.Check("birds arrived", arrived.Count > 0, $"{arrived.Count} in {Minutes:0} minutes, {mostAtOnce} at once at most");
         report.Check("the opening view's middle is dry", dryMiddle);
+        report.Check("a new world faces south", facing == ViewWindow.NewWorldYaw, $"turned {facing * Raylib.RAD2DEG:0} degrees");
         report.Check($"a bird in the opening view within {FirstBirdLimit:0} s", firstSeen <= FirstBirdLimit, firstSeen is double seen ? $"{seen:0} s after the box was up" : $"none in {Minutes:0} minutes");
         report.Check("no positions that are not numbers", badPositions == 0, badPositions == 0 ? "" : $"{badPositions} found, first a {firstBad}");
         List<string> brokenLinks = Glossary.BrokenLinks();

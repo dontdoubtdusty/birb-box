@@ -98,7 +98,8 @@ public class SaveGame
     {
         Rng.Start(seed ?? GameRandom.FreshSeed());
         TerrainSave terrain = Terrain.Roll(engine.World.HalfSize);    // a new world rolls fresh ground from the sequence
-        Apply(new SaveData { Terrain = terrain, Random = Rng.ToSave() }, engine);
+        ViewSave view = new() { Yaw = ViewWindow.NewWorldYaw };    // only here: a save from before the turn was saved keeps facing north
+        Apply(new SaveData { Terrain = terrain, Random = Rng.ToSave(), View = view }, engine);
         engine.SeedStartingWorld();
     }
 

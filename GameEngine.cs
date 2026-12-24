@@ -4,12 +4,14 @@ using rlImGui_cs;
 using ImGuiNET;
 using BirbEngine;
 
-public class GameEngine
+// Owns every system and runs the frame: input, controls, the simulation step. The rest of the class: GameEngine.Clicks.cs
+// (what a click does), GameEngine.Drawing.cs (the frame drawn).
+public partial class GameEngine
 {
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.82.0 Alpha";
+    public const string Version = "Birb Cube 5.82.1 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -597,41 +599,6 @@ public class GameEngine
         }
     }
 
-    // Clicks and pouring: carrying a feeder, pressing the logo or the rocker, the store's shelves,
-    // and clicking or pouring seed on the birds' floor.
-    private void UpdateBoxClicks(float dt, FrameInput input)
-    {
-        Placer.Update(input.BirdsShowing);
-        PlacingSpot = Placer.Carried != null && input.BirdsShowing && !input.MouseBlocked && !input.MouseOverRocker ? Mouse.FloorPoint() : null;
-        bool pointing = Placer.Carried == null && input.BirdsShowing && !input.MouseBlocked && !input.MouseOverRocker && !Mode.InStore;
-        Ray pointRay = Mouse.RayInBox();
-        Renderer.HoveredFeather = pointing ? Mouse.PickFeather(pointRay) : null;    // lifts under the mouse (WorldDrawer.DrawFeathers)
-        // The feeder a click would select: not while pouring, and not when a feather or bird is in front (they win the click)
-        bool feederFree = pointing && !Pour.IsPouring && Renderer.HoveredFeather == null && Mouse.PickBird(pointRay) == null;
-        Renderer.HoveredFeeder = feederFree ? Mouse.PickFeeder(pointRay) : null;    // drawn lighter (WorldDrawer.DrawFeeders)
-        bool overClickable = Renderer.HoveredFeather != null || Renderer.HoveredFeeder != null;
-        if (overClickable != featherCursorOn) Raylib.SetMouseCursor(overClickable ? MouseCursor.PointingHand : MouseCursor.Default);    // only on change, so ImGui keeps its own cursors
-        featherCursorOn = overClickable;
-
-        if (Camera.ClickedThisFrame && !input.MouseBlocked)
-        {
-            if (input.MouseOverLogo)
-            {
-                Projector.PressButton();
-                Hands.Tap(HandSide.Right);
-            }
-            else if (input.RockerHalf != null)
-            {
-                Hands.Tap(HandSide.Right);
-                PressRocker(input.RockerHalf.Value, input.BoxReady);
-            }
-            else if (input.InStore && input.BoxReady) ClickInStore();
-            else if (input.BirdsShowing && !input.DoubleClickFollowed) HandleClick();    // the double-click's second click already picked its bird
-        }
-        bool pourBlocked = input.MouseBlocked || !input.BirdsShowing || input.MouseOverRocker;
-        Pour.Update(dt, pourBlocked, Mouse, Bucket.Bucket, FoodSpawner, View);
-    }
-
     // SIM STEPS: a slow frame never becomes one big leap. A frame counts for at most MaxSimFrame of real time (the rest
     // of a hitch is dropped, not caught up), and its sim time is cut into equal steps no longer than MaxSimStep, each a
     // full pass of the world. So a hitch at 4x can't carry a bird through a rock or across the creek in one jump.
@@ -725,18 +692,6 @@ public class GameEngine
         }
     }
 
-    // On a double-click, the bird under the mouse (if any) is selected and followed. Not while carrying a feeder.
-    private bool FollowBirdOnDoubleClick()
-    {
-        if (!Camera.DoubleClickedThisFrame || Placer.Carried != null) return false;
-
-        Bird? bird = Mouse.PickBird(Mouse.RayInBox());
-        if (bird == null) return false;
-        SelectedBird = bird;
-        FollowedBird = bird;
-        return true;
-    }
-
     // The hand that turns the ring: the right one for a drag that started toward the right, else the left.
     private HandSide RingHand() => Camera.TurnStartedRight ? HandSide.Right : HandSide.Left;
 
@@ -804,176 +759,6 @@ public class GameEngine
         if (Mode.InStore) Store.OnEnter();
         else Store.OnLeave();
         Ledger.Close();
-    }
-
-    // In the store, clicking a jar, sack or feeder hangs its price tag where you clicked; the ledger on the counter opens
-    // the feather swap, and the arrows at the ends of the shelf turn its page.
-    // Clicking anything else just closes an open tag or ledger; only the rocker leaves the store.
-    private void ClickInStore()
-    {
-        ShelfItem? hit = Store.HoveredItem;
-        switch (hit?.Kind)
-        {
-            case null:
-                Store.SelectedItem = null;
-                Ledger.Close();
-                break;
-            case ItemKind.Ledger:
-                Store.SelectedItem = null;
-                Ledger.Open(Input.GetMousePosition());
-                break;
-            case ItemKind.PageBack:
-                Store.TurnPage(-1);
-                break;
-            case ItemKind.PageNext:
-                Store.TurnPage(1);
-                break;
-            default:
-                Ledger.Close();
-                Store.SelectedItem = hit;
-                Tag.HangAt(Input.GetMousePosition());
-                break;
-        }
-    }
-
-    // A click sets down a carried feeder. Otherwise it picks up a feather, selects a bird, or selects a feeder
-    // (its card has a Move button). Clicking empty floor deselects.
-    private void HandleClick()
-    {
-        if (Placer.Carried != null)
-        {
-            if (PlacingSpot != null) Placer.TryPlace(View.ToWorld(PlacingSpot.Value));
-            return;
-        }
-
-        Ray ray = Mouse.RayInBox();
-
-        Feather? hitFeather = Mouse.PickFeather(ray);
-        if (hitFeather != null)
-        {
-            hitFeather.Collect();
-            return;
-        }
-
-        Bird? hitBird = Mouse.PickBird(ray);
-        if (hitBird != null)
-        {
-            SelectedBird = hitBird;
-            hitBird.Call();
-            return;
-        }
-
-        Feeder? hitFeeder = Mouse.PickFeeder(ray);
-        if (hitFeeder != null)
-        {
-            SelectedFeeder = hitFeeder;
-            return;
-        }
-
-        SelectedBird = null;
-        SelectedFeeder = null;
-    }
-
-    // ---------------- DRAW (no simulation changes) ----------------
-
-    // Tool runs (WikiShots, SmokeTest) step the game themselves: one update with a set step, or one drawn frame.
-    // HideUi leaves out the side columns, panels and windows, so a picture shows only the room and the hologram.
-    // ShotUpdate reads the next scripted input frame first. PlayFrame is a whole frame for record and replay, which
-    // read the input frame themselves (InputRuns).
-    internal void ShotUpdate(float dt)
-    {
-        Input.NextFrame();
-        Update(dt);
-    }
-    internal void ShotDraw() => Draw();
-    internal void PlayFrame(float dt)
-    {
-        Update(dt);
-        Draw();
-    }
-    public bool HideUi;
-
-    private void Draw()
-    {
-        drawClock.Restart();
-        drawPhases.Begin();
-        Raylib.BeginDrawing();
-            Color accent = Palette.ToColor(Renderer.HoloColor);
-            TableSet.PrepareDraw();    // the TV paints its screen before the 3D passes
-            drawPhases.Mark("TV screen");
-            Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Designer, TableSet, Projector, Hands, Rocker);
-            drawPhases.Mark("renderer");
-            if (!HideUi) DrawPanels(accent);
-            else Tips.Close();
-            ColorFilter.Apply();    // the colorblind aid, over everything drawn (Esc > Accessibility)
-            UiSpace.Begin();    // grows with the player's text size, like the side panels
-            Tofu.Draw();        // its tag, the note box, and the picture of the last tofu frame
-            UiSpace.End();
-            bugs.Draw();        // the F8 note box; takes its picture first, so nothing covers the frame
-            drawPhases.Mark("colorblind aid");
-            drawPhases.Finish();
-
-            // Measured before EndDrawing, which waits for the screen to be ready.
-            float ms = (float)drawClock.Elapsed.TotalMilliseconds;
-            rawDrawMs = ms;
-            DrawMs += (ms - DrawMs) * 0.05f;
-            DrawStats.EndFrame();
-
-            Window.TakeRequestedScreenshot();
-        Raylib.EndDrawing();
-    }
-
-    // The tips the panels asked for this frame, over them (Birb Engine NestedTips: links lock after a second, or at once
-    // on a middle click). None while the Esc menu or the Designer is open.
-    private void DrawTips(Color accent)
-    {
-        if (Menu.IsOpen || Designer.IsOpen)
-        {
-            Tips.Close();
-            return;
-        }
-        Glossary.SetAccent(Tips, accent);
-        Rectangle bounds = new Rectangle(0, 0, UiSpace.ScreenWidth, UiSpace.ScreenHeight);
-        Tips.Update(UiSpace.Mouse, Input.GetFrameTime(), bounds, Input.IsMouseButtonPressed(MouseButton.Middle));
-        Tips.Draw();
-    }
-
-    // A part of a panel whose tip (Glossary key) opens beside it while the mouse rests on it, unless a tip covers it.
-    // Panels call it as they draw, in UiSpace.
-    public void TipArea(Rectangle area, string key)
-    {
-        TipAreas.Add((area, key));
-        if (Raylib.CheckCollisionPointRec(UiSpace.Mouse, area) && !Tips.Covers(UiSpace.Mouse)) Tips.Source(key, area);
-    }
-
-    // The 2D layer over the room: side columns, HUD, map, bucket, store panels, ImGui windows and the Esc menu.
-    private void DrawPanels(Color accent)
-    {
-        TipAreas.Clear();
-        UiSpace.Begin();    // the columns, HUD, map and bucket, grown with the player's text size (SidePanels.Layout)
-            FeederGauge.Draw(this, accent);    // first, so the columns cover it
-            Sides.Draw(this, accent);
-            Hud.Draw(this, accent);
-            Map.Draw(this, accent);
-            Bucket.Draw(accent);
-            DrawTips(accent);
-        UiSpace.End();
-        Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
-        Ledger.Draw(Store, Camera.HologramCamera, accent);    // and the ledger's to the book
-        TableSet.DrawLabel(Camera.Camera, accent);
-        UiSpace.Begin();
-            if (!Menu.IsOpen && !Designer.IsOpen) ClickNotes.Draw(accent);    // after the tag and ledger, so neither covers it
-        UiSpace.End();
-        drawPhases.Mark("panels");
-
-        ImGuiHost.Begin();    // fed from Birb Engine Input, so a replay drives the ImGui windows too
-            if (!Menu.IsOpen && !Designer.IsOpen) UI.Draw(this);
-            if (!Menu.IsOpen && !Designer.IsOpen && OnTable == TableSetKind.Radio) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
-            if (!Menu.IsOpen) Designer.DrawWindow(this);
-        ImGuiHost.End();
-        drawPhases.Mark("ImGui");
-        Menu.Draw(this, accent);
-        drawPhases.Mark("menu");
     }
 
     // ---------------- ASKED FOR BY THE PANELS ----------------

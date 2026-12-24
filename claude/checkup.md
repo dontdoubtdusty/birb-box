@@ -25,8 +25,7 @@ feeders and shadows came in between), store about 10% faster, garden the same. A
 Not measured: start-up time to the first frame (the bench does not report it).
 
 ## Open list (ranked)
-1. **Everything since 5.69.0 is uncommitted**: 73 changed files and 45 new ones, eleven versions (5.69.1 to 5.79.0) with no
-   backup. Commit before the next feature. (Owner commits with GitHub Desktop.)
+1. Done 2026-12-24: 5.69.1 to 5.82.0 committed and pushed.
 2. **A 37 to 38 ms frame in the garden scene, every run** (also 23 to 24), 23 to 25 ms in pour and 16 ms in the store. Steady, so it is
    a first use of something, not the PC. Find it with `FramePhases` and load it during the splash; expected gain is that one hitch.
 3. **Play copy hitches from the radio**: `slowframes.txt` has "keep playing" at 391 ms (5.74.0) and 291 ms (5.61.0),
@@ -38,7 +37,7 @@ Not measured: start-up time to the first frame (the bench does not report it).
 7. Approved check pictures are stale: look through them and approve, or the next real slip will hide among 169 changes.
 8. Shelved code still compiled: `BirbDesigner.cs`, `Recipes.cs`, `RecipeGallery.cs` (1,234 lines), 8 recipe drafts. Kept by decision
    (2026-12-22, 2026-12-23); after the owner checks the storybook birds, the old part birds can be retired too (card `storybook`).
-9. `CheckShots.cs` is now the biggest file (1,343 lines, one method per scene group). Split by area at the next de-tangling.
+9. Done 2026-12-24: `CheckShots.cs` split by area (5.82.1).
 10. `screenshots/check/` is 451 MB on disk (outside git). `before`, `font-pass`, `sky-polish` and others are finished comparisons;
    ask the owner which can go.
 11. Unused members: `DayDial.Glass` (new in 5.79.0), `Food.IsRolling`, `Sprout.IsRipe`, `WorldClock.DayOfSeason`, `Terrain.MakeFlat`,
