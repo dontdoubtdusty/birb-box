@@ -1,7 +1,7 @@
 using System.Numerics;
 
 // Flat outlines (lists of 2D points going round a shape) and cutting them into triangles.
-// Shared by InlayMesh (the bird inlay) and ExtrudeMesh (the control deck's body, the rocker's paddle).
+// Shared by InlayMesh (the bird inlay) and DeckMesh (the control deck's parts).
 public static class Polygon
 {
     // Twice the outline's area: positive when its points go counter-clockwise.

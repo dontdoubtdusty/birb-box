@@ -161,7 +161,7 @@ public static class BirdSculptDrawing
         DrawPart(b.WingOpen ?? wingOpen, Then(Then(m, Mirror(side)), onBody), tint);
     }
 
-    // An open eye is a dark ball with a small white glint; a shut one is a lid in the body's color with a dark line.
+    // An open eye is a dark ball with a small white glint; a shut one is a lid (the body's color, unless the bird has its own) with a dark line.
     private static void DrawEye(BirdSculpt look, Sculpted b, float side, Matrix4x4 onHead, Color tint, float close)
     {
         // size and offset are in eye sizes; the offset is out, up and forward
@@ -175,7 +175,7 @@ public static class BirdSculptDrawing
 
         if (close > LidShutsAt)
         {
-            Ball(look.Main, 1.02f, 1f, Vector3.Zero, tint);
+            Ball(look.Lid ?? look.Main, 1.02f, 1f, Vector3.Zero, tint);
             Ball(EyeBlack, 1.07f, 0.1f, new Vector3(0f, -0.25f, 0f), tint);
             return;
         }

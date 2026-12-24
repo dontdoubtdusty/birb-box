@@ -1,7 +1,8 @@
 using System.Numerics;
 
 // A rock lying in the garden. Placed when a new world is made and saved with it; it never moves.
-// Seen from above it's a circle (Radius); from the side a low dome (Height), so HeightAt gives the top of it anywhere.
+// Seen from above it's a circle (Radius) to everything that keeps off it. Its shape (RockShape) comes from its size and its
+// Look, so it is always the same one, and HeightAt gives the top of it anywhere.
 // Birds walk around rocks and sometimes hop up to sit on one (BirdMover). Seed that lands on a rock rolls off (Food).
 // The grass under a rock never wears, and grows a little lusher in a ring around it (GroundWear).
 public class Rock : Entity
@@ -21,30 +22,60 @@ public class Rock : Entity
     public const float PassableGap = 0.5f;
 
     public float Radius { get; private init; }     // footprint, seen from above
-    public float Height { get; private init; }
-    public int Look { get; private init; }         // picks the lumps and shade when drawn (WorldDrawer)
+    public int Look { get; private init; }         // picks its shape, how it's turned, and its stone, moss and lichen (RockDrawing.cs)
+    public RockShape Shape { get; private init; }
+    public float Height => Shape.Top * Radius;     // its highest point above its base
+    public float Turn { get; private init; }       // which way it's turned, in radians
 
     // How many birds can sit on it at once.
-    public int PerchRoom => Math.Max(1, (int)(Radius * 2.2f));
+    public int PerchRoom => Shape.OneBird ? 1 : Math.Max(1, (int)(Radius * 2.2f));
 
-    public Rock(Vector3 position, float radius, float height, int look)
+    public Rock(Vector3 position, float radius, int look)
     {
         Radius = radius;
         Position = new Vector3(position.X, LowestGroundUnder(position, radius), position.Z);    // sits on the lowest ground under it, so no gap shows on the downhill side
-        Height = height;
         Look = look;
+        Shape = RockShape.For(radius, look);
+        Turn = Rng.Fixed(look, 0, 0, 3) * MathF.Tau;
     }
 
     public override void Update(float dt) { }
 
     public Vector2 Flat => MathEx.Flat(Position);
 
-    // The top of the rock at a world position (a dome on its base), or the ground's height off the rock.
+    // The top of the rock at a world position, or the ground's height where there is no stone.
     public float HeightAt(Vector3 pos)
     {
-        float d = Vector2.Distance(MathEx.Flat(pos), Flat) / Radius;
-        return d >= 1f ? Terrain.HeightAt(pos) : Position.Y + Height * MathF.Sqrt(1f - d * d);
+        float ground = Terrain.HeightAt(pos);
+        if (Vector2.Distance(MathEx.Flat(pos), Flat) >= Radius) return ground;
+        return MathF.Max(ground, Position.Y + Shape.HeightAt(ToShape(pos)) * Radius);
     }
+
+    // A spot on the shape (in rock radii from its middle) to a world position, and back. Turned as the model is drawn.
+    public Vector3 ToWorld(Vector2 spot)
+    {
+        (float sin, float cos) = MathF.SinCos(Turn);
+        return Position + new Vector3(spot.X * cos + spot.Y * sin, 0f, spot.Y * cos - spot.X * sin) * Radius;
+    }
+    private Vector2 ToShape(Vector3 pos)
+    {
+        Vector2 off = (MathEx.Flat(pos) - Flat) / Radius;
+        (float sin, float cos) = MathF.SinCos(Turn);
+        return new Vector2(off.X * cos - off.Y * sin, off.X * sin + off.Y * cos);
+    }
+
+    // The middle of the places to sit, on the stone.
+    public Vector3 TopSpot
+    {
+        get
+        {
+            Vector3 spot = ToWorld(Shape.Perches[Shape.Perches.Length / 2]);
+            return spot with { Y = HeightAt(spot) };
+        }
+    }
+
+    // Whether a bird could sit here: high up and level enough.
+    public bool CanPerchAt(Vector3 pos) => Shape.IsPerch(ToShape(pos));
 
     // The lowest ground height at the centre and eight points around the rim.
     private static float LowestGroundUnder(Vector3 centre, float radius)
@@ -60,7 +91,8 @@ public class Rock : Entity
 
     // Saving (see SaveGame.cs)
     public RockSave ToSave() => new() { Position = Position, Radius = Radius, Height = Height, Look = Look };
-    public static Rock FromSave(RockSave save) => new Rock(save.Position, save.Radius, save.Height, save.Look);
+    // (Height is only written for older versions of the game; the shape decides it now)
+    public static Rock FromSave(RockSave save) => new Rock(save.Position, save.Radius, save.Look);
 
     // ---------------- LOOKING UP ROCKS ----------------
 
@@ -101,20 +133,20 @@ public class Rock : Entity
 
     // ---------------- A NEW GARDEN ----------------
 
-    // Lays out the rocks for a new world: two big ones toward the middle and a few small ones,
-    // some nestled beside a big rock. Keeps clear of the feeders already standing.
+    // Lays out the rocks for a new world: a few big ones toward the middle, each a different shape, and some small ones,
+    // some of them nestled beside a big rock. Keeps clear of the feeders already standing.
     public static void PlaceNew(World world)
     {
         List<Rock> placed = new();
         for (int i = 0; i < BigRocks; i++)
         {
-            TryPlace(world, placed, Rng.Range(0.95f, 1.3f), Rng.Range(0.5f, 0.75f), nestle: false);
+            TryPlace(world, placed, Rng.Range(0.95f, 1.3f), nestle: false);
         }
 
         int small = SmallRocksMin + Rng.Next(SmallRocksMax - SmallRocksMin + 1);
         for (int i = 0; i < small; i++)
         {
-            TryPlace(world, placed, Rng.Range(0.35f, 0.55f), Rng.Range(0.18f, 0.3f), nestle: Rng.Chance(NestleChance));
+            TryPlace(world, placed, Rng.Range(0.35f, 0.55f), nestle: Rng.Chance(NestleChance));
         }
 
         foreach (Rock rock in placed) world.AddEntity(rock);
@@ -122,7 +154,7 @@ public class Rock : Entity
     }
 
     // Tries a number of random spots and keeps the first that's clear. Gives up quietly if none is.
-    private static void TryPlace(World world, List<Rock> placed, float radius, float height, bool nestle)
+    private static void TryPlace(World world, List<Rock> placed, float radius, bool nestle)
     {
         for (int attempt = 0; attempt < 60; attempt++)
         {
@@ -146,9 +178,17 @@ public class Rock : Entity
 
             if (!world.IsInside(spot, -EdgeMargin) || !IsClear(world, placed, spot, radius, gap, beside)) continue;
 
-            placed.Add(new Rock(spot, radius, height, Rng.Next(100000)));
+            placed.Add(new Rock(spot, radius, NewLook(placed, radius)));
             return;
         }
+    }
+
+    // A look whose shape no big rock has yet, if there is one left. Small rocks may repeat.
+    private static int NewLook(List<Rock> placed, float radius)
+    {
+        int look = Rng.Next(100000);
+        for (int i = 0; i < 30 && RockShape.IsBig(radius) && placed.Any(r => r.Shape == RockShape.For(radius, look)); i++) look = Rng.Next(100000);
+        return look;
     }
 
     // Clear of the other rocks (by gap; a nestled rock only needs to not overlap the one it's beside, and keeps RockGap from the rest),

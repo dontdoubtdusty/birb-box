@@ -41,6 +41,7 @@ public class HoloCamera
     public float EyeRise;       // how high the ground is under the garden's middle, in box units; the observer's eye stands that much higher (set by GameEngine)
     public float HoloPitch = 0.22f;
 
+    public (Vector3 From, Vector3 At)? ShotPose;    // check pictures only (CheckShots): stand here instead, for close-ups of the room
     public Camera3D Camera;
     public Camera3D HologramCamera { get; private set; }
     public float HoloScale { get; private set; } = 1f;          // the cube's size right now: 1 on the pedestal, GrowScale grown
@@ -224,6 +225,7 @@ public class HoloCamera
         Immersion = MathEx.Smooth(Math.Clamp((Growth - ImmerseFrom) / (1f - ImmerseFrom), 0f, 1f));
         Camera.Position = Vector3.Lerp(roomPosition, holoPosition, Growth);
         Camera.Target = Vector3.Lerp(roomTarget, holoTarget, Growth);
+        if (ShotPose is { } pose) { Camera.Position = pose.From; Camera.Target = pose.At; }
         Camera.FovY = BaseFov + FovPush * MathF.Sin(MathF.PI * Growth);
 
         HoloScale = 1f + (GrowScale - 1f) * Growth;

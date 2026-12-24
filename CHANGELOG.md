@@ -1,5 +1,67 @@
 # Changelog
 
+## 5.82.0 (2026-12-24)
+- The jar of Blue Barley on the store's crate costs 90 Common Feathers, or any mix worth as much: an Uncommon Feather counts as 3. It was 20 feathers of any kind, which you could pay for cheaply by trading Uncommon Feathers down at the ledger first. The first Frostcrest should now take a few sessions to call in.
+- The jar's price tag shows what your feathers are worth together.
+
+## 5.81.0 (2026-12-23)
+- When something you click can't happen, the game says why on a small card beside your pointer: an empty bucket or seed bag, a feeder too close to a rock, the water or another feeder, not enough feathers. These lines used to show only in the Bird Log.
+- The same card tells you what to do next with a feeder you bought or picked up.
+
+## 5.80.0 (2026-12-23)
+- A new world opens on dry ground with wild seed in it, never in the middle of the creek or the pond.
+- The first bird of a new world flies down right in front of you, a few seconds after the cube is up. Before, it usually landed somewhere out of sight, and you could wait minutes to see one.
+
+## 5.79.0 (2026-12-23)
+- The control deck has a new look, made from photos of 1970s game consoles: rounded black ribs, a thick wood front, raised sides, and the controls set down inside a rim.
+- The BIRB / SHOP switch is one bent block of clear plastic in a brass frame. A lamp in the hologram's color shines through the side that is pressed in, and the raised side goes dark.
+- The words BIRB and SHOP are bigger, so you can read them from your chair.
+- The day dial sits deeper behind glass in a new brass frame, lit from behind.
+
+## 5.78.0 (2026-12-23)
+- Your hands have a new sculpted model with a soft, storybook shape, fingers that bend at the joints, and fingernails that follow the hand's color.
+- Hands have their own page: Esc, then Settings, then Hands. Pick any color of the rainbow, Groening yellow, or a natural skin tone from a wheel that runs from very light to very deep, with golden, warm, rosy and muted undertones. The hands come out exactly the color you pick.
+- A vitiligo slider, from none to most of the hand. It works with every color.
+- Your hand presses the power button and the BIRB / SHOP switch from your side of the table, instead of hanging over them.
+- Hands start out blue. If you had picked a blue-green shade before, pick your color again; Groening yellow is kept.
+
+## 5.77.0 (2026-12-23)
+- The feeders have new sculpted models, made from photos of real ones. The Almoner's Tray is old weathered boards with a low rim, and the Turret Feeder is a clear tube on a wooden post.
+- Turret Feeders come in blue, barn red and gold, each with its own shape of port. A new one takes the color your garden has fewest of, and the store shows which is next. The ones you already have get colors too.
+- You can see single seeds in a feeder: a loose heap in the tray, and stripes of real seed in the tube. The level in the tube is easy to read at night.
+
+## 5.76.0 (2026-12-23)
+- Birds, rocks and feeders cast soft shadows on the ground. They fall away from the sun, or the moon at night, and grow long when it is low. A flying bird's shadow follows it over the grass.
+
+## 5.75.0 (2026-12-23)
+- Rocks are real stones now, sculpted from photos of the rocks songbirds perch on: round boulders, long river stones, blocky ones, tall ones and little heaps of cobbles, in gray, tan, slate and brown stone. Each has its own moss and small spots of lichen.
+- The rocks in your garden stay where they are and take new shapes. In a new world every big rock is a different shape.
+- Birds sit on the true top of a rock, so a tall one makes a lookout. They fly up in an arc instead of straight up the side.
+- Seed rolls off a rock by its real shape and drops where the side falls away.
+
+## 5.74.0 (2026-12-23)
+- F8 reports a bug: type a line about what went wrong and press Enter. A picture, your last save and settings, the Bird Log and the last minute of keys and mouse go into a `bugs` folder beside your save. Nothing is sent anywhere.
+
+## 5.73.0 (2026-12-23)
+- Birds look rounder and softer: gentle shading under the belly by day, no hard shadow across the chest at sunset, and faint feather marks on their backs and wings.
+- At night birds keep their colors, with a faint glow around the edges, so you can tell them apart in the dark.
+
+## 5.72.0 (2026-12-23)
+- Verdewings have a new sculpted model, made from green jay photos: a blue crown and cheeks, a black bib, a green back and a long blue-green tail with yellow edges. If you have made a Verdewing species, your birds wear it; their names, size and habits stay the same.
+
+## 5.71.0 (2026-12-23)
+- The other storybook birds were redone from photos of real birds, like the Bramble Jay.
+- Emberwings have a heavier beak and pale edges on their wing feathers. The hen is a warm buff instead of grey-green.
+- Dusk Doves have a pinker breast, bolder wing spots and a tail with black bands and white tips.
+- Gildfinches are bright yellow, with a small black cap on the forehead and a slightly longer tail.
+- Frostcrests have a heavier pale beak and light blue edges on their wing feathers.
+
+## 5.70.0 (2026-12-23)
+- Bramble Jays have a new sculpted model, made from blue jay photos: a white face with a black necklace, barred blue wings and a barred tail with a white tip. If you have made a Bramble Jay species, your birds wear it; their names, size and habits stay the same.
+
+## 5.69.1 (2026-12-23)
+- The Birb Designer and recipe birbs are gone from the wiki, and recipe birbs are put away. Species you made yourself still visit.
+
 ## 5.69.0 (2026-12-23)
 - The game's lettering is easier to read: real small letters (l, n, r, t and y used to be shrunken capitals), all one height, with even spacing between letters.
 - Names, buttons and menus are sharper at every text size.

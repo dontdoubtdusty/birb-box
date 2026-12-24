@@ -45,23 +45,33 @@ public class FeatherPurse
         return true;
     }
 
-    // Pays with feathers of any tier, taking from the biggest stack first. False (and nothing taken) if there aren't enough.
-    // Only the store's lure seed uses this (see SeedStore), for a rare species that hasn't left a feather yet.
-    public bool TrySpendAny(int amount)
+    // What one feather of a tier counts for when a price takes any mix: a Common is 1, and each tier up is worth
+    // ExchangeRate of the one below, the same as the ledger, so trading before you pay never changes what you can buy.
+    public static int WorthOf(FeatherTier tier)
     {
-        if (Total < amount) return false;
+        int worth = 1;
+        for (int i = 0; i < tier.Index; i++) worth *= ExchangeRate;
+        return worth;
+    }
 
-        while (amount > 0)
+    // Everything held, counted that way.
+    public int Worth => FeatherTiers.All.Sum(tier => counts[tier.Index] * WorthOf(tier));
+
+    // Pays a price in worth with any mix of feathers, lowest tier first. When a feather is worth more than what is left to
+    // pay, the difference comes back in the lowest tier. False (and nothing taken) if everything held is worth too little.
+    // Only the store's lure seed uses this (see SeedStore), for a rare species that hasn't left a feather yet.
+    public bool TrySpendWorth(int amount)
+    {
+        if (Worth < amount) return false;
+        foreach (FeatherTier tier in FeatherTiers.All)
         {
-            int biggest = 0;
-            for (int i = 1; i < counts.Length; i++)
-            {
-                if (counts[i] > counts[biggest]) biggest = i;
-            }
-            int take = Math.Min(amount, counts[biggest]);
-            counts[biggest] -= take;
-            amount -= take;
+            int worth = WorthOf(tier);
+            int take = Math.Min(counts[tier.Index], (amount + worth - 1) / worth);
+            counts[tier.Index] -= take;
+            amount -= take * worth;
+            if (amount <= 0) break;
         }
+        if (amount < 0) Add(FeatherTiers.All[0], -amount);
         return true;
     }
 

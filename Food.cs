@@ -282,7 +282,8 @@ public class Food : Entity
         return best;
     }
 
-    // Rolls outward from the rock's middle along its top, getting faster, and lands on the ground once past the edge.
+    // Rolls outward from the rock's middle along its top, getting faster, falls where the side drops away, and lands on the
+    // ground once past the edge.
     private void RollOff(float dt)
     {
         Rock rock = rollingOff!;
@@ -297,10 +298,14 @@ public class Food : Entity
         }
 
         rollSpeed += RollSpeedUp * dt;
-        dist += rollSpeed * dt;
+        dist = MathF.Min(dist + rollSpeed * dt, rock.Radius + RestPastEdge);
         Vector2 flat = rock.Flat + dir * dist;
+        float top = rock.HeightAt(new Vector3(flat.X, 0f, flat.Y));
+        fallSpeed += World.Gravity * dt;
+        float y = MathF.Max(top, Position.Y - fallSpeed * dt);
+        if (y <= top) fallSpeed = 0f;
 
-        if (dist >= rock.Radius + RestPastEdge)
+        if (dist >= rock.Radius + RestPastEdge && y <= top)
         {
             flat = rock.Flat + dir * (rock.Radius + RestPastEdge);
             Position = Terrain.OnGround(Rock.PushOut(new Vector3(flat.X, 0f, flat.Y)));    // clear of a rock right beside it too
@@ -309,8 +314,7 @@ public class Food : Entity
             Land(0f);
             return;
         }
-        Vector3 onTop = new Vector3(flat.X, 0f, flat.Y);
-        Position = new Vector3(flat.X, rock.HeightAt(onTop), flat.Y);
+        Position = new Vector3(flat.X, y, flat.Y);
     }
 
     // Seed that lands on a slope rolls a little way downhill before it settles (only the steeper slopes; level ground keeps it where it fell).

@@ -21,6 +21,10 @@ public class CompiledRecipe
 // looks (File null, saved by number), so the Designer can edit its details and save extra looks for it as usual.
 public static class Recipes
 {
+    // Shelved 2026-12-23 (claude/decisions.md): no recipe is read when the game starts. The code and the files in
+    // resources/recipes stay. Set this to false to bring them back.
+    public static readonly bool Shelved = true;
+
     // Defaults for colors a recipe leaves out
     private static readonly Color DefaultBody = new(180, 180, 180, 255);
     private static readonly Color DefaultBeak = new(227, 154, 80, 255);

@@ -67,8 +67,11 @@ public static class Settings
             Fullscreen = engine.Window.IsFullscreen,
             TrueFullscreen = engine.Window.TrueFullscreen,
             NameTags = engine.Renderer.ChatMessages.NameLabels,
-            HandTone = engine.Hands.Tone,
-            HandYellow = engine.Hands.Yellow,
+            HandHue = engine.Hands.Hue,
+            HandColoring = engine.Hands.Coloring,
+            SkinDepth = engine.Hands.SkinDepth,
+            SkinUndertone = engine.Hands.SkinUndertone,
+            Vitiligo = engine.Hands.Vitiligo,
             Tuning = SimTuning.Now,
             HoloColor = engine.Renderer.HoloColor,
             Glow = engine.Renderer.GlowStrength,
@@ -99,8 +102,11 @@ public static class Settings
         Sounds.EffectsLevel = Math.Clamp(data.EffectsVolume, 0f, 1f);
         engine.Radio.Player.Volume = Math.Clamp(data.RadioVolume, 0f, 1f);
         engine.Renderer.ChatMessages.NameLabels = data.NameTags;
-        engine.Hands.Tone = Math.Clamp(data.HandTone, 0f, 1f);
-        engine.Hands.Yellow = data.HandYellow;
+        engine.Hands.Hue = Math.Clamp(data.HandHue, 0f, 1f);
+        engine.Hands.Coloring = data.HandYellow ? HandColoring.Yellow : data.HandColoring;    // files from before the Hands page say yellow or not
+        engine.Hands.SkinDepth = Math.Clamp(data.SkinDepth, 0f, 1f);
+        engine.Hands.SkinUndertone = Math.Clamp(data.SkinUndertone, 0f, 1f);
+        engine.Hands.Vitiligo = Math.Clamp(data.Vitiligo, 0f, 1f);
 
         SimTuning.Now = data.Tuning;
         SimTuning.Now.Clamp();
@@ -138,8 +144,12 @@ public class SettingsData
     public bool Fullscreen { get; set; } = false;
     public bool TrueFullscreen { get; set; } = false;
     public NameLabelMode NameTags { get; set; } = NameLabelMode.Named;
-    public float HandTone { get; set; } = 0.5f;
-    public bool HandYellow { get; set; } = false;
+    public float HandHue { get; set; } = Hands.StartHue;
+    public bool HandYellow { get; set; } = false;    // only read, from older files
+    public HandColoring HandColoring { get; set; } = HandColoring.Rainbow;
+    public float SkinDepth { get; set; } = 0.5f;
+    public float SkinUndertone { get; set; } = 0.2f;
+    public float Vitiligo { get; set; } = 0f;
 
     // Tools panel (Tab)
     public SimTuning Tuning { get; set; } = new();

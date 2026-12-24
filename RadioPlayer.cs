@@ -147,7 +147,7 @@ public class RadioPlayer
 
         if (stations.Count == 0 && !reportedEmpty)
         {
-            EventLog.Add($"The radio has no stations yet. Put songs in {Folder} (each sub-folder becomes a station).");
+            ClickNotes.Say($"The radio has no stations yet. Put songs in {Folder} (each sub-folder becomes a station).");
             reportedEmpty = true;
         }
     }

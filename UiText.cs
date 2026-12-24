@@ -42,6 +42,34 @@ public static class UiText
         return Arkhane.Measure(text, size);
     }
 
+    // The text broken into lines that fit maxWidth. A word too long for a line (a folder's path) is cut where it must be.
+    public static List<string> Wrap(string text, int size, int maxWidth)
+    {
+        List<string> lines = new();
+        string line = "";
+        foreach (string next in text.Split(' '))
+        {
+            string word = next;
+            string attempt = line.Length == 0 ? word : line + " " + word;
+            if (Measure(attempt, size) <= maxWidth)
+            {
+                line = attempt;
+                continue;
+            }
+            if (line.Length > 0) lines.Add(line);
+            while (word.Length > 1 && Measure(word, size) > maxWidth)
+            {
+                int fits = word.Length - 1;
+                while (fits > 1 && Measure(word[..fits], size) > maxWidth) fits--;
+                lines.Add(word[..fits]);
+                word = word[fits..];
+            }
+            line = word;
+        }
+        if (line.Length > 0) lines.Add(line);
+        return lines;
+    }
+
     private static Font SmallFont(int size)
     {
         int pixelSize = (int)MathF.Round(size * SmallSizeScale * SpaceScale);

@@ -24,6 +24,7 @@ out vec3 fragPosition;
 out vec2 fragTexCoord;
 out vec4 fragColor;
 out vec3 fragNormal;
+out vec3 restPos;    // the spot on the model before it is posed, so the feather marks stay put on the bird
 
 // Turns v around headAxis
 vec3 turned(vec3 v, float angle)
@@ -42,6 +43,7 @@ void main()
     // fragPosition is in scene space, like hologram.vs
     fragPosition = vec3(matModel * vec4(position, 1.0));
     fragTexCoord = vertexTexCoord;
+    restPos = vertexPosition;
     fragColor = vertexColor;
     fragNormal = normalize(vec3(matNormal * vec4(normal, 0.0)));
 

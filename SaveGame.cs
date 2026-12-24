@@ -197,7 +197,9 @@ public class SaveGame
         }
         engine.Bucket.Bucket.Restore(data.Bucket);
         engine.BirdSpawner.RestoreNameCounters(data.NameCounters);
-        engine.Placer.Restore(data.BoughtFeeders, data.CarriedFeeder != null ? Feeder.FromSave(data.CarriedFeeder) : null);
+        int looks = 0;    // tubes saved before they had colors take them in turn
+        int NextLook(FeederSave feeder) => feeder.Style == FeederStyle.Tube ? looks++ % FeederModel.TubeLooks : 0;
+        engine.Placer.Restore(data.BoughtFeeders, data.CarriedFeeder != null ? Feeder.FromSave(data.CarriedFeeder, NextLook(data.CarriedFeeder)) : null);
         EventLog.Restore(data.Log);
         engine.BirdSpawner.RestoreRegulars(KeepKnownSpecies(data.Regulars, away: true));    // after the log, which it may add to
         engine.Wear.Restore(data.GroundWear, world.HalfSize);
@@ -208,7 +210,7 @@ public class SaveGame
 
         // Feeders go in first, so seed that was still falling can find the feeder below it.
         // A save from a bigger world can have things past the edge: they're pulled back inside (see PullInside).
-        foreach (FeederSave feeder in data.Feeders) Feeder.FromSave(feeder).PlaceAt(world.PullInside(feeder.Position));
+        foreach (FeederSave feeder in data.Feeders) Feeder.FromSave(feeder, NextLook(feeder)).PlaceAt(world.PullInside(feeder.Position));
         world.FlushChanges();
 
         // Rocks and the pool next, so nothing else ends up inside them. A new world gets the pool first and then rocks
@@ -422,6 +424,7 @@ public class SeedLayerSave
 public class FeederSave
 {
     public FeederStyle Style { get; set; }
+    public int? Look { get; set; }                           // null in a save from before 5.77
     public Vector3 Position { get; set; }
     public Dictionary<SeedType, float>? Seed { get; set; }    // null when empty
 }

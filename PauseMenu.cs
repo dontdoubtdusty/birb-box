@@ -4,15 +4,16 @@ using Raylib_cs;
 
 // The Esc menu. Opening it pauses the box; closing it puts the pause state back how it was.
 // Drawn with plain Raylib in the same panel style as the HUD. Works by mouse or by keyboard: arrow keys (or Tab)
-// move a visible focus, Enter or Space picks, Left and Right move a slider.
+// move a visible focus, Enter or Space picks, Left and Right move a slider. On the skin tone wheel (Hands page) Enter
+// takes hold of it, the arrows move it, and Enter lets go.
 public class PauseMenu
 {
-    private enum Page { Main, Settings, Accessibility, Controls, ConfirmQuit, ConfirmNewWorld }
-    private enum Choice { Resume, Designer, Wiki, Fullscreen, Settings, FullscreenType, NameTags, HandYellow, Quality, Lightning, TableSet, Accessibility, ColorAid, TextSize, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
+    private enum Page { Main, Settings, Hands, Accessibility, Controls, ConfirmQuit, ConfirmNewWorld }
+    private enum Choice { Resume, Designer, Wiki, Fullscreen, Settings, FullscreenType, NameTags, Hands, Rainbow, GroeningYellow, SkinTone, Quality, Lightning, TableSet, Accessibility, ColorAid, TextSize, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
 
     public bool IsOpen { get; private set; }
     public bool QuitRequested { get; private set; }
-    public bool ShowingSettings => IsOpen && page == Page.Settings;    // the right hand is held up to show its color
+    public bool ShowingHands => IsOpen && page == Page.Hands;    // both hands are held up to show their color
 
     private Page page = Page.Main;
     private bool wasPaused;    // the pause state from before the menu opened
@@ -31,9 +32,9 @@ public class PauseMenu
     private const int ScreenMargin = 16;             // the panel keeps this far from the window's top and bottom
     private static int Px(float pixels) => BirbEngine.TextSize.Px(pixels);
 
-    // SLIDERS (Settings page). The volume ones read and write a level in Sounds; the last sets the hands' shade.
+    // SLIDERS (Settings page, and the rainbow on the Hands page). The volume ones read and write a level in Sounds.
     // Func is "a bit of code that returns a value", Action is "a bit of code that takes one".
-    // IsHandColor: drawn as a strip of the hand shades instead of a percent bar.
+    // IsHandColor: drawn as a rainbow strip instead of a percent bar.
     private record Slider(string Label, Func<float> Get, Action<float> Set, bool IsHandColor = false);
     private static readonly Slider[] sliders =
     {
@@ -41,16 +42,40 @@ public class PauseMenu
         new("Hologram hum", () => Sounds.HumLevel, v => Sounds.HumLevel = v),
         new("Birds", () => Sounds.BirdLevel, v => Sounds.BirdLevel = v),
         new("Effects", () => Sounds.EffectsLevel, v => Sounds.EffectsLevel = v),
-        new("Hand color", () => GameEngine.Instance.Hands.Tone, SetHandTone, IsHandColor: true),
+    };
+    private static readonly Slider vitiligo = new("Vitiligo", () => GameEngine.Instance.Hands.Vitiligo, v => GameEngine.Instance.Hands.Vitiligo = v);
+    private static readonly Slider[] rainbowSliders = { new("Hand color", () => GameEngine.Instance.Hands.Hue, v => GameEngine.Instance.Hands.Hue = v, IsHandColor: true), vitiligo };
+    private static readonly Slider[] handSliders = { vitiligo };
+    private static readonly Slider[] none = Array.Empty<Slider>();
+    private Slider[] PageSliders => page switch
+    {
+        Page.Settings => sliders,
+        Page.Hands when GameEngine.Instance.Hands.Coloring == HandColoring.Rainbow => rainbowSliders,
+        Page.Hands => handSliders,
+        _ => none,
     };
 
-    // Moving the shade slider also leaves Groening yellow.
-    private static void SetHandTone(float tone)
-    {
-        GameEngine.Instance.Hands.Tone = tone;
-        GameEngine.Instance.Hands.Yellow = false;
-    }
+
     private int draggingSlider = -1;    // which slider the mouse is holding, -1 for none
+
+    // THE SKIN TONE WHEEL (Hands page, natural skin tones). It is the page's first item for the keyboard.
+    private bool WheelShown => page == Page.Hands && GameEngine.Instance.Hands.Coloring == HandColoring.Skin;
+    private bool draggingWheel;    // the mouse is holding it
+    private bool wheelHeld;        // the keyboard is: the arrows move the tone instead of the focus
+    private const float WheelStep = 0.03f;
+    private int FirstSlider => WheelShown ? 1 : 0;    // where the sliders start in the keyboard's order
+    private int Pickers => FirstSlider + PageSliders.Length;    // and the buttons
+
+    // Room for the wheel or the rainbow, kept in every choice so nothing jumps. It gives way in a small window with large
+    // text, so the page stays one column wide and the hands show on both sides of it.
+    private int PickerHeight()
+    {
+        if (page != Page.Hands) return 0;
+        int others = Height(HandButtons, 0, 1, 0);
+        return Math.Clamp(Raylib.GetScreenHeight() - ScreenMargin * 2 - others, Px(110), Px(196));
+    }
+    private const int HandButtons = 4;
+    public float HandsPageHalfWidth => ShowingHands ? PanelWidth / 2f : 0f;
 
     // KEYBOARD FOCUS: an index into the page's sliders, then its buttons; -1 when the mouse is in use (no outline).
     private int focus = -1;
@@ -64,6 +89,8 @@ public class PauseMenu
         if (Input.IsKeyPressed(KeyboardKey.Escape))
         {
             if (!IsOpen) Open(engine);
+            else if (wheelHeld) wheelHeld = false;
+            else if (page == Page.Hands) GoTo(Page.Settings, engine);
             else if (page != Page.Main) GoTo(Page.Main, engine);
             else Close(engine);
             return;
@@ -75,6 +102,7 @@ public class PauseMenu
         if (UpdateKeys(engine, buttons)) return;
         Rectangle panel = PanelRect(buttons.Count, PageText().Length, SliderCount());
         UpdateSliders(panel);
+        if (UpdateWheel(panel)) return;
 
         if (!Input.IsMouseButtonPressed(MouseButton.Left)) return;
         for (int i = 0; i < buttons.Count; i++)
@@ -93,8 +121,10 @@ public class PauseMenu
     private bool UpdateKeys(GameEngine engine, List<(Choice choice, string label)> buttons)
     {
         if (Input.GetMouseDelta() != Vector2.Zero || Input.IsMouseButtonPressed(MouseButton.Left)) focus = -1;
+        if (focus != 0 || !WheelShown) wheelHeld = false;
+        if (UpdateWheelKeys()) return false;
 
-        int count = SliderCount() + buttons.Count;
+        int count = Pickers + buttons.Count;
         bool shift = Input.IsKeyDown(KeyboardKey.LeftShift) || Input.IsKeyDown(KeyboardKey.RightShift);
         bool tab = Pressed(KeyboardKey.Tab);
         int move = 0;
@@ -108,19 +138,57 @@ public class PauseMenu
         if (focus < 0) return false;
         focus = Math.Min(focus, count - 1);
 
-        if (focus < SliderCount())
+        if (focus >= FirstSlider && focus < Pickers)
         {
             int nudge = (Pressed(KeyboardKey.Right) || Pressed(KeyboardKey.D) ? 1 : 0) - (Pressed(KeyboardKey.Left) || Pressed(KeyboardKey.A) ? 1 : 0);
-            if (nudge != 0) sliders[focus].Set(Math.Clamp(sliders[focus].Get() + nudge * SliderStep, 0f, 1f));
+            if (nudge != 0) PageSliders[focus - FirstSlider].Set(Math.Clamp(PageSliders[focus - FirstSlider].Get() + nudge * SliderStep, 0f, 1f));
             return false;
         }
 
-        if (Pressed(KeyboardKey.Enter) || Pressed(KeyboardKey.KpEnter) || Pressed(KeyboardKey.Space))
+        if (focus >= Pickers && PickPressed())
         {
-            Pick(buttons[focus - SliderCount()].choice, engine);
+            Pick(buttons[focus - Pickers].choice, engine);
             return true;
         }
         return false;
+    }
+
+    private static bool PickPressed() => Pressed(KeyboardKey.Enter) || Pressed(KeyboardKey.KpEnter) || Pressed(KeyboardKey.Space);
+
+    // Enter on the focused wheel takes hold of it or lets go. While held, the arrows (WASD) move the tone across it.
+    // True when the keys were for the wheel.
+    private bool UpdateWheelKeys()
+    {
+        if (!WheelShown || focus != 0) return false;
+        if (PickPressed())
+        {
+            wheelHeld = !wheelHeld;
+            return true;
+        }
+        if (!wheelHeld) return false;
+        Vector2 move = new Vector2(
+            (Pressed(KeyboardKey.Right) || Pressed(KeyboardKey.D) ? 1 : 0) - (Pressed(KeyboardKey.Left) || Pressed(KeyboardKey.A) ? 1 : 0),
+            (Pressed(KeyboardKey.Down) || Pressed(KeyboardKey.S) ? 1 : 0) - (Pressed(KeyboardKey.Up) || Pressed(KeyboardKey.W) ? 1 : 0));
+        if (move != Vector2.Zero)
+        {
+            Hands hands = GameEngine.Instance.Hands;
+            SetTone(Vector2.Zero, 1f, SkinTones.Spot(Vector2.Zero, 1f, hands.SkinDepth, hands.SkinUndertone) + move * WheelStep);
+        }
+        return !Pressed(KeyboardKey.Tab);
+    }
+
+    private static void SetTone(Vector2 center, float radius, Vector2 spot) =>
+        (GameEngine.Instance.Hands.SkinDepth, GameEngine.Instance.Hands.SkinUndertone) = SkinTones.Read(center, radius, spot);
+
+    // Press on the wheel to grab the tone, drag to move it, let go to drop it. True while the mouse has it.
+    private bool UpdateWheel(Rectangle panel)
+    {
+        if (!WheelShown || !Input.IsMouseButtonDown(MouseButton.Left)) draggingWheel = false;
+        if (!WheelShown) return false;
+        (Vector2 center, float radius) = Wheel(panel);
+        if (Input.IsMouseButtonPressed(MouseButton.Left) && Vector2.Distance(Input.GetMousePosition(), center) <= radius + Px(4)) draggingWheel = true;
+        if (draggingWheel) SetTone(center, radius, Input.GetMousePosition());
+        return draggingWheel;
     }
 
     // A key pressed this frame, or held long enough to repeat.
@@ -147,11 +215,12 @@ public class PauseMenu
                 Page.ConfirmNewWorld => Choice.NewWorld,
                 _ => Choice.Resume,
             };
-            index = Math.Max(0, buttons.FindIndex(b => b.choice == cameFrom)) + SliderCount();
+            index = Math.Max(0, buttons.FindIndex(b => b.choice == cameFrom)) + Pickers;
         }
+        else if (from == Page.Hands) index = Pickers + buttons.FindIndex(b => b.choice == Choice.Hands);
         else if (next is Page.ConfirmQuit or Page.ConfirmNewWorld)
         {
-            index = SliderCount() + buttons.Count - 1;
+            index = Pickers + buttons.Count - 1;
         }
         focus = index;
     }
@@ -174,11 +243,11 @@ public class PauseMenu
         if (draggingSlider >= 0)
         {
             Rectangle track = TrackRect(SliderRect(panel, draggingSlider));
-            sliders[draggingSlider].Set(Math.Clamp((mouse.X - track.X) / track.Width, 0f, 1f));
+            PageSliders[draggingSlider].Set(Math.Clamp((mouse.X - track.X) / track.Width, 0f, 1f));
         }
     }
 
-    private int SliderCount() => page == Page.Settings ? sliders.Length : 0;
+    private int SliderCount() => PageSliders.Length;
 
     private void Open(GameEngine engine)
     {
@@ -199,6 +268,7 @@ public class PauseMenu
         page = Enum.Parse<Page>(name);
         focus = focusAt;
     }
+    internal (Vector2 Center, float Radius) WheelForShot => Wheel(PanelRect(HandButtons, 0, SliderCount()));
     internal void HideForShot(GameEngine engine)
     {
         IsOpen = false;
@@ -227,7 +297,10 @@ public class PauseMenu
             case Choice.Settings: GoTo(Page.Settings, engine); break;
             case Choice.FullscreenType: engine.Window.SetTrueFullscreen(!engine.Window.TrueFullscreen); break;
             case Choice.NameTags: CycleNameTags(engine.Renderer.ChatMessages); break;
-            case Choice.HandYellow: engine.Hands.Yellow = !engine.Hands.Yellow; break;
+            case Choice.Hands: GoTo(Page.Hands, engine); break;
+            case Choice.Rainbow: SetColoring(engine, HandColoring.Rainbow); break;
+            case Choice.GroeningYellow: SetColoring(engine, HandColoring.Yellow); break;
+            case Choice.SkinTone: SetColoring(engine, HandColoring.Skin); break;
             case Choice.Quality: CycleQuality(engine.Renderer); break;
             case Choice.Lightning: CycleLightning(engine.Renderer); break;
             case Choice.TableSet: engine.PutOnTable(engine.OnTable == TableSetKind.Radio ? TableSetKind.Tv : TableSetKind.Radio); break;
@@ -243,9 +316,17 @@ public class PauseMenu
                 Close(engine);
                 break;
             case Choice.Quit: GoTo(Page.ConfirmQuit, engine); break;
-            case Choice.Back: GoTo(Page.Main, engine); break;
+            case Choice.Back: GoTo(page == Page.Hands ? Page.Settings : Page.Main, engine); break;
             case Choice.YesQuit: QuitRequested = true; break;
         }
+    }
+
+    // The slider or wheel above the buttons comes and goes with the choice, so the keyboard focus moves along with its button.
+    private void SetColoring(GameEngine engine, HandColoring coloring)
+    {
+        int before = Pickers;
+        engine.Hands.Coloring = coloring;
+        if (focus >= 0) focus += Pickers - before;
     }
 
     // ---------------- PAGE CONTENTS ----------------
@@ -261,10 +342,19 @@ public class PauseMenu
                 {
                     (Choice.FullscreenType, engine.Window.TrueFullscreen ? "Fullscreen type: True" : "Fullscreen type: Window"),
                     (Choice.NameTags, NameTagsLabel(engine.Renderer.ChatMessages.NameLabels)),
-                    (Choice.HandYellow, engine.Hands.Yellow ? "Hands: Groening yellow (on)" : "Hands: Groening yellow"),
+                    (Choice.Hands, "Hands"),
                     (Choice.Quality, QualityLabel(engine.Renderer.Quality)),
                     (Choice.Lightning, LightningLabel(engine.Renderer.LightningGlow)),
                     (Choice.TableSet, engine.OnTable == TableSetKind.Tv ? "On the table: TV" : "On the table: Radio"),
+                    (Choice.Back, "Back"),
+                };
+            case Page.Hands:
+                string On(HandColoring coloring) => engine.Hands.Coloring == coloring ? " (on)" : "";
+                return new()
+                {
+                    (Choice.Rainbow, "Rainbow" + On(HandColoring.Rainbow)),
+                    (Choice.GroeningYellow, "Groening yellow" + On(HandColoring.Yellow)),
+                    (Choice.SkinTone, "Skin tones" + On(HandColoring.Skin)),
                     (Choice.Back, "Back"),
                 };
             case Page.Accessibility:
@@ -346,6 +436,7 @@ public class PauseMenu
         {
             case Page.Controls: return "CONTROLS";
             case Page.Settings: return "SETTINGS";
+            case Page.Hands: return "HANDS";
             case Page.Accessibility: return "ACCESSIBILITY";
             case Page.ConfirmQuit: return "QUIT BIRB CUBE?";
             case Page.ConfirmNewWorld: return "START A NEW WORLD?";
@@ -359,6 +450,7 @@ public class PauseMenu
         {
             case Page.Controls: return UIHandler.ControlLines;
             case Page.Settings: return new[] { "True fullscreen keeps Windows popups,", "like the volume bar, off the game.", "Settings are kept between runs." };
+            case Page.Hands: return Array.Empty<string>();
             case Page.Accessibility: return new[] { "Colorblind aid shifts the colors that eye mixes up", "into ones it can tell apart.", "Text size changes the panels and menus." };
             case Page.ConfirmQuit: return new[] { "Your terrarium is saved and will be here next time." };
             case Page.ConfirmNewWorld: return new[] { "The birds, seed, feeders, feathers and bags here", "will be gone for good." };
@@ -370,23 +462,23 @@ public class PauseMenu
 
     // Title, then text lines, then sliders, then buttons, centered on screen. The panel grows to fit; when one
     // column would run off the window (large text, small window), the sliders and buttons go in two.
-    private static Rectangle PanelRect(int buttonCount, int textLines, int sliderCount)
+    private Rectangle PanelRect(int buttonCount, int textLines, int sliderCount)
     {
         int columns = Columns(buttonCount, textLines, sliderCount);
         int width = columns == 1 ? PanelWidth : PanelWidth * 2 - Pad;
-        int height = Height(ButtonRows(buttonCount, columns), textLines, ButtonRows(sliderCount, columns));
+        int height = Height(ButtonRows(buttonCount, columns), textLines, page == Page.Hands ? 1 : ButtonRows(sliderCount, columns), PickerHeight());
         float x = (Raylib.GetScreenWidth() - width) / 2f;
         float y = MathF.Max(ScreenMargin, (Raylib.GetScreenHeight() - height) / 2f);
         return new Rectangle(x, y, width, height);
     }
 
-    private static int Height(int buttonRows, int textLines, int sliderRows) =>
-        Pad + TitleSize + Pad + textLines * LineHeight + Pad + sliderRows * SliderRowHeight
+    private static int Height(int buttonRows, int textLines, int sliderRows, int pickerHeight) =>
+        Pad + TitleSize + Pad + textLines * LineHeight + Pad + sliderRows * SliderRowHeight + pickerHeight
         + buttonRows * (ButtonHeight + ButtonGap) - ButtonGap + Pad;
 
     // One column unless that is taller than the window allows.
-    private static int Columns(int buttonCount, int textLines, int sliderCount) =>
-        Height(buttonCount, textLines, sliderCount) > Raylib.GetScreenHeight() - ScreenMargin * 2 && buttonCount > 1 ? 2 : 1;
+    private int Columns(int buttonCount, int textLines, int sliderCount) =>
+        page != Page.Hands && Height(buttonCount, textLines, sliderCount, 0) > Raylib.GetScreenHeight() - ScreenMargin * 2 && buttonCount > 1 ? 2 : 1;
 
     private static int ButtonRows(int buttonCount, int columns) => (buttonCount + columns - 1) / columns;
 
@@ -405,12 +497,31 @@ public class PauseMenu
     // click area; the track sits near its bottom.
     private Rectangle SliderRect(Rectangle panel, int index)
     {
+        if (page == Page.Hands)    // the rainbow in the middle of the picker's room, vitiligo under it
+        {
+            Rectangle room = PickerRoom(panel);
+            bool rainbow = index < PageSliders.Length - 1;
+            return new Rectangle(room.X, rainbow ? room.Y + (room.Height - SliderRowHeight) / 2f : room.Y + room.Height, room.Width, SliderRowHeight);
+        }
         int columns = panel.Width > PanelWidth ? 2 : 1;
         int rows = ButtonRows(SliderCount(), columns);
         float columnWidth = columns == 1 ? panel.Width - Pad * 2 : (panel.Width - Pad * 3) / 2f;
         float top = panel.Y + Pad + TitleSize + Pad + PageText().Length * LineHeight + Pad;
         int row = index % rows, column = index / rows;
         return new Rectangle(panel.X + Pad + column * (columnWidth + Pad), top + row * SliderRowHeight, columnWidth, SliderRowHeight);
+    }
+
+    // The Hands page's room for the rainbow or the wheel, between the title and the buttons, one column wide.
+    private Rectangle PickerRoom(Rectangle panel)
+    {
+        float width = PanelWidth - Pad * 2;
+        return new Rectangle(panel.X + (panel.Width - width) / 2f, panel.Y + Pad + TitleSize + Pad, width, PickerHeight());
+    }
+
+    private (Vector2 Center, float Radius) Wheel(Rectangle panel)
+    {
+        Rectangle room = PickerRoom(panel);
+        return (new Vector2(room.X + room.Width / 2f, room.Y + room.Height / 2f - Px(8)), room.Height / 2f - Px(20));
     }
 
     private static Rectangle TrackRect(Rectangle row)
@@ -425,6 +536,7 @@ public class PauseMenu
         if (!IsOpen) return;
 
         Raylib.DrawRectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), Shade);
+        if (page == Page.Hands) engine.Renderer.DrawHands(engine.Hands);    // over the shade, or its color would not match the slider's
 
         List<(Choice choice, string label)> buttons = Buttons(engine);
         string[] lines = PageText();
@@ -445,15 +557,16 @@ public class PauseMenu
         for (int i = 0; i < SliderCount(); i++)
         {
             Rectangle row = SliderRect(panel, i);
-            DrawSlider(row, sliders[i], accent, held: i == draggingSlider || i == focus);
-            if (i == focus) DrawFocus(row);
+            DrawSlider(row, PageSliders[i], accent, held: i == draggingSlider || i == focus);
+            if (i + FirstSlider == focus) DrawFocus(row);
         }
+        if (WheelShown) DrawWheel(panel, engine.Hands, accent);
 
         for (int i = 0; i < buttons.Count; i++)
         {
             Rectangle r = ButtonRect(panel, i, buttons.Count);
             DrawButton(r, buttons[i].label, accent);
-            if (i + SliderCount() == focus) DrawFocus(r);
+            if (i + Pickers == focus) DrawFocus(r);
         }
     }
 
@@ -489,34 +602,41 @@ public class PauseMenu
         Raylib.DrawCircleV(knob, hovered ? 7f : 6f, accent);
     }
 
-    // The track is a strip of every shade the slider can pick; the knob is filled with the hands' color right now.
-    // While Groening yellow is on, the strip dims and the label says so.
+    // The track is a strip of every color the slider can pick; the knob is filled with the hands' color right now.
     private static void DrawHandColorSlider(Rectangle row, Slider slider, Color accent, bool held)
     {
-        Hands hands = GameEngine.Instance.Hands;
         bool hovered = held || Raylib.CheckCollisionPointRec(Input.GetMousePosition(), row);
-
         UiText.Draw(slider.Label, (int)row.X, (int)row.Y + Px(4), BodySize, Palette.Text);
-        if (hands.Yellow)
-        {
-            const string Note = "Groening yellow";
-            UiText.Draw(Note, (int)(row.X + row.Width) - UiText.Measure(Note, BodySize), (int)row.Y + Px(4), BodySize, Palette.DimText);
-        }
 
         Rectangle track = TrackRect(row);
-        const int Steps = 32;
+        const int Steps = 96;
         float stepWidth = track.Width / Steps;
-        float strength = hands.Yellow ? 0.35f : 1f;
         for (int i = 0; i < Steps; i++)
-        {
-            Color shade = Raylib.Fade(Hands.ToneColor((i + 0.5f) / Steps), strength);
-            Raylib.DrawRectangleRec(new Rectangle(track.X + i * stepWidth, track.Y, stepWidth + 1f, track.Height), shade);
-        }
+            Raylib.DrawRectangleRec(new Rectangle(track.X + i * stepWidth, track.Y, stepWidth + 1f, track.Height), Hands.HueColor((i + 0.5f) / Steps));
 
-        Vector2 knob = new Vector2(track.X + track.Width * slider.Get(), track.Y + track.Height / 2f);
+        DrawPickKnob(new Vector2(track.X + track.Width * slider.Get(), track.Y + track.Height / 2f), accent, hovered);
+    }
+
+    // The skin tone wheel, its knob filled with the hands' tone. By keyboard: the outline, and what Enter and the arrows do.
+    private void DrawWheel(Rectangle panel, Hands hands, Color accent)
+    {
+        (Vector2 center, float radius) = Wheel(panel);
+        SkinTones.Draw(center, radius);
+        Raylib.DrawRing(center, radius - 0.5f, radius + Px(1.5f), 0f, 360f, 64, Raylib.Fade(accent, 0.6f));    // so the deepest tones don't sink into the panel
+        bool hovered = draggingWheel || wheelHeld || Vector2.Distance(Input.GetMousePosition(), center) <= radius;
+        DrawPickKnob(SkinTones.Spot(center, radius, hands.SkinDepth, hands.SkinUndertone), accent, hovered);
+        if (focus != 0) return;
+        Raylib.DrawRing(center, radius + Px(3), radius + Px(6), 0f, 360f, 64, Palette.Text);
+        string hint = wheelHeld ? "Arrows move, Enter lets go" : "Enter, then the arrows";
+        UiText.Draw(hint, (int)(center.X - UiText.Measure(hint, BodySize) / 2f), (int)(center.Y + radius + Px(8)), BodySize, Palette.DimText);
+    }
+
+    private static void DrawPickKnob(Vector2 at, Color accent, bool hovered)
+    {
         float radius = hovered ? 8f : 7f;
-        Raylib.DrawCircleV(knob, radius + 1.5f, accent);
-        Raylib.DrawCircleV(knob, radius, hands.SkinColor);
+        Raylib.DrawCircleV(at, radius + 2.5f, Palette.PanelDark);    // so it shows on the lightest tones too
+        Raylib.DrawCircleV(at, radius + 1.5f, accent);
+        Raylib.DrawCircleV(at, radius, GameEngine.Instance.Hands.SkinColor);
     }
 
     // The shared flat button plus a border, so the choices stand out over the shaded screen.

@@ -48,10 +48,20 @@ public static class WikiShots
         {
             engine.HideUi = true;
             Close();
-            engine.View.Zoom = 1.8f;
+            engine.View.Zoom = 1.3f;
             Frames(10);
             shots.Picture("feeders");
             engine.View.Zoom = 1f;
+        });
+
+        // The control deck close up.
+        shots.Always("deck", () =>
+        {
+            Vector3 at = ControlDeck.FacePoint(0f, -0.4f);
+            engine.Camera.ShotPose = (at + new Vector3(-2.2f, 3.6f, 5f), at);
+            Frames(3);
+            shots.Picture("deck");
+            engine.Camera.ShotPose = null;
         });
 
         // Standing in the garden by the feeders through a day, then in the rain.
@@ -181,6 +191,36 @@ public static class WikiShots
                 shots.Picture(species.Key.ToLowerInvariant(), PortraitCrop);
             }
             engine.Designer.Close(engine);
+        });
+
+        // The biggest rock with a neighbor in view, a bird on every rock near it. Last, so the pictures above stay the same.
+        shots.Always("rocks", () =>
+        {
+            engine.HideUi = true;
+            engine.View.Yaw = 0f;
+            Hour(12f);
+            FairCover(0f);
+            List<Rock> rocks = World.Instance.GetAllEntities<Rock>().ToList();
+            Rock middle = rocks.Where(r => RockShape.IsBig(r.Radius)).MaxBy(r => rocks.Count(other => Vector2.Distance(other.Flat, r.Flat) < 3f) + r.Height * 0.5f)!;
+            foreach (Bird old in World.Instance.GetAllEntities<Bird>().ToList()) World.Instance.RemoveEntity(old);
+            Species[] cast = { Species.Emberwing, Species.Gildfinch, Species.DuskDove };
+            int seated = 0;
+            foreach (Rock rock in rocks.Where(r => Vector2.Distance(r.Flat, middle.Flat) < 4f).OrderByDescending(r => r.Radius).Take(cast.Length))
+            {
+                Bird bird = new Bird(cast[seated], "") { Quiet = true, Heading = 0.4f - 0.3f * seated, Pose = BirdPose.Idle };
+                bird.UseLook(cast[seated++].BuiltInLooks[0]);
+                bird.Position = rock.TopSpot + new Vector3(0f, bird.GroundY, 0f);
+                World.Instance.AddEntity(bird);
+            }
+            World.Instance.FlushChanges();
+            engine.Paused = true;
+            engine.View.JumpTo(middle.Flat);
+            engine.View.Zoom = 1.8f;
+            Close();
+            Frames(90);
+            shots.Picture("rocks");
+            engine.Paused = false;
+            engine.View.Zoom = 1f;
         });
 
         shots.Finish();

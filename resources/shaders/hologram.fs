@@ -12,6 +12,13 @@ uniform sampler2D texture0;
 uniform sampler2D texture1;  // the floor's wear map (GroundWear): r 0 grass, 1 worn bare; a lush grass around rocks
 uniform vec4 colDiffuse;
 
+#if !defined(STORYBOOK) && !defined(ROCKS) && !defined(FEEDERS)
+uniform sampler2D texture2;  // the floor's soft shadows (GroundShadows): r contact patches, g sun shadows
+uniform float shadowSpan;    // world units from the middle of that map to its side; 0 for no shadows
+uniform float shadowContact; // how dark each kind gets
+uniform float shadowSun;
+#endif
+
 uniform vec3 holoOrigin;     // middle of this hologram's floor, normally (0,0,0)
 uniform float boxYaw;        // how far the hologram is turned (radians)
 uniform float holoHalfWidth; // half the width of the hologram cube
@@ -26,18 +33,35 @@ uniform vec3 viewPos;        // camera position, for rim glow
 uniform float rimGlow;       // how bright the hologram-colored rim on models' edges is (tools panel, Hologram, Rim glow; 0.45 as built)
 uniform vec3 holoColor;
 uniform float time;
-// The bird shader is this file with STORYBOOK defined (HologramRenderer.Load). Fixed values instead of uniforms let the
+// The bird shader is this file with STORYBOOK defined, the rock shader with ROCKS and the feeders' with FEEDERS (HologramRenderer.Load). Fixed values instead of uniforms let the
 // graphics card drop everything a bird never uses (the ground, the water), so it is small and quick to get ready.
 #ifdef STORYBOOK
 const int isFloor = 0;
-const int storybook = 1;     // flat illustrated light, and colors picked by the masks in fragColor
+const int storybook = 1;     // soft illustrated light, and colors picked by the masks in fragColor
+in vec3 restPos;             // the spot on the model before it is posed (bird.vs)
+#elif defined(ROCKS)
+const int isFloor = 0;
+const int storybook = 0;
+uniform vec3 stoneB;         // the second tone in this rock's stone (colDiffuse is the first)
+uniform float moss;          // how much moss grows on it, 0 to 1
+uniform float lichen;        // how much lichen grows on it, 0 to 1
+uniform vec3 lichenColor;    // its main lichen; pale gray-green grows among it
+#elif defined(FEEDERS)
+const int isFloor = 0;
+const int storybook = 0;
+uniform int part;            // 0 the frame, 1 the tray's seed, 2 the tube's seed, 3 the clear tube
+uniform vec3 paint;          // the ports, dish and cap
+uniform int seedCount;       // the seeds inside: their colors, and where each one's share ends (bottom to top, 0 to 1)
+uniform vec3 seedColors[6];
+uniform float seedTops[6];
+uniform vec3 seedSize;       // how big the seed is drawn, in feeder units, so single seeds keep their size
+uniform float paler;         // how far toward white (the mouse is over it)
 #else
 uniform int isFloor;
 const int storybook = 0;
 #endif
 uniform int plainFloor;      // 1 in the Birb Designer: the floor is a bare dark grid (see the end of the floor block)
 uniform int flatShade;       // 1 while drawing birbs: each triangle gets one flat shade (the faceted look)
-uniform float moss;          // 0 normally; while drawing a rock, how mossy its tops are (0 to 1)
 uniform int useVertexColor;  // 1 only in the grain shader (grain.vs), which hands each grain's color over in fragColor
 uniform vec3 birdMain;        // a storybook bird part's colors: main, marking (mask, wing tips) and pale belly
 uniform vec3 birdMark;
@@ -101,14 +125,32 @@ const float GoldenTintEase = 0.5;    // at golden hour the hologram tint drops b
 const float NightMute = 0.3;         // at full night colors move this far toward gray: moonlight shows shapes more than colors
 const float NightRim = 0.8;          // at full night the rim glow is this much brighter, so birds keep a clear outline
 
-// STORYBOOK BIRDS (BirdSculptDrawing.cs): light falls in one flat band with a clean edge, and the shade leans purple
+// STORYBOOK BIRDS (BirdSculptDrawing.cs): light falls in one soft band, the underside is shaded, and the shade leans purple
 const float ShadeEdge = 0.43;        // where the lit side ends: 0 facing away from the sun, 1 facing it
 const float HeadLighter = 0.2;       // the head keeps its light this much further around, so the face stays clear
-const float HeadSoftEdge = 0.12;     // and its shade begins this softly (a crisp edge looked like a hook behind the crest)
-const float GoldenShade = 0.3;       // near golden hour the shaded side keeps this much of the low sun's light, and the edge softens,
-const float GoldenSoft = 0.12;       // so a bird isn't split into bright and black
-const float StoryRimDay = 0.55;      // share of the rim glow they get by day, when their flat colors carry the shape
-const float StoryRimNight = 1.35;    // and at night, when the outline is most of what you see
+const float ShadeSoft = 0.26;        // how softly the shade begins, everywhere on the bird
+const float GoldenShade = 0.42;      // near golden hour the shaded side keeps this much of the low sun's light, so a bird isn't split into bright and black
+const vec3 UnderLight = vec3(0.62, 0.60, 0.68);   // light from all around is scaled by this on the belly, which faces the ground...
+const vec3 SkyLight = vec3(1.12, 1.14, 1.16);     // ...and by this on the back, which faces the open sky: birds look round even at noon
+const float SkinSlack = 0.08;        // see the storybook light in main
+const float StoryNightLight = 0.55;  // at night birds get this much more light from all around, so they can be told apart by color
+const float StoryPaleMoon = 0.6;     // and it is this much paler than the ground's: deep blue light made blue birds glow
+const vec3 PaleMoon = vec3(1.05, 1.1, 1.3);
+const float StoryNightMute = 0.2;    // NightMute for them, so they keep more of their color
+const float StoryTintDay = 0.9;      // share of the hologram tint they get by day...
+const float StoryTintLow = 0.4;      // ...and at golden hour and night
+const float FeatherLines = 0.15;     // how dark the faint rows of feather tips on back and wings are
+const float FeatherDabs = 0.14;      // and how much the color varies between them
+const float StoryRimDay = 0.3;       // share of the rim glow they get by day, when their flat colors carry the shape
+const float StoryRimNight = 0.74;    // and at night, a faint outline
+
+// ROCKS (RockDrawing.cs)
+const float RockShade = 0.52;        // where a rock's lit side ends, and how softly
+const float RockSoft = 0.17;
+const vec3 MossDark = vec3(0.14, 0.22, 0.08);
+const vec3 MossLight = vec3(0.32, 0.38, 0.13);
+const vec3 PaleLichen = vec3(0.50, 0.52, 0.42);
+const float RockTint = 0.35;         // share of the hologram tint a rock gets, so stone stays stone-colored
 
 // CLOUD SHADOWS (5.05)
 const float ShadowSkyShare = 0.25;   // a cloud's shadow also takes this share of the light from all around (the sky above is dimmer)
@@ -374,6 +416,165 @@ vec3 skyInWater(vec3 dir, vec2 world)
     return mix(sky + glow, skyHorizon + glow * 1.2, cloud * CloudMirror);
 }
 
+// How much brighter or darker a storybook bird's color is here: faint rows of rounded feather tips on its back and wings.
+// None on the face and breast, nor on beak, legs and eyes, which are the parts drawn in one plain color.
+float feathers()
+{
+#ifdef STORYBOOK
+    float around = atan(restPos.x, restPos.y + 0.1);    // around the body, 0 along the back
+    float row = restPos.z * 6.0;
+    vec2 tip = vec2(fract(around * 4.2 + 0.5 * mod(floor(row), 2.0)) - 0.5, fract(row));    // every other row is shifted by half a feather
+    float edge = abs(length(vec2(tip.x, tip.y - 0.55)) - 0.42);
+    float line = (1.0 - smoothstep(0.03, 0.16, edge)) * step(tip.y, 0.55);
+    float some = smoothstep(0.30, 0.65, noise(vec2(restPos.z * 2.3 + 5.0, around * 2.1 + 17.0)));    // only here and there
+    float dabs = noise(vec2(restPos.z * 4.0 + 9.0, around * 6.0 + 40.0)) - 0.5;
+
+    float plumage = step(0.02, distance(birdMain, birdMark) + distance(birdMain, birdPale));
+    float back = smoothstep(0.30, 0.62, length(restPos.xy + vec2(0.0, 0.1))) * smoothstep(-0.45, 0.0, restPos.y);
+    return 1.0 + plumage * back * (1.0 - fragColor.a) * (FeatherDabs * dabs - FeatherLines * line * some);
+#else
+    return 1.0;
+#endif
+}
+
+#ifdef ROCKS
+// Noise all over a solid thing: the flat noise read from three sides, so it never smears down a steep face.
+float solidNoise(vec3 p)
+{
+    return (noise(p.xy + 7.3) + noise(p.yz + 31.7) + noise(p.xz + 13.1)) / 3.0;
+}
+
+// Round, ragged lichen spots, growing in patches: a chance of one in every cell of a grid through the stone. x how much, y rim to middle, z which kind.
+vec3 lichenSpots(vec3 p, float size, float amount)
+{
+    vec3 q = p / size + (solidNoise(p * 9.0) - 0.5) * 0.9;
+    float ragged = (solidNoise(p * 34.0) - 0.5) * 0.9;
+    vec3 home = floor(q), found = vec3(0.0);
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++)
+    {
+        vec3 cell = home + vec3(x, y, z);
+        float roll = hash(cell.xy + cell.z * 17.17);
+        if (roll > amount) continue;
+        if (roll > amount * smoothstep(0.35, 0.60, noise(cell.xz * 0.37 + cell.y * 0.61))) continue;    // whole spots only, never cut off
+        vec3 spot = cell + 0.25 + 0.5 * vec3(hash(cell.yz + 3.7), hash(cell.xz + 9.2), hash(cell.xy + 5.5));
+        float reach = 0.25 + 0.40 * hash(cell.zx + cell.y * 5.3);
+        float d = length(q - spot) / reach + ragged;
+        float here = 1.0 - smoothstep(0.80, 1.0, d);
+        if (here > found.x) found = vec3(here, d, hash(cell.xy * 1.7 + cell.z));
+    }
+    return found;
+}
+
+// A rock's own color at a spot in the world: stone in two tones with pale worn edges, then lichen, then moss.
+// fragColor holds the model's masks: r baked shade, g where moss likes to grow, b worn edges, a which stone of a cluster.
+vec3 rockSurface(vec3 p)
+{
+    float broad = solidNoise(p * 2.6), fine = solidNoise(p * 15.0);
+    vec3 stone = mix(colDiffuse.rgb, stoneB, clamp(smoothstep(0.35, 0.65, broad) * 0.7 + (fragColor.a - 0.35) * 0.9, 0.0, 1.0));
+    stone *= 0.90 + 0.20 * fine;
+    stone *= 1.0 - 0.10 * smoothstep(0.56, 0.68, solidNoise(p * 52.0));         // dark flecks
+    stone = mix(stone, stone * 1.16 + 0.025, fragColor.b * 0.8);                 // edges worn pale
+
+    vec3 spots = lichenSpots(p, 0.19, lichen * 0.34);
+    vec3 crust = spots.z < 0.55 ? lichenColor : PaleLichen;
+    crust *= 0.82 + 0.25 * smoothstep(0.3, 0.9, spots.y) + 0.12 * (fine - 0.5);  // brighter toward the rim
+    stone = mix(stone, crust, spots.x * 0.88);
+
+    float grows = fragColor.g + (broad - 0.5) * 0.55 + (fine - 0.5) * 0.30;
+    float line = 1.0 - moss * 0.72;
+    float cover = smoothstep(line - 0.015, line + 0.015, grows);
+    float thick = smoothstep(line, line + 0.22, grows);
+    vec3 green = mix(MossDark, MossLight, thick * 0.65 + 0.7 * (solidNoise(p * 21.0) - 0.4));
+    stone *= 1.0 - 0.30 * smoothstep(line - 0.07, line, grows) * step(0.01, moss);    // the cushion's shadow on the stone
+    return mix(stone, green, cover * step(0.01, moss)) * fragColor.r;
+}
+#endif
+
+#ifdef FEEDERS
+const float SeedNightTube = 1.6;     // seed gets this much more light from all around at night: in the tube...
+const float SeedNightTray = 0.6;     // ...and in the tray, which is seen from above
+
+// Seeds lying every which way on a surface: in every cell of a grid one oval seed, the topmost one shows.
+// across: seeds before the pattern meets itself again going round the tube (0 for the flat tray). Gives which kind (0 to 1) and how lit.
+vec2 seedsAt(vec2 q, float across)
+{
+    vec2 home = floor(q);
+    float best = -1.0, kind = 0.0, light = 0.32;
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++)
+    {
+        vec2 cell = home + vec2(x, y), id = cell;
+        if (across > 0.0) id.x = mod(id.x, across);
+        float over = hash(id + 2.7);
+        if (over <= best) continue;
+        float turn = hash(id + 9.1) * 3.1416;
+        vec2 d = q - cell - 0.5 - 0.62 * (vec2(hash(id + 4.4), hash(id + 6.2)) - 0.5);
+        d = vec2(cos(turn) * d.x + sin(turn) * d.y, cos(turn) * d.y - sin(turn) * d.x) / vec2(0.78, 0.50);
+        float r = dot(d, d);
+        if (r > 1.0) continue;
+        best = over;
+        kind = hash(id + 1.3);
+        light = (0.62 + 0.42 * sqrt(1.0 - r)) * (0.80 + 0.30 * hash(id + 7.9)) - 0.10 * smoothstep(0.02, 0.0, abs(d.y)) * step(abs(d.x), 0.7);
+    }
+    return vec2(kind, light);
+}
+
+vec4 feederSurface()
+{
+    if (part == 3)    // the clear tube: a faint film with a soft streak of light, clearer face on
+    {
+        vec3 toCamera = normalize(viewPos - fragPosition);
+        vec3 n = normalize(fragNormal);
+        float face = abs(dot(n, toCamera));
+        float streak = smoothstep(0.93, 0.99, dot(n, normalize(toCamera + vec3(0.45, 0.0, 0.0))));
+        return vec4(vec3(0.80, 0.90, 0.92), colDiffuse.a * (0.25 + 1.6 * pow(1.0 - face, 2.0) + 1.3 * streak));
+    }
+    if (part != 0)
+    {
+        float cell = part == 1 ? 0.019 : 0.0185;
+        vec2 q = part == 1 ? fragTexCoord * seedSize.xz / cell : vec2(0.0);
+        float height = 0.0, round = 0.0;
+        if (part == 2)
+        {
+            // How far round and how high, from the model's own normal and uv
+            vec3 n = normalize(fragNormal);
+            round = 28.0;
+            height = fragTexCoord.x;
+            float c = cos(boxYaw), s = sin(boxYaw);
+            q = vec2(atan(s * n.x + c * n.z, c * n.x - s * n.z) / 6.28318 * round + round, height * seedSize.y / cell);
+            if (n.y > 0.5)    // the top of the heap
+            {
+                vec3 p = fragPosition - holoOrigin;
+                q = (vec2(c * p.x - s * p.z, s * p.x + c * p.z) / viewZoom + viewCenter) / (3.0 * cell);
+                round = 0.0;
+            }
+        }
+        vec2 seed = seedsAt(q, round);
+        // The tray's seed lies mixed; the tube's in layers, a little ragged where they meet
+        float pick = part == 1 ? seed.x : clamp(height + (seed.x - 0.5) * 0.02 / max(seedSize.y, 0.02), 0.0, 0.999);
+        vec3 color = seedColors[max(seedCount - 1, 0)];
+        for (int i = 5; i >= 0; i--) if (i < seedCount && pick <= seedTops[i]) color = seedColors[i];
+        color = mix(color, color * vec3(1.12, 0.98, 0.80), 0.5 * hash(vec2(seed.x * 91.0, 3.0)));
+        return vec4(pow(color, vec3(1.25)) * seed.y * 0.66, 1.0);
+    }
+    float shade = fragColor.r;
+    if (fragColor.a > 0.75)
+    {
+        // Weathered wood: gray-brown, long grain, dark cracks, a few knots, paler where it is worn
+        vec2 g = vec2(fragTexCoord.x * 7.0, fragTexCoord.y * 95.0);
+        float bend = noise(vec2(g.x * 0.6, g.y * 0.08)) * 5.0;
+        float grain = noise(vec2(g.x, g.y + bend)) * 0.6 + noise(vec2(g.x * 2.3, g.y * 2.4 + bend * 2.0)) * 0.4;
+        float broad = noise(vec2(g.x * 0.9 + 4.0, g.y * 0.10));
+        vec3 wood = mix(vec3(0.25, 0.195, 0.15), vec3(0.50, 0.435, 0.355), clamp(grain * 0.75 + broad * 0.4 - 0.05, 0.0, 1.0));
+        wood = mix(wood, wood * vec3(1.16, 0.96, 0.76), broad * 0.6);
+        wood *= 1.0 - 0.55 * smoothstep(0.80, 0.92, noise(vec2(g.x * 0.55 + 9.0, g.y * 0.75 + bend)));
+        return vec4(wood * shade, 1.0);
+    }
+    if (fragColor.a > 0.25)    // paint, a little chalky
+        return vec4(paint * shade * (0.92 + 0.16 * noise(fragPosition.xy * 9.0)), 1.0);
+    return vec4(vec3(0.17, 0.16, 0.155) * shade, 1.0);    // iron
+}
+#endif
+
 void main()
 {
     // fragPosition is in scene space, already turned with the hologram.
@@ -397,7 +598,7 @@ void main()
         float aa = max(fwidth(fragColor.r), 0.002);
         vec3 soft = mix(mix(mix(birdMain, birdPale, fragColor.g * 0.7), birdVent, fragTexCoord.y), birdCap, fragTexCoord.x);
         vec3 zones = mix(soft, birdMark, smoothstep(0.5 - aa, 0.5 + aa, fragColor.r));
-        base = vec4(zones * fragColor.b * colDiffuse.rgb, colDiffuse.a);
+        base = vec4(zones * fragColor.b * colDiffuse.rgb * feathers(), colDiffuse.a);
     }
 
     // Guard against a zero-length normal, which would turn into NaN
@@ -411,15 +612,16 @@ void main()
         if (dot(normal, viewPos - fragPosition) < 0.0) normal = -normal;
     }
 
-    // Moss settles on a rock's upward-facing facets, in soft patches fixed in the world
-    if (moss > 0.0)
-    {
-        vec2 world = boxPos.xz / viewZoom + viewCenter;
-        float up = smoothstep(0.55, 0.85, normal.y);
-        float patches = smoothstep(0.35, 0.6, noise(world * 2.5) * 0.7 + noise(world * 7.0) * 0.3);
-        vec3 mossColor = vec3(0.24, 0.38, 0.14) * (0.85 + 0.3 * noise(world * 18.0));
-        base.rgb = mix(base.rgb, mossColor, up * patches * moss);
-    }
+#ifdef ROCKS
+    base = vec4(rockSurface(vec3(boxPos.x / viewZoom + viewCenter.x, boxPos.y / viewZoom, boxPos.z / viewZoom + viewCenter.y)), 1.0);
+#endif
+
+#ifdef FEEDERS
+    base = feederSurface();
+    base.rgb = mix(base.rgb * colDiffuse.rgb, vec3(1.0), paler);
+    if (part != 3) base.a = colDiffuse.a;
+    if (part == 3 && dot(normal, viewPos - fragPosition) < 0.0) discard;
+#endif
 
     // The pool is part of the floor: water where waterDistance is below 0, damp dark ground along the shore.
     // Rain puddles are too (puddleDistance), and rain soaks the rest of the ground darker.
@@ -511,17 +713,39 @@ void main()
     if (isFloor == 1) diffuse = max(diffuse, GroundSunShare * golden);
     vec3 ambient = ambientLight * mix(shadeColor, vec3(1.0), lit);
 
-    // Storybook birds: the sun's light in one even band with a gentle lift toward it, instead of a slow fade
+    // Storybook birds: the sun's light in one soft band with a gentle lift toward it, and a shaded underside
     if (storybook == 1)
     {
-        float around = 0.5 + 0.5 * facingLight;
-        float aa = fwidth(around) * 1.2 + HeadSoftEdge * fragColor.a + GoldenSoft * golden;
+        // On a bent neck the smooth normal can point at the ground though the skin faces up, which would put a dark smudge
+        // there. So the drawn surface counts too, whichever is lighter (SkinSlack keeps its facets from showing).
+        vec3 skin = normalize(cross(dFdx(fragPosition), dFdy(fragPosition)));
+        if (dot(skin, viewPos - fragPosition) < 0.0) skin = -skin;
+        float toLight = max(facingLight, dot(skin, normalize(lightDir)) - SkinSlack);
+        float up = max(normal.y, skin.y - SkinSlack);
+        float around = 0.5 + 0.5 * toLight;
         float edge = ShadeEdge - HeadLighter * fragColor.a;
-        float band = smoothstep(edge - aa, edge + aa, around) * 0.78 + 0.12 * smoothstep(0.55, 1.0, around);
+        float band = smoothstep(edge - ShadeSoft, edge + ShadeSoft, around) * 0.74 + 0.26 * smoothstep(0.5, 1.0, around);
         band = max(band, GoldenShade * golden);
         diffuse = band * 0.95;
+        ambient *= mix(UnderLight, SkyLight, smoothstep(-0.85, 0.65, up)) * (1.0 + StoryNightLight * nightLevel);
+        ambient = mix(ambient, dot(ambient, vec3(0.299, 0.587, 0.114)) * PaleMoon, StoryPaleMoon * nightLevel);
         base.rgb *= mix(vec3(0.86, 0.68, 1.12), vec3(1.06, 1.03, 0.98), min(band * 1.7, 1.0));
     }
+
+#if defined(ROCKS) || defined(FEEDERS)
+    // Rocks and feeders take the birds' soft light: a lit side, a cool shaded side, and a top that faces the open sky
+    {
+        float around = 0.5 + 0.5 * facingLight;
+        float band = smoothstep(RockShade - RockSoft, RockShade + RockSoft, around) * 0.72 + 0.28 * smoothstep(0.5, 1.0, around);
+        band = max(band, GoldenShade * golden);
+        diffuse = band * 0.95;
+        ambient *= mix(UnderLight, SkyLight, smoothstep(-0.5, 0.8, normal.y));
+        base.rgb *= mix(vec3(0.88, 0.82, 1.05), vec3(1.04, 1.02, 0.98), min(band * 1.7, 1.0));
+    }
+#endif
+#ifdef FEEDERS
+    if (part == 1 || part == 2) ambient *= 1.0 + (part == 2 ? SeedNightTube : SeedNightTray) * nightLevel;    // so the level can still be read
+#endif
 
     // A drifting cloud's shadow takes away most of the sun and a little of the sky's light
     if (cloudShadow > 0.0)
@@ -538,10 +762,21 @@ void main()
         diffuse *= 1.0 - hawk * HawkDarkness;
         ambient *= 1.0 - hawk * HawkSkyShare;
     }
+#if !defined(STORYBOOK) && !defined(ROCKS) && !defined(FEEDERS)
+    // Soft shadows on the ground: a patch under everything standing on it, and the sun's shadow. Fainter on water.
+    if (isFloor == 1 && shadowSpan > 0.0)
+    {
+        vec2 off = boxPos.xz / viewZoom / (2.0 * shadowSpan);
+        vec2 shade = texture(texture2, vec2(0.5 + off.x, 0.5 - off.y)).rg * step(max(abs(off.x), abs(off.y)), 0.5) * (1.0 - 0.7 * wet);
+        float contact = shade.r * shadowContact;
+        diffuse *= (1.0 - contact) * (1.0 - shade.g * shadowSun);
+        ambient *= (1.0 - contact * 0.85) * (1.0 - shade.g * shadowSun * 0.3);
+    }
+#endif
     vec3 color = base.rgb * (ambient + directLight * diffuse);
 
     // At night, colors grow quieter (the lit bulb keeps its own)
-    color = mix(color, vec3(dot(color, vec3(0.299, 0.587, 0.114))), nightLevel * NightMute * (1.0 - selfLit));
+    color = mix(color, vec3(dot(color, vec3(0.299, 0.587, 0.114))), nightLevel * (storybook == 1 ? StoryNightMute : NightMute) * (1.0 - selfLit));
 
     // The store's lamp: a warm light from one spot, fading with distance. Faces turned away still catch half
     // (light bouncing around a small wooden room), so the room reads as softly lit rather than spotlit.
@@ -584,6 +819,10 @@ void main()
     float lum = dot(color, vec3(0.299, 0.587, 0.114));
     // (the floor gets less tint so the grass still reads as green and the dirt as brown)
     float tintAmount = ((isFloor == 1) ? 0.08 : 0.25) * (1.0 - GoldenTintEase * golden);
+    if (storybook == 1) tintAmount *= mix(StoryTintDay, StoryTintLow, max(golden, nightLevel));
+#if defined(ROCKS) || defined(FEEDERS)
+    tintAmount *= RockTint;
+#endif
     color = mix(color, holoColor * lum * 1.6, tintAmount);
 
     // Rim glow on the edges of models

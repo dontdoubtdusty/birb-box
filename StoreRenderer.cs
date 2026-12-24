@@ -47,6 +47,7 @@ public class StoreRenderer
 
     private readonly UnitShapes shapes = new UnitShapes();
     private Shader shader;
+    private FeederModel feeders = null!;    // HologramRenderer's, shared with the bird world
     private int locBoxYaw, locLampPos, locLampColor, locLampReach, locSelfLit;
 
     // Set at the start of each Draw so the shape helpers below can use them
@@ -55,8 +56,9 @@ public class StoreRenderer
     private float lettering;     // 0 to 1: how much of the name plate's lettering shows (it fades while the box switches scenes)
     private float roomRadius;    // middle to the cube's corners, in store units; the floor reaches this far, into the fog
 
-    public void Load(Shader holoShader)
+    public void Load(Shader holoShader, FeederModel feederModel)
     {
+        feeders = feederModel;
         shader = holoShader;
         locBoxYaw = Raylib.GetShaderLocation(shader, "boxYaw");
         locLampPos = Raylib.GetShaderLocation(shader, "lampPos");
@@ -277,8 +279,8 @@ public class StoreRenderer
             if (item.IsFeeder)
             {
                 // Feeders are drawn big enough to read next to the jars (see SeedStore.FeederShopScale)
-                FeederModel.Draw(shapes, store.ToScene(item.Position), SeedStore.FeederShopScale, yawDegrees, item.Feeder,
-                                 0f, Color.Blank, Color.White, lighten: lit ? 0.4f : 0f);
+                feeders.Draw(store.ToScene(item.Position), SeedStore.FeederShopScale, yawDegrees, item.Feeder, GameEngine.Instance.Placer.NextLook(),
+                             0f, Array.Empty<(Color, float)>(), Color.White, lighten: lit ? 0.2f : 0f);
                 continue;
             }
 
@@ -466,6 +468,7 @@ public class StoreRenderer
         Raylib.SetShaderValue(shader, locLampPos, bulb, ShaderUniformDataType.Vec3);
         Raylib.SetShaderValue(shader, locLampColor, color, ShaderUniformDataType.Vec3);
         Raylib.SetShaderValue(shader, locLampReach, LampReach * SeedStore.Scale, ShaderUniformDataType.Float);
+        feeders.SetStoreLight(store.Yaw, bulb, color, LampReach * SeedStore.Scale);
     }
 
     // ---------------- SHAPE HELPERS ----------------

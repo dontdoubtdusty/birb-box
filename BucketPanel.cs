@@ -103,14 +103,23 @@ public class BucketPanel
     {
         if (BagSupply[seed] <= 0.01f)
         {
-            EventLog.Add(seed == SeedType.Wild
+            ClickNotes.Say(seed == SeedType.Wild
                 ? $"The {Seeds.Get(seed).Name} bag is empty. It fills itself again, slowly."
-                : $"The {Seeds.Get(seed).Name} bag is empty. {SeedStore.Name} sells more.");
+                : $"The {Seeds.Get(seed).Name} bag is empty. {SeedStore.Name} sells more.", RowAcrossColumn(seed), riseAbove: true);
             return;
         }
 
         float poured = Bucket.Pour(seed, MathF.Min(amount, BagSupply[seed]));
         BagSupply[seed] = MathF.Max(0f, BagSupply[seed] - poured);
+        if (poured > 0f) ClickNotes.Clear();    // "the bucket is empty" no longer holds
+    }
+
+    // A bag's row, as wide as the whole column: answers to a click on the bag go beside the column and above this,
+    // clear of the bag's tip.
+    private Rectangle RowAcrossColumn(SeedType seed)
+    {
+        Rectangle column = GameEngine.Instance.Sides.LeftColumn, row = bagRects[Array.IndexOf(Seeds.Bags, seed)];
+        return new Rectangle(column.X, row.Y, column.Width, row.Height);
     }
 
     // Takes unstirred seed back out of the bucket and returns it to its bag.
@@ -123,7 +132,7 @@ public class BucketPanel
         }
         else if (Bucket.AmountOf(seed) > 0f)
         {
-            EventLog.Add($"The {Seeds.Get(seed).Name} is stirred in. Stirred seed can't be picked back out.");
+            ClickNotes.Say($"The {Seeds.Get(seed).Name} is stirred in. Stirred seed can't be picked back out.", RowAcrossColumn(seed), riseAbove: true);
         }
     }
 
@@ -487,24 +496,13 @@ public class BucketPanel
 
     // ---------------- HELPERS ----------------
 
-    // Raylib doesn't wrap text, so this breaks it into lines that fit maxWidth.
+    // Text over as many lines as it needs to fit maxWidth.
     private static void DrawWrapped(string text, int x, int y, int maxWidth, int size, Color color)
     {
-        string line = "";
-        foreach (string word in text.Split(' '))
+        foreach (string line in UiText.Wrap(text, size, maxWidth))
         {
-            string attempt = line.Length == 0 ? word : line + " " + word;
-            if (line.Length > 0 && UiText.Measure(attempt, size) > maxWidth)
-            {
-                UiText.Draw(line, x, y, size, color);
-                y += size + 4;
-                line = word;
-            }
-            else
-            {
-                line = attempt;
-            }
+            UiText.Draw(line, x, y, size, color);
+            y += size + 4;
         }
-        if (line.Length > 0) UiText.Draw(line, x, y, size, color);
     }
 }

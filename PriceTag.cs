@@ -28,6 +28,11 @@ public class PriceTag
         cancelRect = new Rectangle(x + Pad + buttonWidth + ButtonGap, buttonY, buttonWidth, ButtonHeight);
     }
 
+    // The tag in panel pixels, for what is drawn beside it (it is laid out in screen pixels itself).
+    public Rectangle Bounds => new(rect.X / UiSpace.Scale, rect.Y / UiSpace.Scale, rect.Width / UiSpace.Scale, rect.Height / UiSpace.Scale);
+
+    public Rectangle BuyButton => buyRect;    // screen pixels (the shots run clicks it)
+
     public bool IsMouseOver(SeedStore store)
     {
         return store.SelectedItem != null && Raylib.CheckCollisionPointRec(Input.GetMousePosition(), rect);
@@ -59,7 +64,7 @@ public class PriceTag
         if (item == null) return;
 
         FeatherPurse purse = GameEngine.Instance.Feathers;
-        int have = item.PaidWith != null ? purse.CountOf(item.PaidWith) : purse.Total;    // feathers of the kind that pays
+        int have = item.PaidWith != null ? purse.CountOf(item.PaidWith) : purse.Worth;    // feathers of the kind that pays, or what all of them are worth
         int x = (int)rect.X, y = (int)rect.Y;
 
         // The string runs from the item on the shelf to the tag's hole, so it follows the item if the store turns
@@ -88,15 +93,19 @@ public class PriceTag
             UiText.Draw($"{item.Amount:0} seed", x + Pad, y + Pad + 44, SmallText, Palette.DimText);
         }
 
-        // The price, in the feathers that pay (the item's tier, or any tier for the lure seed)
+        // The price, in the feathers that pay (the item's tier, or any mix for the lure seed)
         string price = item.PriceText;
-        Color priceColor = item.PaidWith != null ? item.PaidWith.Color : Palette.Text;
+        Color priceColor = (item.PaidWith ?? FeatherTiers.All[0]).Color;
         UiText.Draw(price, x + Pad, y + Pad + 62, BigText, priceColor);
 
         if (have < item.Price)
         {
-            UiText.Draw($"You have {have}.", x + Pad, y + Pad + 88, SmallText, Warning);
-            if (purse.Total >= 1 && purse.CollectedCount > 1)
+            UiText.Draw(item.PaidWith != null ? $"You have {have}." : $"Yours are worth {have}.", x + Pad, y + Pad + 88, SmallText, Warning);
+            if (item.PaidWith == null)
+            {
+                UiText.Draw(ShelfItem.MixText, x + Pad, y + Pad + 102, SmallText, Palette.DimText);
+            }
+            else if (purse.Total >= 1 && purse.CollectedCount > 1)
             {
                 UiText.Draw("The ledger trades between tiers.", x + Pad, y + Pad + 102, SmallText, Palette.DimText);
             }
@@ -107,7 +116,7 @@ public class PriceTag
         }
         else if (item.PaidWith == null)
         {
-            UiText.Draw("Any tier of feather will do.", x + Pad, y + Pad + 88, SmallText, Palette.DimText);
+            UiText.Draw(ShelfItem.MixText, x + Pad, y + Pad + 88, SmallText, Palette.DimText);
         }
         else if (item.IsSack)
         {

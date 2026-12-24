@@ -2,14 +2,14 @@ using System.Numerics;
 using Raylib_cs;
 
 // The BIRB / SHOP rocker switch on the control deck's panel (ControlDeck), beside the power button.
-// A chunky lit panel rocker: one curved paddle that tips side to side, the left half for the birds, the right for the shop.
-// The half for the scene the box is showing (or heading to) is pushed in and lit from inside in the hologram color;
-// the other half sticks out, dark smoked resin. Pressing the raised half switches scenes (the fog swallow in BoxMode).
+// A chunky lit panel rocker, shaped after a 1970s amplifier's mains switch: one bent block of clear plastic that tips side to
+// side, the left half for the birds, the right for the shop. The half for the scene the box is showing (or heading to) is
+// pushed in, and a lamp in the hologram color shines through it (the Lamp material in room.fs, with rows of small molded
+// dots); the other half sticks out, dark. Pressing the raised half switches scenes (the fog swallow in BoxMode).
 // It only works while the box is fully on. It snaps over on a spring, so it overshoots a little and settles.
 //
-// It sits in a brass bezel, like the other fittings, with a thick black Bakelite frame inside it; the paddle stands
-// proud of the frame, and its pushed-in end sinks into it. The words BIRB and SHOP are brass lettering on the deck
-// either side; the lit side's word glows.
+// It sits in a beveled brass bezel over a dark well; the raised end stands proud of the bezel, the pushed-in end lies just
+// above it. The words BIRB and SHOP are brass lettering on the deck either side; the lit side's word glows.
 // Rocker space ("local"): X to the right along the deck, Y up the panel, Z straight out of it, (0, 0, 0) on the panel
 // at the middle of the switch. ControlDeck.FaceRot and FacePoint turn it into room space. The deck never moves,
 // so neither does the switch.
@@ -17,20 +17,20 @@ using Raylib_cs;
 public class Rocker
 {
     // SIZES (rocker space units)
-    private const float BezelWidth = 1.34f, BezelHeight = 0.66f, BezelDepth = 0.05f;
-    private const float BezelSink = 0.02f;          // how far the bezel's back sinks into the deck
-    private const float FrameWidth = 1.18f, FrameHeight = 0.52f;
-    private const float FrameTop = 0.11f;           // the frame's top, out from the panel; the paddle tips around a line here
-    private const float PaddleHalfWidth = 0.5f, PaddleHeight = 0.38f;
-    private const float PaddleBottom = -0.04f;      // the paddle's underside, below the pivot (so a pushed-in end sinks into the frame)
-    private const float PaddleMiddle = 0.07f;       // its top surface above the pivot: lowest in the middle...
-    private const float PaddleCurve = 0.05f;        // ...rising this much more at each end (a shallow dish)
-    private const float SeamGap = 0.006f;           // half the gap between the two halves
-    private const int CurveSteps = 10;
+    private const float BezelWidth = 1.46f, BezelHeight = 0.76f;
+    private static readonly Vector2[] BezelProfile =    // for DeckMesh.Rim: (how far in from the outside, height above the panel)
+        { new(0f, -0.02f), new(0f, 0.075f), new(0.012f, 0.095f), new(0.03f, 0.102f), new(0.075f, 0.092f), new(0.095f, 0.075f), new(0.105f, -0.02f) };
+    private const float PivotHeight = 0.09f;        // the line the paddle tips around, out from the panel
+    private const float PaddleHalfWidth = 0.57f, PaddleHeight = 0.5f;
+    private const float PaddleBottom = -0.16f;      // the paddle's underside, below the pivot (deep enough that the raised end still reaches into the bezel)
+    private const float PaddleMiddle = 0.015f;     // its top surface above the pivot: lowest in the middle...
+    private const float PaddleCurve = 0.115f;      // ...rising this much more at each end, in two nearly flat slopes
+    private const float PaddleBend = 0.0775f;       // how softly the slopes meet in the middle (0 is a sharp crease)
+    private const float PaddleBevel = 0.03f;        // its rounded edges
 
     // THE WORDS either side, on the deck
-    private const float WordGap = 1.15f;            // from the switch's middle to each word's middle, along the panel
-    private const float WordWidth = 0.7f, WordHeight = 0.24f;
+    private const float WordGap = 1.34f;            // from the switch's middle to each word's middle, along the panel
+    private const float WordWidth = 1.12f, WordHeight = 0.385f;
     private const float WordLift = 0.012f;          // a hair out from the panel
     internal static readonly Color WordBrass = new Color(170, 134, 78, 255);
 
@@ -40,15 +40,16 @@ public class Rocker
     private const float Damping = 40f;              // how quickly the wobble dies (lower overshoots more)
     private const float HeldShare = 0.35f;          // holding the raised half down tips it this share of the way over
 
-    // COLORS (room.fs: brass bezel, Bakelite frame, glazed resin paddle)
-    internal static readonly Color Frame = new Color(16, 14, 13, 255);
-    private static readonly Color Smoke = new Color(40, 38, 44, 255);           // the paddle unlit: dark smoked resin
-    private const float LitShare = 0.85f;           // how far a lit half's color goes toward the hologram color
+    // COLORS (room.fs: brass bezel, a dark well inside it, and the Lamp material for the paddle)
+    private static readonly Color Well = new Color(6, 5, 5, 255);
+    private static readonly Color Smoke = new Color(20, 18, 20, 255);           // the paddle's plastic: dark smoked resin...
+    private const float SmokeTint = 0.2f;           // ...this far toward the hologram color, lit or not
+    private const float LampX = 0.3f;               // the lamp inside, this far from the middle toward the pressed end
 
     // LABELS: one texture, BIRB in the left half, SHOP in the right; each half matches a word's shape
-    private const int LabelWidth = 512, LabelHeight = 88;
+    private const int LabelWidth = 1024, LabelHeight = 176;
     private RenderTexture2D labels;
-    private Model leftHalf, rightHalf;              // the paddle's two halves, built around the pivot
+    private Model paddle, bezel;
 
     // STATE
     public BoxScene? Hovered { get; private set; }  // the half the mouse is over, if any
@@ -65,47 +66,31 @@ public class Rocker
             DrawLabelWord("SHOP", LabelWidth / 2);
         Raylib.EndTextureMode();
 
-        leftHalf = ExtrudeMesh.Build(HalfProfile(-1f), Vector3.Zero, Vector3.UnitX, Vector3.UnitZ, PaddleHeight / 2f, roomShader);
-        rightHalf = ExtrudeMesh.Build(HalfProfile(1f), Vector3.Zero, Vector3.UnitX, Vector3.UnitZ, PaddleHeight / 2f, roomShader);
+        paddle = DeckMesh.Paddle(PaddleTop, PaddleHalfWidth, PaddleHeight / 2f, PaddleBottom, PaddleBevel, roomShader);
+        bezel = DeckMesh.Rim(BezelWidth / 2f, BezelHeight / 2f, 0.035f, BezelProfile, roomShader);
         tilt = -TiltDegrees;    // the box starts on the birbs
     }
 
     public void Unload()
     {
         Raylib.UnloadRenderTexture(labels);
-        Raylib.UnloadModel(leftHalf);
-        Raylib.UnloadModel(rightHalf);
+        Raylib.UnloadModel(paddle);
+        Raylib.UnloadModel(bezel);
     }
 
     // White text centered in one half of the label texture, shrunk until it fits with a margin.
     private static void DrawLabelWord(string word, int left)
     {
         int half = LabelWidth / 2;
-        int size = 60;
-        while (size > 20 && (UiText.Measure(word, size) > half * 0.8f || size * 1.1f > LabelHeight * 0.9f)) size -= 2;
+        int size = 120;
+        while (size > 40 && (UiText.Measure(word, size) > half * 0.8f || size * 1.1f > LabelHeight * 0.9f)) size -= 2;
         int x = left + (half - UiText.Measure(word, size)) / 2;
         int y = (LabelHeight - (int)(size * 1.1f)) / 2;
         UiText.Draw(word, x, y, size, Color.White);
     }
 
-    // The top of the paddle above the pivot, at x across it: a shallow dish, higher toward the ends.
-    private static float PaddleTop(float x) => PaddleMiddle + PaddleCurve * (x / PaddleHalfWidth) * (x / PaddleHalfWidth);
-
-    // One half of the paddle's profile as (x, out) points: side: -1 left, 1 right.
-    private static Vector2[] HalfProfile(float side)
-    {
-        List<Vector2> points = new()
-        {
-            new Vector2(side * SeamGap, PaddleBottom),
-            new Vector2(side * PaddleHalfWidth, PaddleBottom),
-        };
-        for (int i = CurveSteps; i >= 0; i--)
-        {
-            float x = side * (SeamGap + (PaddleHalfWidth - SeamGap) * i / CurveSteps);
-            points.Add(new Vector2(x, PaddleTop(x)));
-        }
-        return points.ToArray();
-    }
+    // The top of the paddle above the pivot, at x across it: two slopes rising from a soft bend in the middle.
+    private static float PaddleTop(float x) => PaddleMiddle + PaddleCurve * (MathF.Sqrt(x * x + PaddleBend * PaddleBend) - PaddleBend) / PaddleHalfWidth;
 
     // ---------------- WHERE IT IS (shared by Update and Draw) ----------------
 
@@ -126,7 +111,7 @@ public class Rocker
         Quaternion unturn = Quaternion.Inverse(ControlDeck.FaceRot);
         Ray local = new Ray(Vector3.Transform(roomRay.Position - Origin, unturn), Vector3.Transform(roomRay.Direction, unturn));
         Vector3 min = new Vector3(-BezelWidth / 2f, -BezelHeight / 2f, -0.05f);
-        Vector3 max = new Vector3(BezelWidth / 2f, BezelHeight / 2f, FrameTop + PaddleMiddle + PaddleCurve + 0.15f);    // reaches past the raised end
+        Vector3 max = new Vector3(BezelWidth / 2f, BezelHeight / 2f, PivotHeight + PaddleMiddle + PaddleCurve + 0.15f);    // reaches past the raised end
         RayCollision hit = Raylib.GetRayCollisionBox(local, new BoundingBox(min, max));
         half = hit.Point.X < 0f ? BoxScene.Birds : BoxScene.Store;
         return hit.Hit;
@@ -141,7 +126,7 @@ public class Rocker
         float side = half == BoxScene.Birds ? -1f : 1f;
         float x = PaddleHalfWidth / 2f;
         facing = DirToRoom(capOut);
-        return ToRoom(Vector3.UnitZ * FrameTop + capRight * (side * x) + capOut * PaddleTop(x));
+        return ToRoom(Vector3.UnitZ * PivotHeight + capRight * (side * x) + capOut * PaddleTop(x));
     }
 
     // ---------------- UPDATE (no drawing) ----------------
@@ -175,16 +160,18 @@ public class Rocker
         Quaternion faceTurn = ControlDeck.FaceRot;
         Quaternion tip = TipTurn(tilt);
         Quaternion paddleTurn = Quaternion.Concatenate(tip, faceTurn);    // tipped in rocker space first, then onto the panel
-        Vector3 pivot = ToRoom(Vector3.UnitZ * FrameTop);
+        Vector3 pivot = ToRoom(Vector3.UnitZ * PivotHeight);
 
-        // Brass bezel set into the deck, the thick black frame in it, and the paddle's two halves
+        // The brass bezel set into the deck, and the dark well inside it
         backdrop.SetMaterial(RoomMaterial.Brass);
-            shapes.BoxTurned(ToRoom(Vector3.UnitZ * (BezelDepth / 2f - BezelSink)), new Vector3(BezelWidth, BezelHeight, BezelDepth), Palette.MetalBrass, faceTurn);
+            UnitShapes.ModelTurned(bezel, ToRoom(Vector3.Zero), faceTurn, Palette.MetalBrass);
         backdrop.SetMaterial(RoomMaterial.Bakelite);
-            shapes.BoxTurned(ToRoom(Vector3.UnitZ * (FrameTop / 2f)), new Vector3(FrameWidth, FrameHeight, FrameTop), Frame, faceTurn);
-        backdrop.SetMaterial(RoomMaterial.Glaze);
-            UnitShapes.ModelTurned(leftHalf, pivot, paddleTurn, HalfColor(BoxScene.Birds, lit, power, glowColor));
-            UnitShapes.ModelTurned(rightHalf, pivot, paddleTurn, HalfColor(BoxScene.Store, lit, power, glowColor));
+            shapes.BoxTurned(ToRoom(Vector3.UnitZ * 0.006f), new Vector3(BezelWidth - 0.15f, BezelHeight - 0.15f, 0.008f), Well, faceTurn);
+        // One clear block in the light's color, the lamp under its pressed end
+        float litSide = lit == BoxScene.Birds ? -1f : 1f;
+        backdrop.SetLamp(new Vector3(litSide * LampX, 0f, 0.05f), new Vector3(glowColor.R, glowColor.G, glowColor.B) / 255f * power);
+        backdrop.SetMaterial(RoomMaterial.Lamp);
+            UnitShapes.ModelTurned(paddle, pivot, paddleTurn, Palette.Mix(Smoke, glowColor, SmokeTint));
         backdrop.SetMaterial(RoomMaterial.Paint);
 
         // The brass words on the deck either side
@@ -201,18 +188,12 @@ public class Rocker
                 if (glow <= 0f) continue;
                 glow = MathF.Min(1f, glow);
                 float side = i == 0 ? -1f : 1f;
-                Vector3 center = new Vector3(side * PaddleHalfWidth / 2f, 0f, FrameTop + 0.003f);
-                GlowQuad(center, PaddleHalfWidth + 0.12f, PaddleHeight + 0.12f, Raylib.Fade(glowColor, 0.2f * glow));
-                GlowQuad(center + Vector3.UnitZ * 0.002f, PaddleHalfWidth + 0.3f, PaddleHeight + 0.26f, Raylib.Fade(glowColor, 0.07f * glow));
+                Vector3 center = new Vector3(side * PaddleHalfWidth / 2f, 0f, PivotHeight + 0.02f);
+                GlowQuad(center, PaddleHalfWidth + 0.12f, PaddleHeight + 0.12f, Raylib.Fade(glowColor, 0.05f * glow));
+                GlowQuad(center + Vector3.UnitZ * 0.002f, PaddleHalfWidth + 0.3f, PaddleHeight + 0.26f, Raylib.Fade(glowColor, 0.06f * glow));
             }
             DrawWord(lit, Raylib.Fade(glowColor, 0.7f * power), lift: 0.004f);
         HologramRenderer.EndGlowDrawing();
-    }
-
-    // A half's color: dark smoked resin, or lit from inside in the hologram color as the box powers up.
-    private static Color HalfColor(BoxScene half, BoxScene lit, float power, Color glowColor)
-    {
-        return half == lit ? Palette.Mix(Smoke, glowColor, LitShare * power) : Smoke;
     }
 
     // A flat glowing rectangle facing straight out of the panel, centered at a rocker-space point.

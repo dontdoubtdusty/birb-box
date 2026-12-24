@@ -9,7 +9,7 @@ public class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.69.0 Alpha";
+    public const string Version = "Birb Cube 5.82.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -44,6 +44,7 @@ public class GameEngine
     public Rocker Rocker { get; private set; }
     public FramePacing Pacing { get; private set; }
     public GameWindow Window { get; private set; }
+    private readonly BugReport bugs;    // F8 (BugKey)
     public MousePicking Mouse { get; private set; }
     public Pouring Pour { get; private set; }
     public WorldClock Clock { get; private set; }
@@ -159,6 +160,7 @@ public class GameEngine
         Rocker = new Rocker();
         Pacing = new FramePacing();
         Window = new GameWindow();
+        bugs = BugKey.Make(this);
         Mouse = new MousePicking(Camera, View, World);
         Pour = new Pouring();
         Clock = new WorldClock();
@@ -224,6 +226,7 @@ public class GameEngine
         Radio.Load();
         Tv.Load();
         Renderer.Load(View);
+        Hands.Load(Renderer.Backdrop);
         Rocker.Load(Renderer.Backdrop.RoomShader);    // after the Renderer, whose room shader it uses
         BirbBuilder.Load(Renderer.HoloShader, Renderer.BirdShader);
         Birds.LoadAll();    // Designer species and saves join the list before the world (and its birds) loads
@@ -242,6 +245,8 @@ public class GameEngine
         BackgroundWriter.Flush();    // the radio's station files are written in the background
         rlImGui.Shutdown();
         Bucket.Unload();
+        Hands.Unload();
+        SkinTones.Unload();
         Renderer.Unload();
         Rocker.Unload();
         BirbBuilder.Unload();
@@ -302,10 +307,13 @@ public class GameEngine
         catch (UnauthorizedAccessException) { }
     }
 
-    // A new world starts with wild seed and no birds; every bird arrives because of seed.
+    // A new world starts with wild seed and no birds; every bird arrives because of seed. The view opens on dry ground
+    // with some of that seed in it, and the first bird comes down there (BirdSpawner, THE FIRST BIRD).
     public void SeedStartingWorld()
     {
         FoodSpawner.ScatterAcrossWorld(40);
+        World.FlushChanges();
+        View.JumpTo(OpeningView.Pick(World, View));
         FoodSpawner.ScatterInView(6, View);
         World.FlushChanges();
     }
@@ -320,7 +328,7 @@ public class GameEngine
 
         UpdateSystems(dt);
         phases.Mark("the rest of the update");
-        Hands.Update(dt, Camera.Camera, showColor: Menu.ShowingSettings);
+        Hands.Update(dt, Camera.Camera, besideMenu: Menu.HandsPageHalfWidth);
         phases.Mark("Hands");
         phases.Finish();
 
@@ -351,6 +359,8 @@ public class GameEngine
     private void UpdateSystems(float dt)
     {
         UpdateBackground(dt);
+        if (!Tofu.IsOpen) bugs.Update();    // F8; not while the tofu note box has the keys
+        if (bugs.IsOpen) return;            // the same as the tofu box: it takes the keys, and the garden waits
         Tofu.Update();
         if (Tofu.IsOpen) return;    // the note box takes the keys, and the garden waits
         FrameInput input = ReadInput();
@@ -660,7 +670,7 @@ public class GameEngine
         Clock.Refresh();
         Weather.Update(simDt, Clock, World, Wear);
         UpdateEntities(simDt);
-        BirdSpawner.Update(simDt);
+        BirdSpawner.Update(simDt, birdsShowing ? View : null);
         Story.Update(simDt, birdsShowing);
         FoodSpawner.Update(simDt);
         Bucket.Trickle(simDt);
@@ -677,6 +687,7 @@ public class GameEngine
         Map.Update(this, panelMouseTaken);
         foreach ((string text, Vector3 spot) in Story.TakeAnnouncements()) Renderer.ChatMessages.Announce(text, spot);
         Renderer.ChatMessages.Update(View, dt, Paused ? 0f : dt);    // the sleeping z's hold still while paused
+        ClickNotes.Update(dt);
         Bucket.Update(dt, panelMouseTaken);
 
         if (FollowedBird != null && !input.InStore)
@@ -898,6 +909,7 @@ public class GameEngine
             UiSpace.Begin();    // grows with the player's text size, like the side panels
             Tofu.Draw();        // its tag, the note box, and the picture of the last tofu frame
             UiSpace.End();
+            bugs.Draw();        // the F8 note box; takes its picture first, so nothing covers the frame
             drawPhases.Mark("colorblind aid");
             drawPhases.Finish();
 
@@ -949,6 +961,9 @@ public class GameEngine
         Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
         Ledger.Draw(Store, Camera.HologramCamera, accent);    // and the ledger's to the book
         TableSet.DrawLabel(Camera.Camera, accent);
+        UiSpace.Begin();
+            if (!Menu.IsOpen && !Designer.IsOpen) ClickNotes.Draw(accent);    // after the tag and ledger, so neither covers it
+        UiSpace.End();
         drawPhases.Mark("panels");
 
         ImGuiHost.Begin();    // fed from Birb Engine Input, so a replay drives the ImGui windows too

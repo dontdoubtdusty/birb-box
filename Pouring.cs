@@ -151,7 +151,7 @@ public class Pouring
 
         if (bucket.IsEmpty)
         {
-            if (!warnedEmptyBucket) EventLog.Add("The seed bucket is empty. Click a seed bag on the bucket panel to fill it.");
+            if (!warnedEmptyBucket) ClickNotes.Say("The seed bucket is empty. Click a seed bag on the bucket panel to fill it.");
             warnedEmptyBucket = true;
             return;
         }

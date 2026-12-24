@@ -55,7 +55,7 @@ public class FeederInfo
     public float AppealFor(Species bird) => bird.AppealFor(Style);
 }
 
-// The feeder table. To add a feeder: add it to FeederStyle, give it an entry here, and a look in FeederModel.cs.
+// The feeder table. To add a feeder: add it to FeederStyle, give it an entry here, and a model in make_feeders.py and FeederModel.cs.
 public static class Feeders
 {
     public static readonly FeederStyle[] All = Enum.GetValues<FeederStyle>();

@@ -52,6 +52,13 @@ public class BirdSpawner
     private Dictionary<SeedType, float>? pourCallSeed;    // the pour that is drawing a bird in, while waiting
     private float pourCallDelay;
 
+    // THE FIRST BIRD (5.80.0): a world no bird has ever come to gets its first one a few seconds after you start watching.
+    // It flies down inside the view, near wild seed if there is some, and settles there. Until then no other bird sets out,
+    // so the first one is never somewhere out of sight. Nothing is saved for it: "none ever" is read from the name counters.
+    private const float FirstBirdDelay = 5f;         // seconds of the garden showing before it sets out
+    private const float FirstBirdRoom = 0.6f;        // it lands within this share of the way from the view's middle to its sides
+    private float watchedEmpty;                      // seconds the garden has been showing with no bird yet
+
     // REGULARS: birds that left (not of old age) and may come back under the same name.
     private readonly List<BirdSave> regulars = new();
     private const int MaxRegulars = 40;           // the longest-gone are forgotten past this
@@ -62,9 +69,15 @@ public class BirdSpawner
     }
 
     // Adding up every pile's pull is the slow part, so it only happens once per ArrivalCheckInterval.
-    public void Update(float dt)
+    // watching: the view while it shows the garden, or null (the box is off, or shows the store).
+    public void Update(float dt, ViewWindow? watching)
     {
         UpdatePourCall(dt);
+        if (nameCounters.Count == 0)
+        {
+            WaitForFirstBird(dt, watching);
+            return;
+        }
         arrivalTimer += dt;
         if (arrivalTimer < ArrivalCheckInterval) return;
         float elapsed = arrivalTimer;
@@ -107,6 +120,36 @@ public class BirdSpawner
             SpawnArrival(PickByPull(pull, totalPull), night);
             sinceLastArrival = 0f;
         }
+    }
+
+    // Counts the time the empty garden has been showing, then sends the first bird down into the view.
+    private void WaitForFirstBird(float dt, ViewWindow? watching)
+    {
+        if (watching == null) return;
+        watchedEmpty += dt;
+        if (watchedEmpty < FirstBirdDelay) return;
+
+        // Seed on the ground well inside the view, and a bird that likes it; a common bird on open ground if there is none
+        float reach = watching.WorldHalfWidth * FirstBirdRoom;
+        List<Food> near = World.Instance.GetAllEntities<Food>()
+            .Where(food => ViewWindow.EdgeAmount(food.Position.X - watching.Center.X, food.Position.Z - watching.Center.Y, reach) <= 1f).ToList();
+        Dictionary<Species, float> pull = new();
+        foreach (Food food in near)
+        {
+            foreach (SeedLayer layer in food.Layers) Seeds.AddAttraction(pull, layer.Seed, layer.Amount / FoodSpawner.PileAmount);
+        }
+        Species kind = pull.Count > 0 ? PickByPull(pull, pull.Values.Sum()) : GetRandomBirdType();
+        Bird bird = MakeArrival(CreateBird(kind), isRegular: false, IsNightArrival());
+
+        List<Food> meals = near.Where(bird.CanEat).ToList();
+        Vector3 landing = meals.Count > 0 ? meals[Rng.Next(meals.Count)].Position : new Vector3(watching.Center.X, 0f, watching.Center.Y);
+        FlyDownTo(bird, landing);
+        bird.SetHome(landing);
+        EventLog.Add($"{bird.Name} flew down from the sky, the first to find this place.");
+
+        World.Instance.AddEntity(bird);
+        watchedEmpty = 0f;
+        sinceLastArrival = 0f;
     }
 
     // Seed in a feeder pulls harder on the birds that like that feeder, and not at all on birds that can't use it.
@@ -483,6 +526,7 @@ public class BirdSpawner
     public void RestoreNameCounters(Dictionary<string, int> counters)
     {
         nameCounters.Clear();
+        watchedEmpty = 0f;
         foreach ((string key, int count) in counters) nameCounters[key] = count;
     }
 

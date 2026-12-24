@@ -1,4 +1,3 @@
-using System.Numerics;
 using Raylib_cs;
 
 // Draw side only: turns a bird's Pose (set by BirdMover) into part motions. Nothing here changes the simulation.

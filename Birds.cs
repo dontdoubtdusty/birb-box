@@ -92,7 +92,7 @@ public static class Birds
 
     // ---------------- DESIGNER SPECIES ----------------
 
-    // Reads every species file, then the recipes (Recipes.cs), then every Birb Designer save. Called once at start,
+    // Reads every species file, then the recipes (Recipes.cs, unless shelved), then every Birb Designer save. Called once at start,
     // before the world loads.
     public static void LoadAll()
     {
@@ -108,7 +108,7 @@ public static class Birds
             file.Clean();
             Add(new Species(file));
         }
-        Recipes.LoadAll();
+        if (!Recipes.Shelved) Recipes.LoadAll();
         LoadDesigns();
     }
 
@@ -164,6 +164,7 @@ public static class Birds
         }
 
         BirdLook added = new BirdLook(design.Shape.Copy(), MathF.Max(MinDesignSize, design.Size), file);
+        added.Shape.Sculpt = BirdSculpt.ForSpecies(kind.Key);
         kind.Looks.Add(added);
         Version++;
         return added;

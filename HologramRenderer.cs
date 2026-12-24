@@ -12,6 +12,7 @@ using BirbEngine;
 //     and while it starts up the picture rises from the floor ('reveal' in hologram.fs).
 //     The box shows either the bird world or the store (see BoxMode). While it shows the store,
 //     the bird world is also drawn into a small "zoo camera" texture for the world map panel.
+//     Before either, the shadows on the ground are drawn into a texture of their own (GroundShadows).
 //  2. The room is drawn straight to the screen: the backdrop (the cabin, the table, the radio and the other
 //     things on it), then the pedestal, its rocker switch and the projector's beams. They're lit by room.fs, which also gets
 //     the box's own light while it's on. No glow or scanlines here.
@@ -93,7 +94,11 @@ public class HologramRenderer
     public Feeder? HoveredFeeder { get => worldDrawer.HoveredFeeder; set => worldDrawer.HoveredFeeder = value; }
 
     // Shader uniform locations
-    private HoloUniforms holoUniforms = null!, grainUniforms = null!, birdUniforms = null!;
+    private HoloUniforms holoUniforms = null!, grainUniforms = null!, birdUniforms = null!, rockUniforms = null!, feederUniforms = null!;
+    private Shader rockShader;                        // hologram.fs with ROCKS (RockDrawing.cs)
+    private Shader feederShader;                      // and with FEEDERS (FeederModel.cs)
+    private readonly FeederModel feeders = new();     // shared by the bird world and the store
+    private const float RockRim = 0.45f;              // share of the rim glow rocks get, so stone looks solid
     private DayLight light = DayLight.Noon;    // this frame's light inside the hologram
     private Vector3 haze;                      // this frame's fog haze (SetHologramUniforms); the sky's horizon in the Hologram View
     private bool weatherShows;                 // false while the Designer is open (its birb is always seen at a clear midday)
@@ -115,6 +120,17 @@ public class HologramRenderer
         BirdShader = Raylib.LoadShaderFromMemory(File.ReadAllText(Assets.PathTo("shaders/bird.vs")), birdCode);
         birdUniforms = new HoloUniforms(BirdShader);
 
+        // And with ROCKS: stone, moss and lichen
+        string rockCode = File.ReadAllText(Assets.PathTo("shaders/hologram.fs")).Replace("#version 330", "#version 330\n#define ROCKS");
+        rockShader = Raylib.LoadShaderFromMemory(File.ReadAllText(Assets.PathTo("shaders/hologram.vs")), rockCode);
+        rockUniforms = new HoloUniforms(rockShader);
+
+        // And with FEEDERS: weathered wood, painted ports and single seeds
+        string feederCode = File.ReadAllText(Assets.PathTo("shaders/hologram.fs")).Replace("#version 330", "#version 330\n#define FEEDERS");
+        feederShader = Raylib.LoadShaderFromMemory(File.ReadAllText(Assets.PathTo("shaders/hologram.vs")), feederCode);
+        feederUniforms = new HoloUniforms(feederShader);
+        feeders.Load(feederShader);
+
         postShader = Raylib.LoadShader(Assets.PathTo("shaders/post.vs"), Assets.PathTo("shaders/post.fs"));
         locResolution = Raylib.GetShaderLocation(postShader, "resolution");
         locPostTime = Raylib.GetShaderLocation(postShader, "time");
@@ -125,12 +141,13 @@ public class HologramRenderer
         fieldEdges.Load();
         sky.Load();
         skyOrbs.Load();
-        worldDrawer.Load(HoloShader, grainShader, view);
+        worldDrawer.Load(HoloShader, grainShader, rockShader, feeders, view);
         ChatMessages.LoadModels(HoloShader);
-        storeRenderer.Load(HoloShader);
+        storeRenderer.Load(HoloShader, feeders);
         Backdrop.Load();
         pedestal.Load(Backdrop.RoomShader);    // after the Backdrop, whose room shader it uses
         deck.Load(Backdrop.RoomShader);
+        dayDial.Load(Backdrop.RoomShader);
         FeedTexture = Raylib.LoadRenderTexture(FeedSize, FeedSize);
     }
 
@@ -142,6 +159,7 @@ public class HologramRenderer
         skyOrbs.Unload();
         pedestal.Unload();
         deck.Unload();
+        dayDial.Unload();
         storeRenderer.Unload();
         Backdrop.Unload();
         Raylib.UnloadRenderTexture(FeedTexture);
@@ -149,6 +167,9 @@ public class HologramRenderer
         Raylib.UnloadShader(HoloShader);
         Raylib.UnloadShader(grainShader);
         Raylib.UnloadShader(BirdShader);
+        Raylib.UnloadShader(rockShader);
+        feeders.Unload();
+        Raylib.UnloadShader(feederShader);
         Raylib.UnloadShader(postShader);
         if (sceneTarget.Id != 0) Raylib.UnloadRenderTexture(sceneTarget);
     }
@@ -203,6 +224,8 @@ public class HologramRenderer
         ChatMessages.PrepareTextures();
         if (mode.InStore) storeRenderer.PrepareNamePlate(store.Keeper.Name);
         Phases.Mark("label textures");
+        if (projector.Showing && !designer.IsOpen) worldDrawer.Shadows.Refresh(view, light, Weather.Instance.Cloud);
+        Phases.Mark("ground shadows");
         if (mode.InStore && projector.Showing) DrawZooCamera(view, selected);
         Phases.Mark("zoo camera");
 
@@ -296,11 +319,20 @@ public class HologramRenderer
 
         // 5. The hands, in front of the hologram. Laying the hologram over the room didn't touch the room's depth,
         //    so the radio and the pedestal still hide whatever part of a hand is behind them.
-        Raylib.BeginMode3D(roomCamera);
-            hands.Draw(Backdrop);
-        Raylib.EndMode3D();
+        //    On the menu's Hands page the menu draws them instead, over its shade.
+        handsCamera = roomCamera;
+        if (!GameEngine.Instance.Menu.ShowingHands) DrawHands(hands);
         Phases.Mark("hands");
         Phases.Finish();
+    }
+
+    // The hands in the room's 3D space, as the room was last seen.
+    private Camera3D handsCamera;
+    public void DrawHands(Hands hands)
+    {
+        Raylib.BeginMode3D(handsCamera);
+            hands.Draw(Backdrop);
+        Raylib.EndMode3D();
     }
 
     // The tofu test (Birb Engine Tofu, F7): the garden as plain blocks (WorldDrawer.DrawTofu) into the scene texture, laid
@@ -382,7 +414,7 @@ public class HologramRenderer
     // ---------------- SETUP HELPERS ----------------
 
     // reveal: how far the projector has the picture up (see hologram.fs); 1 when fully on.
-    // Every hologram shader gets the same values, so grains and storybook birds fog and tint like everything else.
+    // Every hologram shader gets the same values, so grains, rocks and storybook birds fog and tint like everything else.
     // The light comes from this frame's DayLight: its direction is turned with the hologram, since the sun stays put
     // in the bird world while the ring turns it.
     // edges: whether things near the walls get the edge look (off for the store, whose floor runs into the fog).
@@ -428,6 +460,8 @@ public class HologramRenderer
         holoUniforms.Set(camera, view, swallow, reveal, HoloColor, RimGlow, time, EdgeWidth, shared);
         grainUniforms.Set(camera, view, swallow, reveal, HoloColor, RimGlow, time, EdgeWidth, shared);
         birdUniforms.Set(camera, view, swallow, reveal, HoloColor, RimGlow, time, EdgeWidth, shared);
+        rockUniforms.Set(camera, view, swallow, reveal, HoloColor, RimGlow * RockRim, time, EdgeWidth, shared);
+        feederUniforms.Set(camera, view, swallow, reveal, HoloColor, RimGlow * RockRim, time, EdgeWidth, shared);
     }
 
     // This frame's values that depend on the time of day, the weather and where the camera is, handed to each hologram shader

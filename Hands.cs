@@ -2,20 +2,21 @@ using System.Numerics;
 using Raylib_cs;
 
 public enum HandSide { Left, Right }
+public enum HandColoring { Rainbow, Yellow, Skin }
 
 // The player's two hands. They stay tucked below the bottom of the screen until something asks for them:
 //  - Press: a finger hovers in front of a button, and pushes in while the mouse is down (the logo, radio buttons)
 //  - GripKnob: the fingers close around a knob and the wrist turns with it (the radio's knobs)
 //  - HoldRing: a hand rests its fingertips on the bezel ring and slides along with it while you drag
 //    (the right hand for a drag that starts to the right, the left for one to the left; see GameEngine.RingHand)
-//  - on the Esc menu's Settings page the right hand is held up beside the menu, palm out, to show its color
+//  - on the Esc menu's Hands page both are held up beside the menu, right palm out, left back out, to show their color
 //  - Spread: both hands rise in front of the view and part as the cube grows into the Hologram View,
 //    and turn palms-in to press it back together as it shrinks
 // GameEngine asks during Update, every frame a hand is needed. A hand fades in near what it reaches for,
 // lingers a moment after the last ask, then fades away where it is. Just hands: each ends in a closed brass cuff.
-// The fade is a dither (see 'dissolve' in room.fs), so the overlapping parts never show through each other.
+// The fade is a dither (see 'dissolve' in room.fs), so the hand never shows through itself.
 //
-// Built from simple shapes, lit by room.fs. Drawn last, over the hologram (see HologramRenderer).
+// The hands are a sculpted model that bends at the finger joints (see HandModel), lit by room.fs. Drawn last, over the hologram (see HologramRenderer).
 // Hand-local space: the wrist is at the origin, +Z runs out along the fingers, +Y is the back of the hand
 // (the palm faces -Y), and +X is the hand's left side when palm-down, which is the right hand's thumb side.
 // Sizes are in hand units; HandScale turns them into room units (1 room unit is about 7.5 cm).
@@ -31,6 +32,8 @@ public class Hands
     private const float Linger = 0.5f;           // seconds a hand stays after it's no longer needed
     private const float TapTime = 0.18f;         // how long a quick click keeps the finger pushed in
     private const float MaxKnobTwist = 1.3f;     // the wrist turns this far with a knob, then the fingers slip
+    private const float DeckSlope = 0.32f;       // a button that faces up: how steeply the hand slopes down to it...
+    private const float DeckLean = 0.35f;        // ...and how much it comes in from its own side
     private const float RingGripAngle = 0.3f;    // how far left of the front the left hand holds the ring
     private const float RingSlideMax = 0.5f;     // how far the hand slides along with the ring before it slips
     private const float SpreadDistance = 8f;     // Spread: how far in front of the camera the hands are held
@@ -38,31 +41,39 @@ public class Hands
     private const float SpreadNear = 1.5f;       // each wrist's distance from the middle with the cube on the pedestal
     private const float SpreadFar = 4.2f;        // and with the cube fully grown
 
-    // COLOR (Esc menu > Settings; saved in the settings file)
-    public float Tone = 0.5f;                    // along the alien shades, 0 deep blue to 1 moss green
-    public bool Yellow = false;                  // Groening yellow instead of the slider's shade
+    private const float ShowDistance = 10f;      // the menu's Hands page: how far in front of the camera the hands are held,
+    private const float ShowAside = 3.3f;        // how far to each side at least,
+    private const float ShowGap = 1.35f;         // and how far past the menu's edge when it is wide
+
+    // COLOR (Esc menu > Settings > Hands; saved in the settings file). room.fs lights skin with plain white light, so the
+    // hands come out the color picked: a rainbow color, Groening yellow or a natural skin tone, with or without vitiligo.
+    public const float StartHue = 0.6f;          // blue
+    public HandColoring Coloring = HandColoring.Rainbow;
+    public float Hue = StartHue;                 // along the rainbow: 0 red, a third green, two thirds blue, 1 red again
+    public float SkinDepth = 0.5f, SkinUndertone = 0.2f;    // the place on the skin tone wheel (SkinTones)
+    public float Vitiligo = 0f;                  // 0 none, 1 most of the hand without pigment
+    private const float PatchFirst = -0.36f, PatchMost = 0.40f;    // how far the patches (HandModel's pattern) grow at each end of the slider
     public static readonly Color GroeningYellow = new Color(255, 217, 15, 255);
-    private static readonly Color[] ToneStops =
+    private const float Richness = 0.75f, Brightness = 0.95f;    // how strong and how light every color on the slider is
+    private const float NailPale = 0.20f;        // how far the nails go from the hand's own color toward white...
+    private static readonly Color NailPink = new Color(238, 190, 180, 255);    // ...or, on natural skin, toward this
+    private static readonly Color PalmTone = new Color(226, 172, 146, 255);    // natural palms are lighter: toward this...
+    private const float PalmMost = 0.5f;         // ...this far on the deepest skin, hardly on light skin
+    private static readonly Color Unpigmented = new Color(243, 212, 197, 255);    // natural skin where vitiligo took the pigment
+    private const float PatchPale = 0.62f;       // on other colors, how far the patches go toward white
+    public Color SkinColor => Coloring switch
     {
-        new Color(64, 110, 196, 255),    // deep blue
-        new Color(70, 158, 192, 255),    // sky teal
-        new Color(62, 168, 128, 255),    // sea green
-        new Color(122, 176, 84, 255),    // moss green
+        HandColoring.Yellow => GroeningYellow,
+        HandColoring.Skin => SkinTones.At(SkinDepth, SkinUndertone),
+        _ => HueColor(Hue),
     };
-    public Color SkinColor => Yellow ? GroeningYellow : ToneColor(Tone);
 
-
-    // FINGERS: index, middle, ring, pinky. Knuckle X is for the right hand; the left hand mirrors it.
-    private const float KnuckleZ = 1.0f;
-    private static readonly float[] KnuckleX = { 0.33f, 0.11f, -0.11f, -0.33f };
-    private static readonly float[] Proximal = { 0.50f, 0.55f, 0.50f, 0.38f };
-    private static readonly float[] Distal = { 0.42f, 0.45f, 0.42f, 0.33f };
-    private static readonly float[] FingerRadius = { 0.105f, 0.11f, 0.10f, 0.09f };
-    private const float ThumbRadius = 0.12f;
+    // The color at a place on the slider.
+    public static Color HueColor(float hue) => Raylib.ColorFromHSV(Math.Clamp(hue, 0f, 1f) * 360f, Richness, Brightness);
 
     // FINGER CURLS for each kind of reach: index, middle, ring, pinky, thumb. 0 straight, 1 a fist.
     private static readonly float[] RestCurls = { 0.35f, 0.4f, 0.45f, 0.5f, 0.3f };
-    private static readonly float[] PressCurls = { 0.08f, 0.85f, 0.9f, 0.9f, 0.65f };
+    private static readonly float[] PressCurls = { 0.08f, 0.85f, 0.9f, 0.9f, 0.35f };
     private static readonly float[] KnobCurls = { 0.5f, 0.9f, 1.0f, 1.0f, 0.55f };
     private static readonly float[] RingCurls = { 0.4f, 0.42f, 0.45f, 0.5f, 0.3f };
     private static readonly float[] ShowCurls = { 0.05f, 0.05f, 0.08f, 0.1f, 0.15f };
@@ -103,13 +114,9 @@ public class Hands
 
     private Hand Get(HandSide side) => side == HandSide.Right ? right : left;
 
-    // Blends along the alien shades: 0 deep blue, 1 moss green.
-    public static Color ToneColor(float tone)
-    {
-        float t = Math.Clamp(tone, 0f, 1f) * (ToneStops.Length - 1);
-        int i = Math.Min((int)t, ToneStops.Length - 2);
-        return Palette.Mix(ToneStops[i], ToneStops[i + 1], t - i);
-    }
+    // Both hands in a few words, for a bug report (BugKey).
+    public string Describe() => string.Join(", ", new[] { left, right }.Select(h =>
+        $"{(h.Side > 0f ? "right" : "left")} {h.Doing} shown {h.Fade:0.00} at {h.Wrist:0.0}"));
 
     // ---------------- ASKING (called during Update) ----------------
 
@@ -162,11 +169,17 @@ public class Hands
 
     // ---------------- UPDATE (no drawing) ----------------
 
-    // Moves each hand toward what it was asked for this frame. showColor: the Settings page is open,
-    // so the right hand is held up beside the menu.
-    public void Update(float dt, Camera3D camera, bool showColor)
+    // Moves each hand toward what it was asked for this frame. besideMenu: half the width in pixels of the menu's Hands
+    // page while it is open (else 0), so both hands are held up on either side of it.
+    public void Update(float dt, Camera3D camera, float besideMenu)
     {
-        if (showColor) Ask(right, Reach.Show, Vector3.Zero, Vector3.UnitZ, 0f, 0f);
+        if (besideMenu > 0f)
+        {
+            float pixelsPerUnit = Raylib.GetScreenHeight() / (2f * ShowDistance * MathF.Tan(camera.FovY * 0.5f * Raylib.DEG2RAD));
+            float aside = MathF.Max(ShowAside, besideMenu / pixelsPerUnit + ShowGap);
+            Ask(right, Reach.Show, Vector3.Zero, Vector3.UnitZ, aside, 0f);
+            Ask(left, Reach.Show, Vector3.Zero, Vector3.UnitZ, aside, 0f);
+        }
         UpdateHand(left, dt, camera);
         UpdateHand(right, dt, camera);
     }
@@ -223,9 +236,9 @@ public class Hands
                 goalCurls = RingCurls;
                 break;
             case Reach.Show:
-                // Down at the lower right of the screen, beside the menu panel, palm toward the camera
-                goalWrist = camera.Position + forward * 10f + across * 3.3f - up * 2.6f;
-                goalTurn = FacingTurn(up - across * 0.15f, forward);
+                // Low on its own side of the menu panel: the right palm toward the camera, the left its back
+                goalWrist = camera.Position + forward * ShowDistance + across * (hand.Side * hand.Amount) - up * 2.6f;
+                goalTurn = FacingTurn(up - across * (hand.Side * 0.15f), hand.Side > 0f ? forward : -forward);
                 hand.From = ApproachFrom(camera, goalWrist, hand.Side);
                 goalCurls = ShowCurls;
                 break;
@@ -272,16 +285,16 @@ public class Hands
 
     // Index finger pointing in and a little down at the button, coming from the hand's own side, thumb tilted up a little.
     // Coming from above keeps the curled fingers out of the table when the button sits low (the radio's).
+    // A button that faces up (the deck's) is reached from the player's side: the hand slopes down and away from you, its back up.
     // The wrist is placed so the index fingertip lands on 'touch'.
     private static void PosePress(Hand hand, Vector3 touch, out Vector3 wrist, out Quaternion turn)
     {
         Vector3 arm = Vector3.Normalize(touch - hand.From);
         Vector3 forward = Vector3.Normalize(-hand.Facing + arm * 0.6f - Vector3.UnitY * 0.5f);
+        if (hand.Facing.Y > 0.6f) forward = Vector3.Normalize(new Vector3(-hand.Side * DeckLean, -DeckSlope, -1f));
         turn = FacingTurn(forward, Roll(Vector3.UnitY, forward, hand.Side * 0.35f));
 
-        FingerPoints(hand.Side, 0, PressCurls[0], out _, out _, out Vector3 tip, out Vector3 tipDir);
-        Vector3 pad = tip + tipDir * FingerRadius[0];
-        wrist = touch - ToRoom(pad, turn);
+        wrist = touch - ToRoom(HandModel.Touch(hand.Side, 0, PressCurls[0]), turn);
     }
 
     // Coming from above, thumb and index pinching the knob from either side, the other fingers tucked in
@@ -295,9 +308,7 @@ public class Hands
         // A knob's angle grows clockwise as seen from the front, which is backward around the facing direction
         turn = Quaternion.Concatenate(upright, Quaternion.CreateFromAxisAngle(hand.Facing, -twist));
 
-        FingerPoints(hand.Side, 0, KnobCurls[0], out _, out _, out Vector3 indexTip, out _);
-        ThumbPoints(hand.Side, KnobCurls[4], out _, out _, out Vector3 thumbTip);
-        Vector3 between = (indexTip + thumbTip) / 2f;
+        Vector3 between = (HandModel.Touch(hand.Side, 0, KnobCurls[0]) + HandModel.Touch(hand.Side, 4, KnobCurls[4])) / 2f;
         wrist = grip - ToRoom(between, turn);
     }
 
@@ -310,41 +321,7 @@ public class Hands
         Vector3 forward = Vector3.Normalize(-hand.Facing * 0.7f + arm * 0.5f - Vector3.UnitY * 0.25f);
         turn = FacingTurn(forward, Roll(Vector3.UnitY, forward, hand.Side * 0.15f));
 
-        FingerPoints(hand.Side, 1, RingCurls[1], out _, out _, out Vector3 tip, out Vector3 tipDir);
-        Vector3 pad = tip + tipDir * FingerRadius[1];
-        wrist = touch - ToRoom(pad, turn);
-    }
-
-    // ---------------- HAND SHAPE (hand-local, before HandScale) ----------------
-
-    // One finger's knuckle, middle joint and tip for a curl from 0 (straight) to 1 (a fist).
-    // tipDir is the way the last segment points. Straight fingers spread a little; curled ones close up.
-    private static void FingerPoints(float side, int finger, float curl,
-                                     out Vector3 knuckle, out Vector3 joint, out Vector3 tip, out Vector3 tipDir)
-    {
-        knuckle = new Vector3(KnuckleX[finger] * side, 0f, KnuckleZ);
-        float spread = KnuckleX[finger] * side * 0.3f * (1f - curl);
-        float first = curl * 1.5f;
-        float second = first + curl * 1.7f;
-        joint = knuckle + Bend(first, spread) * Proximal[finger];
-        tipDir = Bend(second, spread);
-        tip = joint + tipDir * Distal[finger];
-    }
-
-    // Forward along the fingers, bent down toward the palm by 'angle'.
-    private static Vector3 Bend(float angle, float spread)
-    {
-        return Vector3.Normalize(new Vector3(spread, -MathF.Sin(angle), MathF.Cos(angle)));
-    }
-
-    // The thumb comes off the side of the palm near the wrist; curling swings it in under the palm.
-    private static void ThumbPoints(float side, float curl, out Vector3 thumbBase, out Vector3 joint, out Vector3 tip)
-    {
-        thumbBase = new Vector3(0.45f * side, -0.08f, 0.3f);
-        Vector3 open = Vector3.Normalize(new Vector3(0.75f * side, -0.15f, 0.65f));
-        Vector3 closed = Vector3.Normalize(new Vector3(-0.3f * side, -0.6f, 0.75f));
-        joint = thumbBase + Vector3.Normalize(Vector3.Lerp(open, closed, curl * 0.6f)) * 0.42f;
-        tip = joint + Vector3.Normalize(Vector3.Lerp(open, closed, curl)) * 0.36f;
+        wrist = touch - ToRoom(HandModel.Touch(hand.Side, 1, RingCurls[1]), turn);
     }
 
     // ---------------- MATH HELPERS ----------------
@@ -399,18 +376,31 @@ public class Hands
 
     // ---------------- DRAW (no changes) ----------------
 
+    private HandModel? leftModel, rightModel;
+
+    public void Load(Backdrop backdrop)
+    {
+        leftModel = new HandModel(-1f, backdrop.RoomShader);
+        rightModel = new HandModel(1f, backdrop.RoomShader);
+    }
+
+    public void Unload()
+    {
+        leftModel?.Unload();
+        rightModel?.Unload();
+    }
+
     // Called in the room's 3D pass, after the hologram has been laid over the room.
     public void Draw(Backdrop backdrop)
     {
-        Color skin = SkinColor;
-        if (left.Visible) DrawHand(backdrop, left, skin);
-        if (right.Visible) DrawHand(backdrop, right, skin);
+        if (left.Visible) DrawHand(backdrop, left, leftModel!);
+        if (right.Visible) DrawHand(backdrop, right, rightModel!);
         backdrop.SetMaterial(RoomMaterial.Paint);
         backdrop.SetDissolve(0f);
     }
 
-    // Brass cuff (closed at the back), wrist, palm, four fingers and a thumb, each finger a pair of rounded segments.
-    private static void DrawHand(Backdrop backdrop, Hand hand, Color skin)
+    // The brass cuff (closed at the back), then the hand coming out of it.
+    private void DrawHand(Backdrop backdrop, Hand hand, HandModel model)
     {
         UnitShapes shapes = backdrop.Shapes;
         Vector3 arm = Vector3.Transform(Vector3.UnitZ, hand.Turn);    // along the hand, from the wrist toward the fingers
@@ -421,32 +411,12 @@ public class Hands
             Vector3 cuffBack = hand.Wrist - arm * 1.25f * s;
             shapes.CylinderAlong(cuffBack, arm, 0.4f * s, 0.85f * s, Palette.MetalBrass);
             shapes.Ball(cuffBack, new Vector3(0.4f * s), Palette.MetalBrass);
+        bool natural = Coloring == HandColoring.Skin;
+        Color patch = natural ? Unpigmented : Palette.Mix(SkinColor, Color.White, PatchPale);
+        backdrop.SetSkin(PalmTone, natural ? PalmMost * SkinDepth : 0f, patch, Vitiligo > 0f ? 1f : 0f, float.Lerp(PatchFirst, PatchMost, Vitiligo) + hand.Side * 0.05f);
         backdrop.SetMaterial(RoomMaterial.Skin);
-            shapes.CylinderAlong(hand.Wrist - arm * 0.5f * s, arm, 0.27f * s, 0.5f * s, skin);
-            shapes.Ball(hand.Wrist, new Vector3(0.29f * s), skin);
-            shapes.BallTurned(hand.Wrist + ToRoom(new Vector3(0f, 0f, 0.55f), hand.Turn), new Vector3(0.5f, 0.19f, 0.6f) * s, skin, hand.Turn);
-
-            for (int finger = 0; finger < 4; finger++)
-            {
-                FingerPoints(hand.Side, finger, hand.Curls[finger], out Vector3 knuckle, out Vector3 joint, out Vector3 tip, out _);
-                DrawSegments(shapes, hand, knuckle, joint, tip, FingerRadius[finger], skin);
-            }
-            ThumbPoints(hand.Side, hand.Curls[4], out Vector3 thumbBase, out Vector3 thumbJoint, out Vector3 thumbTip);
-            DrawSegments(shapes, hand, thumbBase, thumbJoint, thumbTip, ThumbRadius, skin);
-    }
-
-    // Two cylinders joined by balls, so the finger looks rounded at every joint.
-    private static void DrawSegments(UnitShapes shapes, Hand hand, Vector3 a, Vector3 b, Vector3 c, float radius, Color skin)
-    {
-        Vector3 pa = hand.Wrist + ToRoom(a, hand.Turn);
-        Vector3 pb = hand.Wrist + ToRoom(b, hand.Turn);
-        Vector3 pc = hand.Wrist + ToRoom(c, hand.Turn);
-        float r = radius * HandScale;
-
-        shapes.CylinderAlong(pa, pb - pa, r, Vector3.Distance(pa, pb), skin);
-        shapes.CylinderAlong(pb, pc - pb, r * 0.95f, Vector3.Distance(pb, pc), skin);
-        shapes.Ball(pa, new Vector3(r), skin);
-        shapes.Ball(pb, new Vector3(r), skin);
-        shapes.Ball(pc, new Vector3(r * 0.95f), skin);
+            model.DrawSkin(hand.Curls, hand.Wrist, hand.Turn, s, SkinColor);
+        backdrop.SetMaterial(RoomMaterial.Nail);
+            model.DrawNails(hand.Wrist, hand.Turn, s, Palette.Mix(SkinColor, natural ? NailPink : Color.White, NailPale));
     }
 }

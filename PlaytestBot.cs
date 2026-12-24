@@ -275,7 +275,7 @@ public static class PlaytestBot
     // True when the purse holds enough of the right feathers.
     private static bool CanPay(ShelfItem item) => item.PaidWith != null
         ? engine.Feathers.CountOf(item.PaidWith) >= item.Price
-        : engine.Feathers.Total >= item.Price;
+        : engine.Feathers.Worth >= item.Price;
 
     // Turns to the birds: half the time it follows one at 2x for a while, else it centres the view on the crowd.
     private static void LookAround()

@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using BirbEngine;
 
 // Draws the sprouts (Sprout.cs) inside the hologram, as part of WorldDrawer: each one is a tuft of grass blades

@@ -26,6 +26,9 @@ TV/
 birbcube-save*.json
 birbcube-save*.json.tmp
 
+# Bug reports made with F8 (they hold a copy of the save)
+bugs/
+
 # Your settings (volumes, fullscreen, name tags, hand color)
 birbcube-settings.json
 birbcube-settings.json.tmp

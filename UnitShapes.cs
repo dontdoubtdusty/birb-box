@@ -83,10 +83,10 @@ public class UnitShapes
     }
 
     // Any prebuilt model (not one of the unit shapes), turned by a quaternion around its own origin and placed at position.
-    public static void ModelTurned(Model model, Vector3 position, Quaternion turn, Color color)
+    public static void ModelTurned(Model model, Vector3 position, Quaternion turn, Color color, float scale = 1f)
     {
         ToAxisAngle(turn, out Vector3 axis, out float degrees);
-        Raylib.DrawModelEx(model, position, axis, degrees, Vector3.One, color);
+        Raylib.DrawModelEx(model, position, axis, degrees, new Vector3(scale), color);
         DrawStats.CountModel();
     }
 

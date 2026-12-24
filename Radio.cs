@@ -254,6 +254,9 @@ public class Radio : ITableSet
     private static bool Hits(Ray ray, Vector3 min, Vector3 max) => Raylib.GetRayCollisionBox(ray, new BoundingBox(min, max)).Hit;
 
     // Where a hand should go for the control the mouse is on or holding, in room space (see Hands).
+    // The volume knob's middle and the radio's front, for the hands' check picture.
+    internal (Vector3 Middle, Vector3 Facing) KnobForShot() => (ToScene(-KnobX, ControlY, PlateFront + KnobLength * 0.5f), Forward);
+
     // point: a button's face, or a knob's middle. facing: out of the radio's front. holding: pressed or gripped.
     // twist: how far a held knob has turned since it was grabbed. False when it's no control (or just the cabinet).
     public bool HandTarget(out Vector3 point, out Vector3 facing, out bool isKnob, out bool holding, out float twist)

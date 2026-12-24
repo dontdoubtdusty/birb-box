@@ -54,6 +54,7 @@ public class Backdrop
     // Everything in the room is lit by room.fs: a dim fixed light from above plus the two warm wall lamps.
     private Shader roomShader;
     public Shader RoomShader => roomShader;
+    private int locLampSpot, locLampLight;
     private int locViewPos, locMaterial, locDissolve;
     private int locHoloLight, locHoloLightColor, locLensLight, locLensLightColor, locWellRadius;
     private int locScreenLight, locScreenFacing, locScreenLightColor;
@@ -71,6 +72,8 @@ public class Backdrop
         SetRoomUniform("roomCenter", TableCenter);
         locViewPos = Raylib.GetShaderLocation(roomShader, "viewPos");
         locMaterial = Raylib.GetShaderLocation(roomShader, "material");
+        locLampSpot = Raylib.GetShaderLocation(roomShader, "lampSpot");
+        locLampLight = Raylib.GetShaderLocation(roomShader, "lampLight");
         locDissolve = Raylib.GetShaderLocation(roomShader, "dissolve");
         locHoloLight = Raylib.GetShaderLocation(roomShader, "holoLight");
         locHoloLightColor = Raylib.GetShaderLocation(roomShader, "holoLightColor");
@@ -106,11 +109,29 @@ public class Backdrop
         Raylib.SetShaderValue(roomShader, Raylib.GetShaderLocation(roomShader, name), value, ShaderUniformDataType.Vec3);
     }
 
+    // The lamp inside the next Lamp part: where it sits in the part's own space, and its light (black when off).
+    public void SetLamp(Vector3 spot, Vector3 light) 
+    {
+        Raylib.SetShaderValue(roomShader, locLampSpot, spot, ShaderUniformDataType.Vec3);
+        Raylib.SetShaderValue(roomShader, locLampLight, light, ShaderUniformDataType.Vec3);
+    }
+
     // What the next things drawn with the room shader are made of. Paint is the default for the room;
     // whoever sets another material sets Paint back when done.
     public void SetMaterial(RoomMaterial material)
     {
         Raylib.SetShaderValue(roomShader, locMaterial, (int)material, ShaderUniformDataType.Int);
+    }
+
+    // How the hands' skin varies: the palm side's color and how far it goes toward it, and vitiligo's patches
+    // (share 0 none, spread a little more or less of them). Only Skin and Nail read these.
+    public void SetSkin(Color palm, float palmShare, Color patch, float patchShare, float patchSpread)
+    {
+        SetRoomUniform("palmColor", new Vector3(palm.R, palm.G, palm.B) / 255f);
+        SetRoomUniform("patchColor", new Vector3(patch.R, patch.G, patch.B) / 255f);
+        Raylib.SetShaderValue(roomShader, Raylib.GetShaderLocation(roomShader, "palmShare"), palmShare, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(roomShader, Raylib.GetShaderLocation(roomShader, "patchShare"), patchShare, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(roomShader, Raylib.GetShaderLocation(roomShader, "patchSpread"), patchSpread, ShaderUniformDataType.Float);
     }
 
     // How much of the next things drawn are dithered away: 0 solid (the default), 1 gone. Used to fade the hands.
@@ -466,5 +487,9 @@ public enum RoomMaterial
     Glaze = 5,       // glazed pottery, enamel and liquids: the mug, the coffee, the crest's field
     Wax = 6,         // candle wax
     Skin = 7,        // the hands
+    Nail = 9,        // the hands' fingernails: skin with a soft gloss
+    Satin = 10,      // finely textured black plastic with a soft shine: the control deck
+    Veneer = 12,     // a long straight-grained wood front: the control deck
+    Lamp = 11,       // clear colored plastic with a lamp inside: the rocker
     Pearl = 8,       // mother-of-pearl and abalone: the inlay on the puck
 }

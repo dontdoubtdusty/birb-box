@@ -14,6 +14,7 @@ public static class SmokeTest
 {
     private const float Minutes = 5f;              // sim time run after the box is up
     private const float PowerOnLimit = 20f;        // sim seconds the box gets to power on
+    private const float FirstBirdLimit = 30f;      // sim seconds after that before a bird must have come into the opening view
     private const float CheckEvery = 1f;           // sim seconds between checks of the whole world
 
     // Runs the test and fills the report.
@@ -41,12 +42,16 @@ public static class SmokeTest
         HashSet<Bird> arrived = new();
         int mostAtOnce = 0, badPositions = 0;
         string firstBad = "";
+        double boxOn = run.SimSeconds;
+        double? firstSeen = null;
+        bool dryMiddle = Pool.Distance(new Vector3(engine.View.Center.X, 0f, engine.View.Center.Y)) >= 0f;
         double end = run.SimSeconds + Minutes * 60f;
         while (run.SimSeconds < end)
         {
             run.Advance(CheckEvery, Step);
             IReadOnlyList<Bird> birds = World.Instance.GetAllEntities<Bird>();
             foreach (Bird bird in birds) arrived.Add(bird);
+            if (birds.Any(bird => engine.View.Contains(bird.Position))) firstSeen ??= run.SimSeconds - boxOn;
             mostAtOnce = Math.Max(mostAtOnce, birds.Count);
             foreach (Entity entity in World.Instance.Entities)
             {
@@ -56,13 +61,35 @@ public static class SmokeTest
         }
 
         report.Check("birds arrived", arrived.Count > 0, $"{arrived.Count} in {Minutes:0} minutes, {mostAtOnce} at once at most");
+        report.Check("the opening view's middle is dry", dryMiddle);
+        report.Check($"a bird in the opening view within {FirstBirdLimit:0} s", firstSeen <= FirstBirdLimit, firstSeen is double seen ? $"{seen:0} s after the box was up" : $"none in {Minutes:0} minutes");
         report.Check("no positions that are not numbers", badPositions == 0, badPositions == 0 ? "" : $"{badPositions} found, first a {firstBad}");
         List<string> brokenLinks = Glossary.BrokenLinks();
         report.Check("every tip link leads to a tip", brokenLinks.Count == 0, string.Join(", ", brokenLinks));
         report.Check("no errors", report.ErrorCount == 0, report.ErrorCount == 0 ? "" : $"{report.ErrorCount}, see Errors");
 
         foreach (string line in WorldLines(engine, run.SimSeconds)) report.Line("World", line);
+        CheckLurePrice(report);
         CheckKeeper(engine, run, keeper, Step);    // last: it jumps to the next season
+    }
+
+    // The lure's price can't be beaten at the ledger, and paying it takes exactly what it costs, change included.
+    private static void CheckLurePrice(Report report)
+    {
+        FeatherTier common = FeatherTiers.All[0], uncommon = FeatherTiers.All[1];
+        int price = ShelfItem.LureCratePrice, rate = FeatherPurse.ExchangeRate;
+
+        FeatherPurse traded = new();
+        traded.Add(common, 0);
+        traded.Add(uncommon, price / rate - 1);    // one Uncommon short
+        while (traded.Exchange(uncommon, common)) { }
+        report.Check("trading down does not make the lure cheaper", !traded.TrySpendWorth(price), $"{price / rate - 1} Uncommon traded into {traded.CountOf(common)} Common, price {price}");
+
+        FeatherPurse mixed = new();
+        mixed.Add(common, 1);
+        mixed.Add(uncommon, price / rate);
+        bool paid = mixed.TrySpendWorth(price);
+        report.Check("a mix pays the lure's price exactly", paid && mixed.Worth == 1, $"{mixed.Worth} left of {price + 1}");
     }
 
     // The shopkeeper stays for the season, comes back from the save file's text, and hands over when the season turns.

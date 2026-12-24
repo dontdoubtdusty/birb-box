@@ -12,7 +12,6 @@ public partial class WorldDrawer
     private int locIsFloor, locPlainFloor;
     private int locWorldHalfSize;
     private int locFlatShade;
-    private int locMoss;
     private int locPoolLobeCount, locPoolLobes, locRippleCount, locRipples, locRippleLife;    // the pool, drawn by the floor (see DrawFloor)
     private readonly Vector3[] poolLobes = new Vector3[Pool.MaxLobes];
     private readonly Vector3[] streamPoints = new Vector3[Pool.MaxStreamPoints];
@@ -28,6 +27,8 @@ public partial class WorldDrawer
     private const double WearUploadInterval = 0.2;    // seconds of real time between uploads
 
     private Model floorModel;
+    public readonly GroundShadows Shadows = new();    // drawn by HologramRenderer before the scene, read by the floor
+    private int locShadowSpan;
     private Model apronModel;    // flat ground in a frame around the world, so the Hologram View's misty margin has ground to fade over
     private float apronWidth;
     private bool floorBuilt = false;
@@ -40,20 +41,19 @@ public partial class WorldDrawer
     private Model featherModel;    // a unit sphere, squashed flat into a vane or thinned into a quill
     public Feather? HoveredFeather;    // the feather under the mouse (set each frame by GameEngine); drawn lifted, bigger and brighter
     public Feeder? HoveredFeeder;      // the feeder a click would select (set each frame by GameEngine); drawn lighter
-    private const float FeederHoverLighten = 0.3f;    // how far the hovered feeder moves toward white (the store uses 0.4 on its shelves)
-    private Model rockModel;     // a low, faceted sphere; each rock is a few of these squashed together
+    private const float FeederHoverLighten = 0.14f;    // how far the hovered feeder moves toward white (the store uses 0.2 on its shelves)
     private readonly BirbAnimator animator = new BirbAnimator();
-    private readonly UnitShapes shapes = new UnitShapes();    // for feeders
+    private FeederModel feeders = null!;    // HologramRenderer's, shared with the store
 
-    // grain: the shader for seed grains (grain.vs with hologram.fs), see DrawFood
-    public void Load(Shader holo, Shader grain, ViewWindow view)
+    // grain: the shader for seed grains (grain.vs with hologram.fs), see DrawFood. rock: the one for rocks (RockDrawing.cs).
+    public void Load(Shader holo, Shader grain, Shader rock, FeederModel feederModel, ViewWindow view)
     {
+        feeders = feederModel;
         holoShader = holo;
         locIsFloor = Raylib.GetShaderLocation(holoShader, "isFloor");
         locPlainFloor = Raylib.GetShaderLocation(holoShader, "plainFloor");
         locWorldHalfSize = Raylib.GetShaderLocation(holoShader, "worldHalfSize");
         locFlatShade = Raylib.GetShaderLocation(holoShader, "flatShade");
-        locMoss = Raylib.GetShaderLocation(holoShader, "moss");
         locPoolLobeCount = Raylib.GetShaderLocation(holoShader, "poolLobeCount");
         locPoolLobes = Raylib.GetShaderLocation(holoShader, "poolLobes");
         locStreamCount = Raylib.GetShaderLocation(holoShader, "streamCount");
@@ -63,6 +63,10 @@ public partial class WorldDrawer
         locRipples = Raylib.GetShaderLocation(holoShader, "ripples");
         locRippleLife = Raylib.GetShaderLocation(holoShader, "rippleLife");
         FindWeatherUniforms();
+        locShadowSpan = Raylib.GetShaderLocation(holoShader, "shadowSpan");
+        Raylib.SetShaderValue(holoShader, Raylib.GetShaderLocation(holoShader, "shadowContact"), GroundShadows.ContactDark, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(holoShader, Raylib.GetShaderLocation(holoShader, "shadowSun"), GroundShadows.SunDark, ShaderUniformDataType.Float);
+        Shadows.Load();
 
         // The floor covers the whole world; the apron carries the ground on past it (see BuildFloor).
         apronWidth = ApronWidth(view);
@@ -75,11 +79,9 @@ public partial class WorldDrawer
         LoadSeedMeshes();
         LoadBucket();
         featherModel = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(0.5f, 8, 12));
-        rockModel = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(0.5f, 6, 9));
-        shapes.Load(holoShader);
+        LoadRocks(rock);
 
         Raylib.SetMaterialShader(ref featherModel, 0, ref holo);
-        Raylib.SetMaterialShader(ref rockModel, 0, ref holo);
     }
 
     public void Unload()
@@ -94,8 +96,8 @@ public partial class WorldDrawer
         UnloadSeedMeshes();
         UnloadBucket();
         Raylib.UnloadModel(featherModel);
-        Raylib.UnloadModel(rockModel);
-        shapes.Unload();
+        UnloadRocks();
+        Shadows.Unload();
     }
 
     // Builds the floor from the ground's heights: one flat square on level ground, otherwise a grid of triangles with a normal at
@@ -206,6 +208,10 @@ public partial class WorldDrawer
         Raylib.SetShaderValue(holoShader, locWorldHalfSize, World.Instance.HalfSize, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(holoShader, locIsFloor, 1, ShaderUniformDataType.Int);
         Raylib.SetShaderValue(holoShader, locPlainFloor, plain ? 1 : 0, ShaderUniformDataType.Int);
+        Texture2D shade = Shadows.Texture;
+        Raylib.SetMaterialTexture(ref floorModel, 0, MaterialMapIndex.Normal, ref shade);    // the shader's texture2
+        Raylib.SetMaterialTexture(ref apronModel, 0, MaterialMapIndex.Normal, ref shade);
+        Raylib.SetShaderValue(holoShader, locShadowSpan, plain ? 0f : Shadows.Span, ShaderUniformDataType.Float);
         // The mesh is in world units: shrunk by the zoom, then moved and turned the same way everything else is (ToLocal, BoxToScene).
         Vector3 floorAt = view.BoxToScene(view.ToLocal(Vector3.Zero));
         Raylib.DrawModelEx(floorModel, floorAt, Vector3.UnitY, view.YawDegrees, new Vector3(view.Zoom, plain ? 0.001f : view.Zoom, view.Zoom), Color.White);    // plain: squashed flat
@@ -348,99 +354,21 @@ public partial class WorldDrawer
         }
     }
 
-    // A rock is one squashed dome (its true shape, see Rock.HeightAt) with a few lower lumps around its sides,
-    // all faceted like the birbs. Lumps, turn, shade and how mossy its top is come from the rock's Look,
-    // so each rock always looks the same. The moss itself is drawn by hologram.fs.
-    private static readonly Color StoneColor = new Color(120, 114, 104, 255);
-    private const float MossMin = 0.4f, MossMax = 1f;
-
-    private void DrawRocks(ViewWindow view)
-    {
-        Raylib.SetShaderValue(holoShader, locFlatShade, 1, ShaderUniformDataType.Int);
-        foreach (Rock rock in World.Instance.GetAllEntities<Rock>())
-        {
-            if (!view.IsShown(rock.Position, rock.Radius + 0.5f)) continue;
-
-            Vector3 local = view.ToLocal(rock.Position);
-            int look = rock.Look;
-            float shade = Rng.Fixed(look, 0, 0, 1) * 0.3f - 0.15f;
-            Color stone = Raylib.ColorBrightness(Palette.Mix(StoneColor, new Color(150, 128, 104, 255), Rng.Fixed(look, 0, 0, 2) * 0.6f), shade);
-            float turn = Rng.Fixed(look, 0, 0, 3) * 360f;
-            float moss = float.Lerp(MossMin, MossMax, Rng.Fixed(look, 2, 0, 0));
-            Raylib.SetShaderValue(holoShader, locMoss, moss, ShaderUniformDataType.Float);
-
-            Vector3 dome = new Vector3(rock.Radius * 2f, rock.Height * 2f, rock.Radius * 2f);
-            Raylib.DrawModelEx(rockModel, view.BoxToScene(local), Vector3.UnitY, turn + view.YawDegrees, dome * view.Zoom, stone);
-            DrawStats.CountModel();
-
-            int lumps = 2 + (int)(Rng.Fixed(look, 1, 0, 0) * 2f);
-            for (int i = 0; i < lumps; i++)
-            {
-                float angle = (Rng.Fixed(look, 1, i, 1) + i / (float)lumps) * MathF.PI * 2f;
-                float distance = rock.Radius * (0.45f + 0.15f * Rng.Fixed(look, 1, i, 2));
-                float lumpRadius = rock.Radius * (0.4f + 0.15f * Rng.Fixed(look, 1, i, 3));
-                float lumpHeight = rock.Height * (0.55f + 0.2f * Rng.Fixed(look, 1, i, 4));
-                float lumpShade = Rng.Fixed(look, 1, i, 5) * 0.16f - 0.08f;
-
-                Vector3 offset = new Vector3(MathF.Cos(angle) * distance, 0f, MathF.Sin(angle) * distance);
-                Vector3 size = new Vector3(lumpRadius * 2f, lumpHeight * 2f, lumpRadius * 2f);
-                Raylib.DrawModelEx(rockModel, view.BoxToScene(local + offset * view.Zoom), Vector3.UnitY,
-                                   turn + i * 47f + view.YawDegrees, size * view.Zoom, Raylib.ColorBrightness(stone, lumpShade));
-                DrawStats.CountModel();
-            }
-        }
-        Raylib.SetShaderValue(holoShader, locFlatShade, 0, ShaderUniformDataType.Int);
-        Raylib.SetShaderValue(holoShader, locMoss, 0f, ShaderUniformDataType.Float);
-    }
-
-    // An old save's spring: a loose ring of small stones round the stream's head, open on the downstream side where the water leaves.
-    // Pure decoration (birds walk through them); where they lie comes from the spring's position, so they never move.
-    private const int SpringStones = 6;
-    private const float SpringStoneRing = 0.95f;    // how far from the spring's middle the stones lie
-    private void DrawSpringStones(ViewWindow view)
-    {
-        // Only an old save's stream has a spring; a 5.32 creek flows in from the fog
-        if (Pool.Current is not Pool pool || pool.Spring is not Vector2 spring) return;
-
-        if (!view.IsShown(new Vector3(spring.X, 0f, spring.Y), SpringStoneRing + 1f)) return;
-        Vector2 downstream = Vector2.Normalize(pool.Stream[1].Spot - spring);
-        float open = MathF.Atan2(downstream.Y, downstream.X);    // the gap in the ring points this way
-        int look = (int)(spring.X * 73f + spring.Y * 31f);
-
-        Raylib.SetShaderValue(holoShader, locFlatShade, 1, ShaderUniformDataType.Int);
-        for (int i = 0; i < SpringStones; i++)
-        {
-            const float Gap = 0.8f;    // half-angle left open, in radians
-            float angle = open + Gap + (MathF.Tau - 2f * Gap) * (i + 0.5f) / SpringStones + (Rng.Fixed(look, 3, i, 0) - 0.5f) * 0.3f;
-            float ring = SpringStoneRing * (0.9f + 0.25f * Rng.Fixed(look, 3, i, 1));
-            float x = spring.X + MathF.Cos(angle) * ring, z = spring.Y + MathF.Sin(angle) * ring;
-            float radius = 0.14f + 0.1f * Rng.Fixed(look, 3, i, 2);
-
-            Vector3 world = new Vector3(x, Terrain.SurfaceAt(x, z), z);
-            Color stone = Raylib.ColorBrightness(StoneColor, Rng.Fixed(look, 3, i, 3) * 0.3f - 0.15f);
-            Vector3 size = new Vector3(radius * 2f, radius * 1.1f, radius * 2f);
-            Raylib.DrawModelEx(rockModel, view.BoxToScene(view.ToLocal(world)), Vector3.UnitY,
-                               Rng.Fixed(look, 3, i, 4) * 360f + view.YawDegrees, size * view.Zoom, stone);
-            DrawStats.CountModel();
-        }
-        Raylib.SetShaderValue(holoShader, locFlatShade, 0, ShaderUniformDataType.Int);
-    }
-
     // Feeders standing in view (a ring under the selected one, the hovered one lighter), plus the see-through one following the mouse while placing.
-    // The tube's stripes, one per run of the same seed, bottom first (layers are bottom first). Reused, never reallocated.
-    private readonly List<(Color Color, float Share)> tubeBands = new();
+    // What is in a feeder: the tube's stripes and the tray's mix, one per run of the same seed, bottom first (layers are bottom first). Reused, never reallocated.
+    private readonly List<(Color Color, float Share)> feederSeeds = new();
 
-    private void FillTubeBands(Feeder feeder)
+    private void FillFeederSeeds(Feeder feeder)
     {
-        tubeBands.Clear();
+        feederSeeds.Clear();
         float held = feeder.Held;
         if (feeder.Seed == null || held <= 0.001f) return;
         SeedType? last = null;
         foreach (SeedLayer layer in feeder.Seed.Layers)
         {
             float share = layer.Amount / held;
-            if (layer.Seed == last) tubeBands[^1] = (tubeBands[^1].Color, tubeBands[^1].Share + share);
-            else tubeBands.Add((Seeds.Get(layer.Seed).Color, share));
+            if (layer.Seed == last) feederSeeds[^1] = (feederSeeds[^1].Color, feederSeeds[^1].Share + share);
+            else feederSeeds.Add((Seeds.Get(layer.Seed).Color, share));
             last = layer.Seed;
         }
     }
@@ -453,12 +381,10 @@ public partial class WorldDrawer
             if (!view.IsShown(feeder.Position, feeder.Info.FootRadius + 0.5f)) continue;
 
             float fill = Math.Clamp(feeder.ShownHeld / feeder.Info.Capacity - feeder.Slump, 0f, 1f);
-            Color seedColor = feeder.Seed != null ? Seeds.Get(feeder.Seed.MainSeed).Color : Color.Blank;
             Vector3 scenePos = view.BoxToScene(view.ToLocal(feeder.Position));
-            if (feeder.Style == FeederStyle.Tube) FillTubeBands(feeder);
-            FeederModel.Draw(shapes, scenePos, view.Zoom * Feeders.WorldScale, view.YawDegrees,
-                             feeder.Style, fill, seedColor, Color.White, lighten: feeder == HoveredFeeder ? FeederHoverLighten : 0f,
-                             bands: feeder.Style == FeederStyle.Tube ? tubeBands : null);
+            FillFeederSeeds(feeder);
+            feeders.Draw(scenePos, view.Zoom * Feeders.WorldScale, view.YawDegrees, feeder.Style, feeder.Look, fill, feederSeeds,
+                         Color.White, lighten: feeder == HoveredFeeder ? FeederHoverLighten : 0f);
 
             if (feeder == engine.SelectedFeeder)
             {
@@ -472,8 +398,9 @@ public partial class WorldDrawer
         if (carried != null && engine.PlacingSpot != null)
         {
             Color ghost = new Color(160, 255, 240, 130);
-            FeederModel.Draw(shapes, view.BoxToScene(engine.PlacingSpot.Value), view.Zoom * Feeders.WorldScale, view.YawDegrees,
-                             carried.Style, carried.Held / carried.Info.Capacity, Color.White, ghost);
+            FillFeederSeeds(carried);
+            feeders.Draw(view.BoxToScene(engine.PlacingSpot.Value), view.Zoom * Feeders.WorldScale, view.YawDegrees,
+                         carried.Style, carried.Look, carried.Held / carried.Info.Capacity, feederSeeds, ghost);
         }
     }
 

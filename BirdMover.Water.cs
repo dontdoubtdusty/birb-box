@@ -39,6 +39,8 @@ public partial class BirdMover
     private const float PuddleReach = 5f;         // how far from a rain puddle a bird will walk over to sip from it
     private const float PuddleMinFill = 0.4f;     // a puddle must be at least this full to drink from
     private const float FlyToWaterReach = 10f;    // a thirsty bird farther than this from the water flies there
+    private const int LiftSteps = 16;             // places along a flight checked for a rock underneath
+    private const float RockClearance = 0.08f;    // how far above a rock it passes
     private const float WaterFlightArc = 2.5f;    // how high that flight goes at its middle (lower for short ones)
     private const float SipDrink = 0.2f;          // how much thirst one sip quenches (a bath quenches it all)
     private const int MaxSips = 6;                // a thirsty bird sips until quenched, up to this many
@@ -289,6 +291,7 @@ public partial class BirdMover
     // Flies to a spot on the ground in a low arc, highest at the middle (up to WaterFlightArc). True on landing.
     // The arc rides on a line from the take-off height to the landing height, never lower than the ground or a rock under
     // the bird, so it neither drops into a hill it took off from nor clips a hill or rock on the way.
+    // With a rock in the way the whole arc is higher (RockLift), so it sails over instead of shooting up the rock's side.
     private bool FlyArc(Vector3 from, Vector3 to, float dt, float speed = FlySpeed)
     {
         Bird bird = ParentBird;
@@ -307,11 +310,28 @@ public partial class BirdMover
         Vector2 dir = (target - here) / left;
         here += dir * step;
         float progress = Math.Clamp(1f - (left - step) / total, 0f, 1f);
-        float height = MathF.Min(WaterFlightArc, total * 0.25f) * MathF.Sin(MathF.PI * progress);
+        float arc = MathF.Min(WaterFlightArc, total * 0.25f);
+        float height = (arc + RockLift(from, to, arc)) * MathF.Sin(MathF.PI * progress);
         float baseY = MathF.Max(from.Y + (to.Y - from.Y) * progress, StandOrRockY(here.X, here.Y));
         bird.Position = new Vector3(here.X, baseY + height, here.Y);
         TurnToward(dir, dt);
         return false;
+    }
+
+    // How much higher an arc between two spots has to go to clear every rock under it.
+    private float RockLift(Vector3 from, Vector3 to, float arc)
+    {
+        float lift = 0f;
+        for (int i = 1; i < LiftSteps; i++)
+        {
+            float t = i / (float)LiftSteps;
+            Vector3 on = Vector3.Lerp(from, to, t);
+            if (Rock.At(on) == null) continue;
+            float rise = MathF.Sin(MathF.PI * t);
+            float missing = StandOrRockY(on.X, on.Z) + RockClearance - on.Y - arc * rise;
+            lift = MathF.Max(lift, missing / MathF.Max(rise, 0.35f));    // near the ends the arc is flat; don't send it to the sky for that
+        }
+        return lift;
     }
 
     // Walks straight for a spot, minding other birds and rocks (but not the water: it's going there).

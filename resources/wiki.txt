@@ -39,7 +39,6 @@
 @portal Feeding | shot:feeders
 @portal Feathers and the store | shot:store
 @portal Events | shot:hawk
-@portal Making birbs | shot:gildfinch
 @fact ...that every bird in a new world arrives because of seed? Nothing lives in the garden until something draws it in. See [[birds]].
 @fact ...that a Frostcrest is drawn only by Blue Barley until you have seen one? See [[frostcrest]].
 @fact ...that a bird eating its favorite seed shows a little heart over its head? See [[yourseed]].
@@ -85,7 +84,7 @@ The box starts off. Click the red power button with the Birb Cube logo on the [[
 ## Scatter some seed
 Click a seed bag in the left column to put a scoop in the [[bucket|seed bucket]]. Then hold the right mouse button over the garden to pour where the bucket hangs. A tap pours a pinch; holding pours more. See [[pouring]].
 
-A new world already has a little wild seed lying about, so the first birds may arrive before you pour anything.
+A new world opens on dry ground with a little wild seed about, and the first bird flies down in front of you a few seconds after the cube is up, before you pour anything.
 
 ## Wait for birds
 Birds fly in through the fog to seed they like. A line over each new bird's head says it "has entered the chat". Click a bird to see its [[card|bird card]].
@@ -102,6 +101,7 @@ Flip the BIRB / SHOP rocker on the control deck to SHOP to show the store in the
 @cat Getting started
 @see holoview, menu
 These are also listed in the game: Esc, then Controls.
+When a click can't do what you asked, a small card beside the pointer says why for a few seconds.
 | Do this | To |
 | Click the power button on the control deck | Switch the box on or off |
 | Drag sideways | Turn the cube (the compass ring turns with it) |
@@ -123,6 +123,7 @@ These are also listed in the game: Esc, then Controls.
 | Tab | The tools panel |
 | F | Fullscreen |
 | F1 | This wiki, in your browser |
+| F8 | Report a bug: type what went wrong and press Enter. The report goes in the bugs folder beside your save |
 | F9 | Save a screenshot |
 | F7 | Tofu test: the garden as plain blocks with no sound; F7 again to stop and leave a note (typed, or pasted with Ctrl+V) |
 | Esc | The [[menu]] |
@@ -156,7 +157,7 @@ Esc opens the menu and pauses the garden; closing it puts things back as they we
 - Resume: back to the game.
 - Wiki: opens this wiki in your browser.
 - Fullscreen or Windowed.
-- Settings: volumes (master, the hologram's hum, birds, effects), hand color (a strip of shades, or Groening yellow), fullscreen type, name tags (birds you named, all birds, or off), hologram quality (high, medium, low), lightning glow (soft, faint, off), and what stands on the table beside the cube: the [[radio]] or the [[tv|TV]].
+- Settings: volumes (master, the hologram's hum, birds, effects), your [[cabin|hands]] (color and vitiligo), fullscreen type, name tags (birds you named, all birds, or off), hologram quality (high, medium, low), lightning glow (soft, faint, off), and what stands on the table beside the cube: the [[radio]] or the [[tv|TV]].
 - Accessibility: a colorblind aid and the text size; see [[accessibility]].
 - Controls: the list of keys and clicks.
 - New world: starts over with fresh ground, a new pond and creek, and no birds. It asks first. Your settings stay.
@@ -202,7 +203,11 @@ You sit at a table in a small cabin on a spaceship, with a window onto the stars
 Day, night, rain and storms happen only inside the cube; the cabin stays the same.
 
 ## Your hands
-Two hands appear when there is something to do and fade away after: they press buttons, turn knobs and hold the compass ring while you turn the cube. Set their color in the [[menu|Esc menu's]] Settings: blue-green shades, or Groening yellow.
+Two hands appear when there is something to do and fade away after: they press buttons, turn knobs and hold the compass ring while you turn the cube. To change how they look, open the [[menu|Esc menu]], then Settings, then Hands. Both hands are held up beside the page, so you see each change.
+- Rainbow: a slider with every color. Hands start out blue.
+- Groening yellow.
+- Skin tones: a wheel of natural skin. The lightest tones are in the middle and the deepest at the rim, and going round it takes you through golden, warm, rosy and muted ones. By keyboard, Enter takes hold of the wheel, the arrows move the tone, and Enter lets go.
+- Vitiligo: a slider from none to most of the hand. It works with every color.
 
 == puck | The Halo Puck | The cabin
 @info Made of: Walnut and brass
@@ -214,14 +219,14 @@ The Halo Puck is the base the cube floats over.
 The compass ring around the cube turns with it when you drag. Its letters (N, E, S, W) show which way the garden faces. The build's name is engraved on it.
 
 == deck | The control deck | The cabin
-@image shot:room
-@caption The deck sits in front of the cube
+@image shot:deck
+@caption The control deck, with the garden showing
 @info Controls: Power button, BIRB / SHOP rocker, day dial
 @cat The cabin, Hardware
 @see puck, granary, daynight
-The control deck is the console on the table in front of the cube. Left to right:
+The control deck is the black and wood console on the table in front of the cube. Left to right:
 - The power button: the red button with the Birb Cube logo. Switches the cube on or off.
-- The BIRB / SHOP rocker: switches the cube between the garden and the [[granary]]. The lit half shows which one is up. It only works while the box is fully on.
+- The BIRB / SHOP rocker: switches the cube between the garden and the [[granary]]. The side that is pressed in lights up and shows which one is on. It only works while the box is fully on.
 - The day dial: the time of day in the garden. Night is blue, dawn rose, day gold and dusk amber; the sun marks noon and the moon midnight.
 
 == radio | The radio | The cabin
@@ -274,6 +279,8 @@ The cube shows only part of it. Pan with W, A, S, D or the map, and zoom with th
 
 Birds walk the slopes, seed rolls a little way downhill, and rain collects in the hollows.
 
+Birds, rocks and [[feeders]] cast soft shadows that fall away from the sun, or the moon at night. They are longest when it is low and fade under heavy cloud. A flying bird's shadow slips along the ground beneath it.
+
 == ground | Ground and grass | The garden
 @info Wears: Where birds feed
 @info Grows back: Slowly
@@ -282,10 +289,16 @@ Birds walk the slopes, seed rolls a little way downhill, and rain collects in th
 Grass wears bare where birds gather and where seed lies, and grows back after they leave. The bare patches show you the busy spots in your garden.
 
 == rocks | Rocks | The garden
+@image shot:rocks
+@caption Birds on the rocks
 @info Per world: A few big ones and several small
+@info Shapes: Round, river stone, blocky, low and broad, tall, cobbles
+@info Stone: Gray, tan, slate, brown
 @cat The garden
 @see ground, traits
 Each world has a few big rocks and some small ones. Birds walk around them and now and then hop up and sit for a while. Bold birds take the high rocks; a [[traits|Watchman]] climbs up and keeps watch long after the others have left. Some birds sleep on a rock at night or for a nap.
+
+No two rocks look quite alike. In a new world each big rock has a different shape, and every rock has its own stone, moss and spots of lichen. A tall rock or a heap of cobbles has room for one bird; the broad ones have room for two.
 
 Seed that lands on a rock rolls off it.
 
@@ -336,7 +349,7 @@ A full day and night takes about a quarter of an hour at normal speed. The day d
 
 No two sunrises or sunsets look quite the same. Some are gold, some rose, peach or violet, and now and then one is a blazing red. Thin, high clouds catch the color on some days. The best view is from inside the garden, in the [[holoview]], and the pond and creek mirror the sky.
 
-At night birds glow a little brighter, so you can still see and click them.
+At night birds keep their colors and glow faintly around the edges, so you can still tell them apart and click them.
 
 ## What birds do
 - Birds sing most at dawn and less in the evening.
@@ -403,7 +416,7 @@ You can only see it from inside the garden, in the [[holoview]]; from the room t
 @info Leave: Full, bored, hungry, or old
 @cat Birds
 @see species, needs, traits, regulars
-Every bird in the garden came because of seed. A new world starts with no birds and a little wild seed. Birds fly in through the fog to seed they like, and more seed draws more birds. Seed in a [[feeders|feeder]] draws them better than seed on the ground.
+Every bird in the garden came because of seed. A new world starts with no birds and a little wild seed, and the first bird comes down where you are looking. Birds fly in through the fog to seed they like, and more seed draws more birds. Seed in a [[feeders|feeder]] draws them better than seed on the ground.
 
 ## A bird's day
 Each bird has a home patch, where it last finished a meal. It stays near home: eating, drinking, napping, calling, preening and sitting on rocks. It turns back before the edge of the world, and keeps living when it is outside the cube's view.
@@ -570,14 +583,13 @@ Frostcrests lean Wayfarer, Hushed, Wary, Night Owl and Rain-proud. Once you have
 
 Your first Blue Barley comes from the crate by the [[granary|store's]] door. See [[lure]].
 
-== designerspecies | Designer species | Species
-@info Made in: The Birb Designer
+== designerspecies | Your own species | Species
 @info Feather: "<Name> Feather"
-@cat Species, Making birbs
-@see designer, species, recipes
-The [[designer]] is put away for now, so new species can't be made; ones made before still visit. In its Species section you can make a species of your own: its name, map color, size, rarity, the seeds it likes, how its traits lean, the feeders it uses and which built-in bird's voice it borrows (at its own pitch). A new species copies its details from one you pick, then you change what you like. Each edit saves at once.
+@cat Species
+@see species, traits, feathers
+A species of your own has its own name, map color, size, rarity, seeds it likes, trait leanings and feeders, and borrows a built-in bird's voice at its own pitch. New ones can't be made for now; ones made in earlier versions still visit.
 
-A common or uncommon Designer species gets its own share of arrivals, drawn by the seeds it likes. A rare one needs a lure seed, like the [[frostcrest]]. Its feather is named after it, for example "Mossback Feather".
+A common or uncommon one gets its own share of arrivals, drawn by the seeds it likes. A rare one needs a lure seed, like the [[frostcrest]]. Its feather is named after it, for example "Mossback Feather".
 
 Deleting a species' file sends its birds away for good.
 
@@ -652,6 +664,7 @@ Seed in a feeder stays fresh and draws birds better than seed on the ground, so 
 | Feeder | Price | Who uses it |
 | Almoner's Tray | 4 Common Feathers | Doves eat right out of it; most birds use it |
 | Turret Feeder | 6 Uncommon Feathers | Two perches on one rod; finches love it; doves can't use it |
+Turret Feeders come in three colors, each with its own shape of port: blue with drop-shaped ports, barn red with little arched doors, and gold with flower-shaped ones. The color makes no difference to the birds. A new one takes the color your garden has fewest of, and the one in the store shows which is next.
 ## Placing a feeder
 After buying one, go back to the birds and click the dirt to set it down. It can't go next to another feeder, on a rock or in the water. A feeder turns paler while the mouse is over it, and the pointer becomes a hand. Click it to select it; its card has Move (pick it up and click the dirt to set it down again) and Center.
 
@@ -679,9 +692,9 @@ Feathers are what you pay with at the [[granary]]. A bird that finishes a full m
 
 Each feather counts by its species' rarity:
 | Kind | Dropped by |
-| Common Feather | [[emberwing|Emberwings]], [[duskdove|Dusk Doves]] and common Designer species |
-| Uncommon Feather | [[gildfinch|Gildfinches]] and uncommon Designer species |
-| Rare Feather | [[frostcrest|Frostcrests]] and rare Designer species |
+| Common Feather | [[emberwing|Emberwings]], [[duskdove|Dusk Doves]] and your own common species |
+| Uncommon Feather | [[gildfinch|Gildfinches]] and your own uncommon species |
+| Rare Feather | [[frostcrest|Frostcrests]] and your own rare species |
 Rarer birds drop feathers less often. Regulars and named birds drop them a little more often, and Open-handed birds more often still.
 
 The right column lists each kind once you have collected your first, with a count. Feathers are only for spending; they never pile up in the room.
@@ -707,7 +720,7 @@ The two [[feeders]] stand on the floor at the ends of the shelf.
 A birb sits behind the counter and watches what you look at. Each [[seasons|season]] has its own shopkeeper, who stays until the next season begins, even if you close the game in between. The ledger book on the counter opens the [[ledger]], for trading feathers.
 
 ## The lure crate
-The crate by the door holds a jar of a rare bird's lure seed for 20 feathers of any kind: something to save up for. See [[lure]].
+The crate by the door holds a jar of a rare bird's lure seed for 90 Common Feathers, or a mix worth as much: something to save up for. See [[lure]].
 
 When it is night in the garden, the store is lamp-lit.
 
@@ -724,12 +737,12 @@ When a price tag says you are short, the ledger may help.
 
 == lure | Lure seed | Feathers and the store
 @info Example: Blue Barley, for the Frostcrest
-@info Paid in: Feathers of any kind
+@info Paid in: Any mix worth 90 Common Feathers
 @cat Feathers and the store, Feeding
 @see frostcrest, granary, seed
 A rare species can't be drawn by ordinary seed. Each rare species has a lure seed, and until one of its birds has been seen in the cube, only that seed draws it. The [[frostcrest]]'s lure is Blue Barley.
 
-Since you can't have its Rare Feathers before you have met it, the store sells the lure on the crate by the door for 20 feathers of any kind. Once you hold a Rare Feather, the lure gets a section of the shelf like any other seed, priced in Rare Feathers.
+Since you can't have its Rare Feathers before you have met it, the store sells the lure on the crate by the door for 90 Common Feathers. Any mix pays: an Uncommon Feather counts as 3, the same as at the [[ledger]], so trading first gains nothing. If a feather is worth more than what is left to pay, you get the difference back in Common Feathers. Once you hold a Rare Feather, the lure gets a section of the shelf like any other seed, priced in Rare Feathers.
 
 Pour the lure seed and wait. A lured bird flies straight in. Once one has been spotted, the species also comes for its other seeds.
 
@@ -776,30 +789,3 @@ Flock birds aren't individuals: no names, no chat lines, no feathers, and they n
 @see storyteller, seed
 A gust drops a few piles of seed near where you are looking: seed the birds in the garden like, never a lure seed.
 
-== designer | The Birb Designer | Making birbs
-@image shot:designer
-@caption The Designer, with an Emberwing on the stand
-@info Status: Put away for now
-@cat Making birbs, Interface
-@see designerspecies, recipes
-The Birb Designer is put away for now: nothing in the game opens it. Species you made with it still visit; designs you saved for the built-in birds are kept but stay out of the garden for now. This page describes it as it was.
-
-The Birb Designer takes over the cube while it is open and pauses the garden. The birb stands in the middle in daylight; drag to turn it.
-- Edit its parts: each part has a shape, size, place, turn and color. The selected part can be highlighted.
-- Preview: test poses (hop, walk, peck, sip, bathe and more) and a zoom.
-- Save and load designs. Every saved design becomes one more look for its species: new birds of that species pick a look at random.
-- Release into the Cube saves the design and sends one bird wearing it into the middle of the view.
-- Species: pick which species the design belongs to, or make a new one. See [[designerspecies]].
-- Recipes: a gallery of birbs made from a kit of parts. See [[recipes]].
-Give eye parts the Eye role so they blink.
-
-== recipes | Recipe birbs | Making birbs
-@image shot:designer
-@caption The Birb Designer, where the recipes are shown
-@info Where: The Designer's Recipes section
-@info Status: Drafts, gallery only
-@cat Making birbs
-@see designer, designerspecies
-A recipe is a whole species written as a short list of choices from a kit of parts: one option each for the body, head, neck, beak, crest, wings, tail and legs, plus markings and colors, and optional variants such as a hen. The kit fits every option to every other, so any recipe makes a sound birb.
-
-The Designer's Recipes section opens a gallery: a wall of every recipe birb, or one recipe with every option of one part. The recipes in the game are drafts for now, shown only in the gallery: Bramble Jay, Cinder Wren, Goldplume, Mallow Teal, Mossthrush, Reedstilt, Sootcap, Swiftling and Thornshrike.

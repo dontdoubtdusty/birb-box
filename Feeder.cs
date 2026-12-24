@@ -8,6 +8,7 @@ public class Feeder : Entity
 {
     public FeederStyle Style { get; }
     public FeederInfo Info => Feeders.Get(Style);
+    public int Look { get; init; }                // which color and port shape a tube has (FeederModel.Tubes); a tray has only one
 
     public Food? Seed { get; private set; }       // null when empty
     public float Held => Seed?.Total ?? 0f;
@@ -185,14 +186,16 @@ public class Feeder : Entity
     public FeederSave ToSave() => new()
     {
         Style = Style,
+        Look = Look,
         Position = Position,
         Seed = Seed != null && !Seed.IsFullyEaten ? new(Seed.Contents) : null,
     };
 
     // Comes back out of the world, holding its seed: the caller sets it down (PlaceAt) or hands it to the player to carry.
-    public static Feeder FromSave(FeederSave save)
+    // look: for a save from before tubes had colors (5.77), which kept none.
+    public static Feeder FromSave(FeederSave save, int look)
     {
-        Feeder feeder = new Feeder(save.Style) { Position = save.Position };
+        Feeder feeder = new Feeder(save.Style) { Position = save.Position, Look = save.Look ?? look };
         if (save.Seed != null && save.Seed.Count > 0)
         {
             feeder.Seed = new Food(feeder.SeedSpot, new(save.Seed), feeder, age: Food.SettledAge);
@@ -213,6 +216,20 @@ public class FeederPlacer
     public void AddBought(FeederStyle style) => bought.Enqueue(style);
     public IEnumerable<FeederStyle> Bought => bought;
 
+    // The look the next tube bought will have: the one the garden has fewest of. The shop shows it.
+    public int NextLook() => LookAfter(bought.Count(style => style == FeederStyle.Tube));
+
+    // The rarest look once this many more tubes have been handed over.
+    private int LookAfter(int more)
+    {
+        int[] have = new int[FeederModel.TubeLooks];
+        foreach (Feeder feeder in World.Instance.GetAllEntities<Feeder>())
+            if (feeder.Style == FeederStyle.Tube) have[feeder.Look % have.Length]++;
+        if (Carried is { Style: FeederStyle.Tube } inHand) have[inHand.Look % have.Length]++;
+        for (; more > 0; more--) have[Array.IndexOf(have, have.Min())]++;
+        return Array.IndexOf(have, have.Min());
+    }
+
     // From a save: the feeders still waiting, and the one in hand (or null).
     public void Restore(List<FeederStyle> waiting, Feeder? carried)
     {
@@ -226,8 +243,9 @@ public class FeederPlacer
     {
         if (Carried != null || bought.Count == 0 || !birdsShowing) return;
 
-        Carried = new Feeder(bought.Dequeue());
-        EventLog.Add($"Click the dirt to set down the {Carried.Info.Name}.");
+        FeederStyle style = bought.Dequeue();
+        Carried = new Feeder(style) { Look = LookAfter(0) };
+        ClickNotes.Say($"Click the dirt to set down the {Carried.Info.Name}.");
     }
 
     public void PickUp(Feeder feeder)
@@ -235,7 +253,7 @@ public class FeederPlacer
         if (Carried != null) return;
         feeder.PickUp();
         Carried = feeder;
-        EventLog.Add($"Picked up the {feeder.Info.Name}. Click the dirt to set it down.");
+        ClickNotes.Say($"Picked up the {feeder.Info.Name}. Click the dirt to set it down.");
     }
 
     // Returns false (and says why) if another feeder, a rock or the pool is in the way.
@@ -248,25 +266,26 @@ public class FeederPlacer
             float gap = Vector2.Distance(MathEx.Flat(groundPoint), MathEx.Flat(other.Position));
             if (gap < Carried.Info.FootRadius + other.Info.FootRadius + MinSpacing)
             {
-                EventLog.Add("Too close to another feeder.");
+                ClickNotes.Say("Too close to another feeder.");
                 return false;
             }
         }
 
         if (Rock.At(groundPoint, Carried.Info.FootRadius + MinSpacing) != null)
         {
-            EventLog.Add("Too close to a rock.");
+            ClickNotes.Say("Too close to a rock.");
             return false;
         }
 
         if (Pool.IsWater(groundPoint, Carried.Info.FootRadius + MinSpacing))
         {
-            EventLog.Add("Too close to the water.");
+            ClickNotes.Say("Too close to the water.");
             return false;
         }
 
         Carried.PlaceAt(groundPoint);
         Carried = null;
+        ClickNotes.Clear();
         return true;
     }
 }

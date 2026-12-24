@@ -19,6 +19,7 @@
 
 in vec3 fragPosition;
 in vec3 fragNormal;
+in vec2 skinMask;            // the hands: x how much this is the palm side, y the vitiligo pattern, a patch above 0.5
 in vec3 objPosition;          // the spot in the part's own (unturned) space, in room units: where its surface detail is read
 
 uniform vec4 colDiffuse;      // the color passed when drawing
@@ -27,6 +28,11 @@ uniform vec3 lampB;
 uniform vec3 roomCenter;      // middle of the table
 uniform vec3 viewPos;         // camera position, for reflections
 uniform int material;         // what the part is made of: the numbers match RoomMaterial in Backdrop.cs
+uniform vec3 palmColor;       // the hands: the palm side's color...
+uniform float palmShare;      // ...and how far it goes toward it
+uniform vec3 patchColor;      // skin without pigment (vitiligo)...
+uniform float patchShare;     // ...0 none, 1 shown...
+uniform float patchSpread;    // ...and a little more or less of it, so two hands differ
 uniform float dissolve;       // 0 = solid; up to 1 = every pixel dropped (the hands fading in and out)
 uniform float tableY;         // the tabletop's height, for the contact darkening
 uniform float floorY;         // the floor's height, likewise
@@ -40,6 +46,9 @@ uniform vec3 screenLight;     // just in front of the TV's glass
 uniform vec3 screenFacing;    // the way the screen faces; nothing behind it is lit
 uniform vec3 screenLightColor;    // the picture's light (black when the TV is off or the radio is out)
 
+uniform vec3 lampSpot;        // the rocker: where its lamp sits, in the part's own space
+uniform vec3 lampLight;       // and its light (black when off)
+
 out vec4 finalColor;
 
 // MATERIALS (keep in step with RoomMaterial in Backdrop.cs)
@@ -52,6 +61,10 @@ const int Glaze = 5;
 const int Wax = 6;
 const int Skin = 7;
 const int Pearl = 8;
+const int Nail = 9;
+const int Satin = 10;
+const int Lamp = 11;
+const int Veneer = 12;
 
 // LIGHT
 const vec3 SkyFill = vec3(0.38, 0.40, 0.50);         // the fill on faces pointing up: cool night light
@@ -63,6 +76,12 @@ const float LampReach = 11.0;
 const float HoloReach = 11.0;
 const float LensReach = 10.0;
 const float ScreenReach = 9.0;
+
+// SKIN: plain white light from the viewer's side and above, so the hands keep the color picked for them
+const float SkinShade = 0.42;                        // the parts turned away from it
+const float SkinLit = 1.04;                          // and the parts facing it (just over 1: the slider's color)
+const float NailShine = 0.16;                        // the soft gloss that sets the nails apart
+const float SkinBoxGlow = 0.35;                      // how much brighter the Birb Cube's light makes them
 
 // THE ROOM EVERYTHING MIRRORS
 const vec3 ReflectBelow = vec3(0.18, 0.17, 0.18);    // facing down: the dark table
@@ -215,6 +234,34 @@ Surface makeSurface(vec3 base, vec3 p)
         s.spec = 0.5;
         s.iridescence = 0.3 * (0.6 + 0.4 * layers);
     }
+    else if (material == Satin)
+    {
+        // Molded plastic: a fine leathery grain and a soft, broad shine
+        float grain = noise(p * 120.0);
+        s.albedo *= 1.0 + 0.3 * (grain - 0.5) * detailShown(120.0);
+        s.wrap = 0.1;
+        s.rough = 0.5;
+        s.spec = 0.42;
+    }
+    else if (material == Veneer)
+    {
+        // Straight-grained veneer: long streaks running along X, light and dark bands of uneven width, fine pores
+        float up = p.y - p.z * 0.5 + 0.05 * (layered(vec3(p.x * 0.45, 2.0, 5.0)) - 0.5);
+        float bands = layered(vec3(p.x * 0.25, up * 16.0, 1.0));
+        float lines = noise(vec3(p.x * 0.5, up * 46.0, 9.0));
+        float pores = smoothstep(0.6, 0.85, noise(vec3(p.x * 4.0, up * 130.0, 4.0)));
+        s.albedo *= mix(0.62, 1.3, smoothstep(0.28, 0.72, bands));
+        s.albedo *= 1.0 - 0.38 * smoothstep(0.62, 0.8, lines) * detailShown(46.0) - 0.15 * pores * detailShown(130.0);
+        s.wrap = 0.15;
+        s.rough = 0.45;
+        s.spec = 0.4;
+    }
+    else if (material == Lamp)
+    {
+        s.wrap = 0.5;
+        s.rough = 0.1;
+        s.spec = 0.8;
+    }
     else
     {
         // Paint (walls, frames, table, paper): matte, with a faint mottling so big surfaces aren't dead flat
@@ -328,6 +375,20 @@ void main()
         color += tint * shineLight * HighlightStrength * specStrength;
     }
 
+    // The rocker's plastic: a lamp under the pressed end shines through, over rows of small molded dots
+    if (material == Lamp)
+    {
+        vec3 away = objPosition - lampSpot;
+        float d2 = dot(away, away);
+        float near = exp(-d2 / 0.07), wide = exp(-d2 / 0.16), hot = exp(-d2 / 0.010);
+        const float DotsPerUnit = 24.0;
+        float dotted = 1.0 - smoothstep(0.18, 0.36, length(fract(objPosition.xy * DotsPerUnit) - 0.5));
+        dotted = mix(0.35, dotted, detailShown(DotsPerUnit));
+        color += lampLight * (0.035 + 0.55 * wide + 0.35 * near) * (0.9 + 0.22 * dotted);
+        color += (lampLight * 0.5 + 0.25 * dot(lampLight, vec3(0.333))) * hot;
+        color += s.albedo * dotted * 0.05;
+    }
+
     // The Birb Cube's light, added after the shine so brass still picks it up.
     // A little is added on its own too, so even dark surfaces take on the hologram's color.
     float insideWell = 1.0 - smoothstep(wellRadius - 0.05, wellRadius + 0.05, length(fragPosition.xz));
@@ -340,6 +401,22 @@ void main()
     {
         float ahead = smoothstep(-0.2, 0.6, dot(normalize(fragPosition - screenLight), screenFacing));
         color += (s.albedo + 0.1) * screenLightColor * pointLight(screenLight, normal, ScreenReach, 0.2) * ahead * 1.6;
+    }
+
+    // Skin leaves the room's colored light out altogether: its own color times a plain brightness, and a soft white shine
+    if (material == Skin || material == Nail)
+    {
+        vec3 key = normalize(toCamera + vec3(-0.35, 0.9, 0.0));
+        float brightness = mix(SkinShade, SkinLit, smoothstep(-0.35, 0.85, dot(normal, key)));
+        brightness += dot(boxLight, vec3(0.333)) * SkinBoxGlow;
+        brightness *= mix(0.72, 1.0, smoothstep(0.0, 0.5, towardCamera));
+        // Natural skin is lighter and pinker on the palm; vitiligo leaves patches without pigment, with a crisp uneven edge
+        vec3 tone = mix(colDiffuse.rgb, palmColor, palmShare * skinMask.x);
+        float edge = max(fwidth(skinMask.y), 0.02);
+        tone = mix(tone, patchColor, patchShare * smoothstep(0.5 - edge, 0.5 + edge, skinMask.y + patchSpread));
+        float shine = material == Nail ? highlight(key, normal, toCamera, 0.25) * NailShine : highlight(key, normal, toCamera, 0.55) * 0.10;
+        finalColor = vec4(min(tone * brightness + shine, 1.0) + (hash(vec3(gl_FragCoord.xy, 0.5)) - 0.5) / 255.0, colDiffuse.a);
+        return;
     }
 
     // Parts standing on the table or floor darken where they meet it (only their sides, not the table itself)

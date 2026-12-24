@@ -61,14 +61,64 @@ def finch_body(x, y, z, h):
     # the black cap: forehead and crown, its edge just over the eye and dropping to the beak in front
     up, front = y - h.eye[1], z - h.eye[0]
     edge = h.eye_size * .98 - .19 * ease(.06, .19, front) * ease(.30, .12, abs(x))
-    cap = min((up - edge) * .9, (front + .40 + .25 * up) * .8)
-    return cap, ease(.30, -.35, y - .2 * z) * ease(-1.0, -.4, z), 0, ease(-.38, -.72, z + .35 * (y + .2)) * ease(.12, -.12, y)
+    cap = min((up - edge) * .9, (front + .17 + .20 * up) * .8)      # it stops just behind the eye
+    return cap, ease(.30, -.35, y - .2 * z) * ease(-1.0, -.4, z), 0, ease(-.26, -.56, z + .35 * (y + .2)) * ease(.10, -.12, y)
 
-def cardinal_wing(t, a, g, gap, tall): return (g - .52) * .6, 0, 0, 0
+# The black bars across the jay's feathers: how far inside one, half width wide, "every" apart.
+def bars(at, every, wide): q = (at / every) % 1; return wide - min(q, 1 - q) * every
+
+def jay_body(x, y, z, h):
+    # a white face inside a black necklace that runs from the nape, behind the cheek and around under the throat
+    size = h.size; up, front = y - h.eye[1], z - h.eye[0]
+    far = math.sqrt((x * .98) ** 2 + ((y - h.beak[1] + .02) * .96) ** 2 + ((z - h.beak[0] + .20) * 1.0) ** 2) / size
+    face, crown = .475, .125 * size - .30 * max(0, front - .02) + .10 * ease(-.05, -.32, front)    # crown: where the blue cap starts, over the eye
+    low = max(0, -up - .15)
+    inside = min(face - far, (front + .33 + .22 * max(0, -up - .1)) * .95)      # how far inside the white face; it also ends behind the cheek
+    necklace = min(.036 + .034 * ease(.15, .55, low) - abs(inside), crown + .05 - up)
+    # a thin line from the beak to the eye
+    q = clamp((front + .02) / max(.01, h.beak[0] - h.eye[0] + .02)); line = .017 - abs(up + .01 - (h.beak[1] + .075 - h.eye[1]) * q) if -.02 < front and abs(x) > .19 else NONE
+    white = ease(-.02, .02, inside) * ease(crown + .035, crown - .035, up)
+    belly = ease(.42, -.05, y - .34 * z) * ease(-1.0, -.5, z)
+    vent = ease(-.05, -.45, z + .30 * (y + .2)) * ease(.0, -.22, y)
+    return max(necklace, line), belly, 0, max(white, vent)
+
+def jay_wing(t, a, g, gap, tall):
+    # lavender shoulder, a white bar, barred blue feathers, a second white bar and white tips low on the wing
+    first, second = .034 - abs(g - .36), .030 - abs(g - .60)
+    white = max(ease(-.008, .010, first), ease(-.008, .010, second) * ease(.75, .45, a), ease(.045, .02, abs(g - .83)) * ease(-.05, -.30, a))
+    black = min(bars(g - .42, .072, .0125), g - .405, .97 - g)
+    return black if white < .3 else NONE, 0, ease(.31, .28, g), white
+
+def jay_tail(e, t):
+    white = ease(.885, .905, t + .10 * (e - .5))
+    return min(bars(t, .088, .0125), t - .22, .86 - t - .10 * (e - .5)), 0, 0, white
+
+def greenjay_body(x, y, z, h):
+    # a blue crown and nape, a black face that runs down into a bib, and a blue cheek patch under the eye
+    size = h.size; up, front = y - h.eye[1], z - h.eye[0]
+    crown = .185 * size - .10 * ease(.02, .20, front) - .06 * ease(-.10, -.40, front)      # where the blue starts, over the eye
+    bib = (1 - math.sqrt((x / .56) ** 2 + ((up + .27) / .54) ** 2 + ((front + .02) / (.38 if front < 0 else .60)) ** 2)) * .45
+    cheek = min(.150 - abs(front - .02 + .25 * (up + .15)), up + .300 + .55 * abs(front - .03), .02 - up) if abs(x) > .14 else NONE
+    brow = .062 - math.hypot(front + .050, (up - .095) * 1.2)
+    black = min(bib, crown - up, -cheek, -brow)
+    blue = max(ease(crown - .05, crown - .03, up) * ease(-.47, -.40, front + .25 * up), ease(-.05, -.03, max(cheek, brow)))
+    belly = ease(.40, -.10, y - .30 * z) * ease(-1.0, -.4, z)
+    vent = ease(.12, -.42, z + .30 * (y + .2)) * ease(-.02, -.30, y)
+    return black, belly, blue, vent
+
+def greenjay_wing(t, a, g, gap, tall): return min((g - .74) * .5, (.30 - a) * .3), 0, 0, math.exp(-(gap / .10) ** 2) * ease(.40, .50, g) * .45
+
+def greenjay_tail(e, t):
+    outer = ease(.62, .70, e) * ease(.10, .2, t)      # blue-green, with yellow outer feathers
+    return NONE, 0, 1 - outer, outer
+def greenjay_tail_under(e, t): return (t - .93) * .6, 0, 0, 1                         # yellow with a dark tip
+
+# pale feather edges on the long feathers
+def cardinal_wing(t, a, g, gap, tall): return (g - .52) * .6, 0, 0, math.exp(-(gap / .10) ** 2) * ease(.30, .38, g) * .8
 
 def dove_wing(t, a, g, gap, tall):
     # dark spots toward the back: share of the way back, up or down, radius
-    spots = [(.47, .30, .040), (.53, -.12, .046), (.60, .22, .050), (.66, .62, .040)]
+    spots = [(.44, .32, .046), (.51, -.14, .054), (.59, .20, .058), (.66, .62, .046)]
     spot = max(size - math.hypot((t - back) * 1.75, (a - up) * tall) for back, up, size in spots)
     lower = ease(-.30, -.72, a) * ease(.02, .16, t) * ease(.80, .68, g)
     return max((g - .70) * .6, spot), 0, lower, math.exp(-(gap / .13) ** 2) * ease(.70, .75, g) * .9
@@ -79,12 +129,22 @@ def finch_wing(t, a, g, gap, tall):
     return max(.040 - abs(g - .37), edges), 0, ease(.15, .10, g), 0
 
 def cardinal_tail(e, t): return (e - .55) * .25 * t, 0, 0, 0
-def dove_tail(e, t): return NONE, 0, 0, ease(.80, .95, e) * ease(.30, .5, t)      # white edges
+def dove_tail(e, t):
+    # brown middle feathers; the outer ones end in a black band and a white tip, with white along the edge
+    outer = ease(.38, .46, e)
+    return min(.045 - abs(t - .70), (e - .42) * .3), 0, 0, max(ease(.75, .78, t) * outer, ease(.82, .92, e) * ease(.30, .45, t) * ease(.66, .63, t))
 def finch_tail(e, t): return min((t - .50) * .5, (.20 - abs(e - .52)) * .3), 0, 0, 0    # white windows near the tips
 
 # The open wing: u from shoulder to tip, v from front edge to back, deep how far behind the front edge
 def plain_open(u, v, deep): return (v - .46 + .18 * u) * .5, 0, 0, 0
 def finch_open(u, v, deep): return min(.050 - abs(deep - .34 + .08 * u), (u - .05) * .5, (.86 - u) * .5), 0, 0, 0
+
+def jay_open(u, v, deep):
+    # barred blue feathers, a white bar behind the shoulder and a white trailing edge near the body, dark wing tips
+    bar = .030 - abs(deep - .27 + .05 * u)
+    white = max(ease(-.01, .01, bar) * ease(.70, .62, u), ease(.88, .92, v) * ease(.58, .50, u))
+    black = max(min(bars(deep - .33, .105, .016), deep - .34, .74 - u), min((u - .70) * .5, (v - .30) * .4))
+    return black if white < .3 else NONE, 0, ease(.24, .21, deep + .05 * u) * ease(.75, .6, u), white
 
 # ---------------- THE BIRDS ----------------
 # body: one ring at each of these places, from tail to beak, each (z, y, half width, how far up, how far down)
@@ -97,10 +157,10 @@ CARDINAL = dict(
     # the crest's outline as (z, y): forehead, top edge, tip, underside, nape
     crest=[(1.17, 1.08), (1.06, 1.25), (.88, 1.42), (.66, 1.55), (.42, 1.63), (.20, 1.655), (.36, 1.50), (.51, 1.34),
            (.60, 1.19), (.60, 1.06), (.55, .96)],
-    beak=[(1.04, .865, .225, .185, .19), (1.16, .862, .185, .155, .165), (1.29, .845, .125, .115, .112),
-          (1.41, .815, .062, .062, .056), (1.49, .785, .010, .010, .010)],
+    beak=[(1.04, .865, .250, .215, .215), (1.17, .862, .212, .185, .192), (1.31, .845, .148, .140, .134),
+          (1.45, .810, .074, .074, .068), (1.54, .775, .010, .010, .010)],
     beak_at=(1.13, .86), beak_from=(1.06, .86), beak_sunk=.10, beak_under=.86,
-    eye=(1.045, .99), eye_size=.092, wing_end=-1.34, tail="fan", tail_long=1.78, ring=False,
+    eye=(1.045, .99), eye_size=.092, wing_end=-1.34, tail="round", tail_long=1.78, tail_rows=44, ring=False,
     marks=(cardinal_body, cardinal_wing, cardinal_tail))
 
 DOVE = dict(
@@ -111,7 +171,7 @@ DOVE = dict(
     beak=[(1.0, .885, .080, .066, .060), (1.11, .884, .060, .052, .046), (1.21, .874, .042, .037, .036),
           (1.31, .848, .034, .032, .032), (1.385, .800, .010, .010, .010)],
     beak_at=(1.09, .88), beak_from=(1.02, .88), beak_sunk=.07, beak_under=1,
-    eye=(.965, .955), eye_size=.084, wing_end=-1.50, tail="point", tail_long=1.98, ring=True,
+    eye=(.965, .955), eye_size=.084, wing_end=-1.50, tail="point", tail_long=1.98, tail_rows=44, ring=True,
     marks=(dove_body, dove_wing, dove_tail))
 
 FINCH = dict(
@@ -122,8 +182,25 @@ FINCH = dict(
     beak=[(1.0, .83, .165, .14, .135), (1.10, .828, .135, .112, .108), (1.21, .82, .090, .076, .074),
           (1.31, .81, .044, .038, .036), (1.38, .802, .008, .008, .008)],
     beak_at=(1.08, .825), beak_from=(1.0, .83), beak_sunk=.07, beak_under=1,
-    eye=(.985, .935), eye_size=.096, wing_end=-1.22, tail="fan", tail_long=.86, ring=False,
+    eye=(.985, .935), eye_size=.096, wing_end=-1.22, tail="fan", tail_long=1.02, ring=False,
     marks=(finch_body, finch_wing, finch_tail), open_wing=finch_open)
+
+JAY = dict(
+    body=[(-1.14, .03, .03, .03, .03), (-.98, .01, .17, .13, .14), (-.71, -.05, .38, .29, .32), (-.28, -.10, .58, .48, .52),
+          (.17, .0, .635, .555, .60), (.51, .29, .535, .45, .53), (.70, .63, .44, .385, .42), (.84, .86, .415, .38, .38),
+          (1.06, .90, .315, .29, .29), (1.19, .888, .18, .17, .175), (1.24, .885, .02, .02, .02)],
+    crest=[(1.16, 1.06), (1.05, 1.20), (.89, 1.33), (.69, 1.43), (.46, 1.49), (.22, 1.50), (.36, 1.38), (.49, 1.27),
+           (.58, 1.16), (.59, 1.05), (.55, .95)],
+    beak=[(1.04, .865, .135, .120, .115), (1.17, .864, .110, .100, .092), (1.31, .855, .082, .076, .068),
+          (1.45, .838, .043, .042, .038), (1.56, .815, .010, .010, .010)],
+    beak_at=(1.14, .855), beak_from=(1.06, .865), beak_sunk=.08, beak_under=.95,
+    eye=(1.03, .965), eye_size=.092, wing_end=-1.32, tail="round", tail_long=1.80, tail_rows=56, ring=False,
+    marks=(jay_body, jay_wing, jay_tail), open_wing=jay_open)
+
+GREENJAY = dict(JAY, crest=None, tail_long=1.92,
+    beak=[(1.04, .865, .150, .135, .125), (1.17, .864, .122, .112, .100), (1.31, .855, .088, .082, .072),
+          (1.45, .835, .045, .044, .040), (1.54, .808, .010, .010, .010)],
+    marks=(greenjay_body, greenjay_wing, greenjay_tail), tail_under=greenjay_tail_under, open_wing=None)
 
 # ---------------- SHAPES ----------------
 # A smooth curve through a list of points; x counts along the list.
@@ -259,16 +336,16 @@ def make(name, bird):
     write(name + "_wing_folded", top + [under[i] for i in inner], sheet(nu + 1, nv + 1, False) + inner_faces, C + [C[i] for i in inner], Z + [Z[i] for i in inner])
 
     # ---- tail, starting inside the rump
-    V = []; C = []; Z = []; rows, sides = 26, 40; fan = bird["tail"] == "fan"
+    V = []; C = []; Z = []; rows, sides = bird.get("tail_rows", 26), 40; fan = bird["tail"] != "point"; rounded = bird["tail"] == "round"
     for i in range(rows):
         t = i / (rows - 1); thick = .085 * (1 - t) ** 1.2 + .022
         w = .13 + .15 * t ** .9 if fan else (.13 + .13 * math.sin(math.pi * min(1, t * .92) ** .9) * (1 - .35 * t)) * (1 - .30 * t)
         for k in range(sides):
             a = 2 * math.pi * k / sides; c, s = math.cos(a), math.sin(a); x = w * math.copysign(abs(c) ** .8, c); e = abs(x / w)
-            z = -.78 * (1 - .12 * CHUB) - bird["tail_long"] * (1 - .10 * CHUB) * t + (.17 * t ** 3 * (1 - e) if fan else .42 * t * t * e ** 1.3)
+            z = -.78 * (1 - .12 * CHUB) - bird["tail_long"] * (1 - .10 * CHUB) * t + (.24 * t ** 3 * e ** 2.4 if rounded else .17 * t ** 3 * (1 - e) if fan else .42 * t * t * e ** 1.3)
             V.append((x, .02 - .20 * t + thick * math.copysign(abs(s) ** .9, s) - .05 * e ** 2 * t, z))
             q = (abs(x) / .075) % 1; line = math.exp(-(min(q, 1 - q) / .12) ** 2) * ease(0, 1, clamp((t - .25) / .2)) if abs(x) < w * .93 else 0
-            mark, belly, u, v = on_tail(e, t); Z.append((u, v)); C.append((border(mark), belly, 1 - .32 * line - .25 * (1 - t) * (s < 0), 0))
+            mark, belly, u, v = (bird.get("tail_under") or on_tail)(e, t) if s < -.05 else on_tail(e, t); Z.append((u, v)); C.append((border(mark), belly, 1 - .32 * line - .25 * (1 - t) * (s < 0), 0))
     write(name + "_tail", V, sheet(rows, sides, True) + caps(rows, sides), C, Z)
     if bird.get("open_wing"): make_open_wing(name + "_wing_open", bird["open_wing"], 32)    # finer, for its bar
 
@@ -325,3 +402,5 @@ make_open_wing("wing_open", plain_open)
 make("cardinal", CARDINAL)
 make("dove", DOVE)
 make("finch", FINCH)
+make("jay", JAY)
+make("greenjay", GREENJAY)

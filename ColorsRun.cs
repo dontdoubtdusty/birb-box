@@ -33,14 +33,14 @@ public static class ColorsRun
         pairs.Add("speed-button-hovered", Palette.BrassDark, Palette.BrassLight);
         pairs.Add("speed-button-lit", Palette.BrassDark, Raylib.Fade(accent, 0.8f), false, Palette.Brass);
 
-        // The deck's BIRB and SHOP words, unlit, on its frame (the room's light shifts both a little).
-        pairs.Add("deck.word", Rocker.WordBrass, Rocker.Frame, true);
+        // The deck's BIRB and SHOP words, unlit, on its panel (the room's light shifts both a little).
+        pairs.Add("deck.word", Rocker.WordBrass, ControlDeck.Panel, true);
 
         // The cards float over the garden, and the store's tags and ledger over the store, so both backdrops. The bird
         // and feeder cards, tags and ledger use the nearly solid CardFill; tips are solid.
         foreach (var (name, behind) in new[] { ("dark", DarkBackdrop), ("bright", BrightBackdrop) })
         {
-            pairs.Add($"card-{name}.text", Palette.Text, Palette.CardFill, false, behind);                       // need labels, tip text
+            pairs.Add($"card-{name}.text", Palette.Text, Palette.CardFill, false, behind);                       // need labels, tip text, the answers to a click (ClickNotes)
             pairs.Add($"card-{name}.dim-text", Palette.DimText, Palette.CardFill, false, behind);                // activity, age, scale names
             pairs.Add($"card-{name}.faint-text", Palette.FaintText, Palette.CardFill, false, behind);            // average trait words, "Nothing stands out"
             pairs.Add($"card-{name}.need-low", Hud.NeedLow, Palette.CardFill, false, behind);                         // a need the bird will see to

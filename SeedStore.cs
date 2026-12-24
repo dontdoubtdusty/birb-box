@@ -17,7 +17,7 @@ using Raylib_cs;
 //
 // SHELVES: each seed whose feather tier you hold gets a section of the shelf (four to a page, the first on the left)
 // stocked with that seed, priced in the feathers of the tier it is for (FeatherTiers.ForSeed). A rare species' lure seed has no section until you
-// hold a feather of its tier, so it sits on the crate by the door and takes feathers of any tier until then.
+// hold a feather of its tier, so it sits on the crate by the door and takes any mix of feathers, counted by worth, until then.
 public class SeedStore
 {
     public const string Name = "The Gilded Granary";
@@ -221,7 +221,7 @@ public class SeedStore
 
     // Pays for the item. Seed goes into that seed's bag on the bucket panel;
     // a feeder waits until the box shows the birds, then follows the mouse to be set down (FeederPlacer).
-    // Returns false (and says why) if there aren't enough feathers. The item's tier pays; the lure seed on the crate takes any tier.
+    // Returns false (and says why) if there aren't enough feathers. The item's tier pays; the lure seed on the crate takes any mix, by worth.
     public bool TryBuy(ShelfItem item)
     {
         GameEngine engine = GameEngine.Instance;
@@ -229,10 +229,10 @@ public class SeedStore
 
         bool paid = item.PaidWith != null
             ? engine.Feathers.TrySpend(item.PaidWith, item.Price)
-            : engine.Feathers.TrySpendAny(item.Price);
+            : engine.Feathers.TrySpendWorth(item.Price);
         if (!paid)
         {
-            EventLog.Add($"Not enough feathers for {item.Title}. It costs {item.PriceText}.");
+            ClickNotes.Say($"Not enough feathers for {item.Title}. It costs {item.PriceText}.", engine.Tag.Bounds);
             return false;
         }
 
@@ -243,13 +243,13 @@ public class SeedStore
         {
             engine.Placer.AddBought(item.Feeder);
             item.RestockTimer = RestockTime;
-            EventLog.Add($"Bought {item.Title}. Head back to the birbs to set it down.");
+            ClickNotes.Say($"Bought {item.Title}. Head back to the birbs to set it down.");
         }
         else
         {
             engine.Bucket.AddToBag(item.Seed, item.Amount);
             item.RestockTimer = RestockTime;
-            EventLog.Add($"Bought {item.Title}: {item.Amount:0} seed into the bag.");
+            ClickNotes.Say($"Bought {item.Title}: {item.Amount:0} seed into the bag.");
         }
         return true;
     }
@@ -390,14 +390,14 @@ public class ShelfItem
     public const float JarAmount = 10f;
     public const float SackAmount = 50f;
     public const int SackPriceInJars = 4;
-    public const int LureCratePrice = 20;    // a lure jar on the crate, in feathers of any tier: something to save up for (rare goal, decisions 2026-12-11)
+    public const int LureCratePrice = 90;    // a lure jar on the crate, in worth (FeatherPurse.WorthOf), paid with any mix: something to save up for (decisions 2026-12-24)
 
     public SeedType Seed;       // only used by jars and sacks
     public FeederStyle Feeder;  // only used by feeders
     public Vector3 Position;    // bottom middle of the item, in store space
     public ItemKind Kind;
     public float RestockTimer;  // counts down after it's bought; back on the shelf at 0
-    public FeatherTier? PaidWith;   // the feather tier that pays for it; null means feathers of any tier
+    public FeatherTier? PaidWith;   // the feather tier that pays for it; null means any mix, counted by worth
     public string Key = "";     // the same item gets the same key whenever the shelves are rebuilt
     public float Angle;         // for page arrows: where they sit around the wall
 
@@ -424,10 +424,11 @@ public class ShelfItem
         _ => 0,
     };
 
-    // "2 Common Feathers", or "20 feathers (any tier)" for the lure seed on the crate.
-    public string PriceText => PaidWith != null
-        ? $"{Price} {PaidWith.FeatherName}{(Price == 1 ? "" : "s")}"
-        : $"{Price} feather{(Price == 1 ? "" : "s")} (any tier)";
+    // "2 Common Feathers". The lure seed on the crate is priced in the lowest tier, though higher ones pay for it too (MixText).
+    public string PriceText => $"{Price} {(PaidWith ?? FeatherTiers.All[0]).FeatherName}{(Price == 1 ? "" : "s")}";
+
+    // For a price that takes any mix: "An Uncommon Feather counts as 3."
+    public static string MixText => $"An {FeatherTiers.All[1].FeatherName} counts as {FeatherPurse.WorthOf(FeatherTiers.All[1])}.";
 
     // For the event log, e.g. "a jar of Millet" or "the Turret Feeder"
     public string Title => Kind switch
