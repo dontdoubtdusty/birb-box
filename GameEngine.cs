@@ -11,7 +11,7 @@ public partial class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.82.2 Alpha";
+    public const string Version = "Birb Cube 5.85.2 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -176,6 +176,7 @@ public partial class GameEngine
     {
         Load();
         Saves.LoadOrStartNew(this);
+        if (Saves.Notice is string notice) Program.Tell("Birb Cube: your garden", notice);    // before the settings, which may go fullscreen
         Settings.Load(this);    // after the window is up, since it may go fullscreen
         SetUpTofu();
         WarmUp();
@@ -244,6 +245,7 @@ public partial class GameEngine
     // Lets go of everything the game loaded and closes the window.
     private void Shutdown()
     {
+        Settings.Finish();
         BackgroundWriter.Flush();    // the radio's station files are written in the background
         rlImGui.Shutdown();
         Bucket.Unload();

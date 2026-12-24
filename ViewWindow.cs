@@ -32,7 +32,6 @@ public class ViewWindow
     public float Immersion;                 // set each frame from HoloCamera: 0 in the room view, 1 standing in the garden
     public float ShownReach => 1f + ObserverMargin * Immersion;    // how far out things are drawn, as a share of HalfWidth
     public float HalfWidth => HalfSize * CubeScale;          // the cube spans -HalfWidth..HalfWidth on X and Z
-    public float CornerReach => HalfWidth * MathF.Sqrt(2f);  // from the middle out to a corner
     public float PanSpeed = 8f;
     public const float NewWorldYaw = MathF.PI;    // a new world starts facing south, so the sun and moon cross left to right (SaveGame.StartNewWorld)
     public float Yaw = NewWorldYaw;               // how far the hologram is turned around its vertical axis, in radians

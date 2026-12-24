@@ -3,7 +3,7 @@ using System.Numerics;
 using Raylib_cs;
 
 // Draws the bird world's contents inside the hologram: floor (with the pool's water), feeders, seed heaps, sprouts, splash droplets, feathers and birds.
-// Used by both the main scene pass and the zoo camera. Nothing in here changes the simulation.
+// Used by both the main scene pass and the garden camera. Nothing in here changes the simulation.
 // A partial class: the seed is drawn in SeedDrawing.cs (which also owns the grain batches), the sprouts in SproutDrawing.cs,
 // the rain (falling drops, and the floor's wet ground, rain rings and puddles) in RainDrawing.cs.
 public partial class WorldDrawer

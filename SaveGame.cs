@@ -6,6 +6,9 @@ using BirbEngine;
 // Keeps the terrarium between runs. There is one save file: it's written every couple of minutes and on quit,
 // and read back when the game starts. "New world" in the Esc menu starts over.
 //
+// A garden is never lost to its file: see SafeFile (a file in use, a broken one, the copy before it) and KnownNames (a
+// trait, seed or feeder this version doesn't know). LoadCheck.cs tests all of that; run it after any change here.
+//
 // The file is plain JSON next to the game (the project folder while developing, beside the .exe in a Release copy),
 // so it can be opened and read. Everything saved goes into the plain "...Save" classes at the bottom of this file.
 // Each game class turns itself into one (ToSave) and back (FromSave), since only it can reach its private parts.
@@ -19,6 +22,10 @@ public class SaveGame
 
     private float autosaveTimer = AutosaveInterval;
     private bool warnedFailure = false;
+    private readonly SafeFile file = new(FilePath);
+
+    // What the player has to know about how the garden loaded (GameEngine.Run shows it), or null when all is well.
+    public string? Notice { get; private set; }
 
     // Never writes the file (the wiki's pictures run a throwaway world; see WikiShots).
     public bool Off;
@@ -31,65 +38,86 @@ public class SaveGame
         NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,    // saves from before 4.79 have a sold scraper restocking at "Infinity"
     };
 
-    // Counts down real time, paused or not, and saves when it runs out.
+    // Counts down real time, paused or not, and saves when it runs out. The game doesn't wait for the file.
     public void Update(float dt, GameEngine engine)
     {
+        WarnFailure();
         autosaveTimer -= dt;
         if (autosaveTimer > 0f) return;
 
         autosaveTimer = AutosaveInterval;
-        Save(engine);
+        StartWriting(engine);
     }
 
-    // Writes a temporary file first and then swaps it in, so a crash halfway through never leaves a broken save.
+    // Saves now and waits until it is on the disk (on quit, and for a new world).
     public void Save(GameEngine engine)
     {
-        if (Off) return;
-        try
-        {
-            string json = JsonSerializer.Serialize(Capture(engine), Options);
-            string temp = FilePath + ".tmp";
-            File.WriteAllText(temp, json);
-            File.Move(temp, FilePath, overwrite: true);
-            warnedFailure = false;
-        }
-        catch (Exception e)
-        {
-            if (!warnedFailure) EventLog.Add($"The terrarium couldn't be saved: {e.Message}");
-            warnedFailure = true;
-        }
+        StartWriting(engine);
+        file.Finish();
+        WarnFailure();
     }
 
-    // What Save would write, without writing it (chaos mode runs it mid-drag, as closing the window would).
+    // Puts the save together (needs the game to stand still) and leaves the writing to the background.
+    private void StartWriting(GameEngine engine)
+    {
+        if (Off) return;
+        try { file.Write(SaveText(engine)); }
+        catch (Exception e) { EventLog.Add($"The terrarium couldn't be saved: {e.Message}"); }
+    }
+
+    // Says once that saving doesn't work, until it works again.
+    private void WarnFailure()
+    {
+        if (file.Failure is string why && !warnedFailure) EventLog.Add($"The terrarium couldn't be saved: {why}");
+        warnedFailure = file.Failure != null;
+    }
+
+    // What Save writes, as text (chaos mode runs it mid-drag, as closing the window would).
     public string SaveText(GameEngine engine) => JsonSerializer.Serialize(Capture(engine), Options);
 
-    // On start: the saved world if there is one, otherwise a fresh one.
-    // A save that can't be read is set aside under another name instead of being overwritten.
+    // A file the garden needs that another program has open, or null. Asked before the game starts (Program.Main), since a
+    // garden that can't be opened must not turn into a new one. Birds whose species or look is missing leave for good, so
+    // those files count too.
+    public static (string File, string Why)? InUse()
+    {
+        IEnumerable<string> files = new[] { FilePath };
+        foreach (string folder in new[] { SpeciesFiles.Folder, BirbFiles.Folder })
+        {
+            if (Directory.Exists(folder)) files = files.Concat(Directory.GetFiles(folder, "*.json"));
+        }
+        foreach (string path in files)
+        {
+            try { SafeFile.ReadText(path); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return (path, e.Message); }
+        }
+        return null;
+    }
+
+    // On start: the saved world if there is one, otherwise a fresh one. A save that is no good is kept under another name
+    // and the one before it is used. Throws if the save is there but can't be opened: the game must stop then.
     public void LoadOrStartNew(GameEngine engine)
     {
-        if (!File.Exists(FilePath))
+        List<string> unknown = new();
+        int format = 0;
+        SafeFile.Found found = file.Load(text =>
         {
-            StartNewWorld(engine);
-            return;
-        }
-
-        try
-        {
-            SaveData data = JsonSerializer.Deserialize<SaveData>(File.ReadAllText(FilePath), Options)
-                            ?? throw new InvalidDataException("the file is empty");
+            unknown.Clear();
+            SaveData data = KnownNames.Read<SaveData>(text, Options, unknown);
             Apply(data, engine);
-            EventLog.Add("The terrarium flickers back to life, just as you left it.");
-            // A save from before 5.32 holds a smaller world (56x56) with a little stream: it loads as it was, and is offered the new land once
-            if (data.FormatVersion < 3) EventLog.Add("This garden is from a smaller land. Pick New world in the Esc menu for a wider one with a creek running through it (its birds and feathers stay behind with it).");
-        }
-        catch (Exception e)
-        {
-            string brokenPath = Path.ChangeExtension(FilePath, ".broken.json");
-            try { File.Move(FilePath, brokenPath, overwrite: true); } catch (Exception) { }
+            format = data.FormatVersion;
+        });
+        bool loaded = found is SafeFile.Found.File or SafeFile.Found.Previous;
+        if (!loaded) StartNewWorld(engine);
+        else EventLog.Add("The terrarium flickers back to life, just as you left it.");
+        // A save from before 5.32 holds a smaller world (56x56) with a little stream: it loads as it was, and is offered the new land once
+        if (loaded && format < 3) EventLog.Add("This garden is from a smaller land. Pick New world in the Esc menu for a wider one with a creek running through it (its birds and feathers stay behind with it).");
 
-            StartNewWorld(engine);
-            EventLog.Add($"The old save couldn't be read ({e.Message}). It was set aside as {Path.GetFileName(brokenPath)}.");
-        }
+        List<string> notices = new();
+        if (found == SafeFile.Found.Previous) notices.Add($"Your last save couldn't be read, so the garden is back to the save before it, usually a few minutes earlier. The one that couldn't be read is kept as {file.BrokenName}.");
+        if (found == SafeFile.Found.Broken) notices.Add($"The old save couldn't be read ({file.Problem}), so a new garden was started. The old one is kept as {file.BrokenName}.");
+        if (loaded && unknown.Count > 0) notices.Add($"Your save has names this version doesn't know ({string.Join(", ", unknown)}), so those things were left out. The save as it was is kept as {file.KeepAs("old")}.");
+        foreach (string notice in notices) EventLog.Add(notice);
+        Notice = notices.Count > 0 ? string.Join("\n\n", notices) : null;
     }
 
     // Everything back to how a first run starts: an empty SaveData is a brand-new world, then wild seed is scattered.
@@ -383,7 +411,7 @@ public class BirdSave
     public float Age { get; set; }
     public float Lifespan { get; set; }
     public float Hunger { get; set; }
-    public BirdState State { get; set; }
+    public BirdState State { get; set; } = BirdState.Wandering;    // also what a state this version doesn't know becomes
     public Vector3 FlightTarget { get; set; }
     public bool ArrivingByAir { get; set; }
     public float VoicePitch { get; set; } = 1f;

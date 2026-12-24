@@ -77,7 +77,7 @@ public static class Glossary
             "holds its place. A [trait.Watchman] sees it coming and calls the alarm."),
         ["frozen"] = new TipText("Frozen still",
             "A fright stops a bird where it stands for a while: the [hawk|Hawk's Shadow] passing, or close thunder in a " +
-            "storm. How far it jumps depends on its [scale.Nerve|nerve]; a [trait.RainProud] bird minds thunder less."),
+            "storm. It stands thin and tall, then shakes itself out when it is over. How far it jumps depends on its [scale.Nerve|nerve]; a [trait.RainProud] bird minds thunder less."),
         ["rain"] = new TipText("Rain",
             "In the rain birds hunch up, call less and leave sooner, fewer arrive, and nobody bathes. Rain also spoils " +
             "seed on the ground faster ([spoiling|spoiling]); seed in feeders stays fresh. A [trait.RainProud] bird does " +
@@ -119,7 +119,7 @@ public static class Glossary
             "on a sprout's seedheads, stays fresh. A heap that rots away sometimes comes up as a sprout."),
         ["visits"] = new TipText("Visits",
             "How many times this bird has come to the garden. It shows from the second visit on, when the bird has come " +
-            "back as a [regular|regular]."),
+            "back as a [regular|regular]. One that has come many times shows a heart as it says hello."),
         ["age"] = new TipText("Age",
             "How long this bird has lived, of the life it has. When its time is up it [leaving|leaves] for good and never " +
             "comes back."),

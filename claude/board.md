@@ -22,6 +22,23 @@
   - [ ] Checks: nothing floats or sinks, clicks on slopes, nobody walks the deep middle, draw ms
 
 ## Needs testing
+- **Safe save loading** `safesaves` [Saves]: 5.85.2 (owner's yes, 2026-12-24). A save in use, damaged or with unknown names no longer ends in a new garden (`SafeFile.cs`, `KnownNames.cs`). Checked with `--run load-check` on copies of the real saves and by starting a copy with its save locked.
+  - [ ] Check: start the game and play past an autosave (2 minutes). Is your garden as you left it, and does nothing hitch?
+- **Bird flaw fixes** `birdflaws` [Look, Species]: 5.85.1, on the owner's yes to the before and after of 2026-12-24 (`../birb-references/mockups/2026-12-24-flaw-fixes/`). The Bramble Jay's eyelid, the far eye's glint, wing tips, the wing shoulder, tail ends, loose black bits on the jay, insides no longer drawn (`BirdSculptDrawing.cs`, `make_storybook_birds.py`). New close-up sheets and fit checks: `claude/making-a-bird.md`.
+  - [ ] Check: from inside the garden, walk around a bird. Does the glint in its eye come and go smoothly as it turns its head?
+  - [ ] Check: watch a Bramble Jay sleep by day. Does the pale eyelid read as shut?
+- **The store as an open market square** `marketstall` [Look, Store]: 5.85.0 (owner, 2026-12-24). Four stalls around a lantern pole, awnings in their seed's color, price cards, strings of lights (`MarketStall.cs`). Shots scene `store-around`. Mockups: `../birb-references/mockups/2026-12-24-market-stall/index.html`.
+  - [ ] Check: turn the store all the way round by day and at night. Does every side make sense? Buy a jar from a back stall
+  - [ ] Check: from your chair, can you read the price cards?
+- **Real seed in the store** `storeseed` [Look, Store]: 5.84.0. Clear jars, sacks and barrel filled with the seed models (`StoreSeed.cs`), glass from the feeders (`FeederModel.DrawGlass`). Also in 5.84.0: the Zoo Cam is called the Garden Cam (owner, 2026-12-24: "something that sounds less restrictive"; the name is Claude's pick).
+  - [ ] Check: by day and at night, does each shelf still read as its seed at a glance? Hover and buy a jar and a sack
+- **Rotting heaps stay heaps of seed** `heaprot` [Look, Feeding]: 5.83.1 (owner, 2026-12-24: "I feel like I'm still seeing old primitive food sometimes?"). The plain dark ball inside a big heap now sinks with the grains as they rot (`AddHeap` in `SeedDrawing.cs`). Shots scene `heaps`.
+  - [ ] Check: leave a big heap uneaten for several minutes. Is this what you were seeing, and is it gone?
+- **Greeting, fright and favorite-seed wiggle** `birdacts` [Birds, Animation, Sound]: 5.83.0 (owner, 2026-12-24: "do the three you suggested"). `Bird.Acts.cs`, poses in `BirbAnimator.cs`, calls from `tools/make_reaction_calls.py`. Shots scene `reactions`. Nobody has listened to the new calls yet.
+  - [ ] Listen: the greeting (two notes), the alarm (one sharp note) and the seed chirp, for each kind of bird. Too loud, too sharp, too cute?
+  - [ ] A regular comes back: do you notice the greeting? Is a heart from the 8th visit on rare enough?
+  - [ ] Hawk (Tab, Storyteller) and thunder (Tab, a close strike): do the birds read as frightened, and is the shake afterwards clear?
+  - [ ] Pour a bird's favorite seed: does the hop and wag feel happy, not silly?
 - **The poured bucket matches the panel's** `bucketshape` [Look, Feeding]: 5.82.2 (owner, 2026-12-24: "match the display bucket, not the 5 gallon look"). Remodeled from the numbers in `BucketShape` (`tools/blender/make_bucket.py`); thin hoops draw its edges.
   - [ ] Check: pour on the ground and into both feeders. Does it read as the same bucket, and does the handle's swing look right?
 - **Hand and cube gone after Alt+Tab** `alttab` [Bug, Hands]: owner, 2026-12-23: switched away from the room before the first click; back again, no hand on the power button (it still showed on the ring) and no cube. NOT fixed, cause unknown: 12 tries on 5.73.0 (real Alt+Tab, lost focus, minimized, during the splash and in the room) all worked. 5.74.0 adds the F8 bug report (`BugKey.cs`), whose state lines tell a wrong pointer position from something blocking the mouse.
@@ -37,7 +54,7 @@
   - [x] 5.73.0: softer light, shaded belly, faint feather marks, colors kept at night (the storybook constants at the top of `hologram.fs`, `feathers()`), from the owner's pick of four mockups (`../birb-references/mockups/2026-12-23-shaders/`)
   - [x] Watch the new light move: by day, at sunset, at night, and from inside the garden; is the fold on a pecking bird's neck too dark, is Frostcrest too blue at night
   - [ ] Next (the owner checked them, 2026-12-24): retire the old parts and the switch
-  - Making one: edit the generator, run it with Blender, look (`dotnet run -- sculpt` in `tools/BirbCheck`: every look, eight views, keeps the last sheet as sculpt-before.png), check (`py tools/blender/check_birds.py`, MODELS OK), then `--run shots --seed 1 --scenes storybook`. Colors must be warmer and deeper than the target (the hologram tint pulls to teal, and pale ones blow out). Owner's taste: chubby, soft face, natural shape, soft storybook light with faint feather marks (since 5.73.0). Mock up and show before adding. Reference photos and mockups: `../birb-references/` (outside git, other people's photos)
+  - Making one: `claude/making-a-bird.md`
 - **Mechanic Intersectionality Tool** `mit` [High, Tool]: Mechanic Intersectionality Tool (the user's name for it, Nov 11, written down at the end of a session because tokens were nearly out). Purpose: analyze each game mechanic, weigh it against each other one, and decide a percentage of intersectionality. The goal: every mechanic influences the others in some way. Nothing is decided yet: scoring method, mechanic list source, and tool form (script in tools/, a doc, or an in-game Tab panel) are all open and need asking at the start of the next session. Pushback to raise then: a score for all N x N pairs will mostly be noise unless 'influence' is defined concretely, and forcing every pair to connect can make the game cluttered, so the tool should rank and suggest rather than demand 100%. It also touches the Core pass (vision.md), so check that before proposing links.
   - [x] Ask first: decided Nov 11. A hand-kept list in claude/mechanics.json; influence = an effect the player can see (code-only links don't count), direct effects only; 4 levels shown as a % (none 0, flavor 33, nudge 66, drives 100), each with a one-line reason; shown on a published page.
   - [x] Built Nov 11: 28 mechanics, 112 links checked against the code at 5.41. Page: `claude/design-doc.html`, local only (`Design.bat`); the old claude.ai copy is not kept up. Ranked list (most isolated first), matrix, readout per mechanic and pair, toggles to leave out room and tools and to count ideas.
@@ -61,6 +78,10 @@ Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs tes
   - [ ] Speed test first, with other heavy programs closed
   - [ ] Mockup in a separate copy, the owner approves it, then the game
   - Photo sites: Openverse and Wikimedia Commons both refused more downloads on 2026-12-23; start slowly and stop at a refusal
+- **New crest, and the same shape on the power button** `crestlogo` [Look, Room, Deck]: owner, 2026-12-24: "I want to redo the bird crest we have now hanging on the wall. I want it to have a simple distinctive shape with a good outline, so we can use that same shape as the shape on the power button, the part that lights up". Today the wall crest is a blue enamel shield with a gilt bird built from plain shapes (`Backdrop.DrawCrest`), and the button's cap shows the Birb Cube logo picture (`ControlDeck.DrawLogo`, `resources/birbbox_logo_white.png`).
+  - [ ] A few outlines for the owner to pick from, each shown as a plain silhouette, small, and lit on the button
+  - [ ] One shape file that both the wall crest and the button use
+  - [ ] Ask: does the new shape also replace the Birb Cube logo elsewhere (icon, puck plaque, wiki), or only on the button?
 - **3. Trees, perches and rock variety** `trees` [Garden, Simulation]: From the tofu test (owner, 2026-12-22): "we definitely need trees or something there is almost nothing standing in the world of interest besides birds and feeders"; birds need more places to go and roost; "rocks need more variety". After Core 1, before Core 2 (Core 4 needs places to nest). Cause: birds stay within 7 units of home (`SimTuning.HomeRadius`) in a 72-unit world, rocks are the only perch besides feeders, and every rock is the same low dome (`Rock`, drawn in `WorldDrawer`). Saplings that grow into small trees birds perch, roost and shelter in. Design: `vision.md` (The garden). Build sketch, questions and checks: `archive/next-session-plan-2026-11-09.md`, Trees.
   - [ ] Answer the questions: how many, growth time, dying, self-seeding, berries, fog near walls
   - [ ] Tree entity with growth, placed per world, saved
@@ -84,10 +105,15 @@ Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs tes
   - [ ] 10 hot reload and presets
   - [ ] 11 play log
   - [ ] 12 Dotburg Town hookup, Increment Valley report, kit audit check
+- **Save loose ends** `saveloose` [Saves]: Found while building 5.85.2 (2026-12-24), not fixed; wait for the owner's yes.
+  - [ ] The radio's station list (`WebStations.LoadDial`): a locked `my-stations.json` counts as broken and is replaced by the defaults
+  - [ ] A new kind of object nobody adds to `SaveGame.Capture` vanishes from the save without a word
+  - [ ] A save that fails on quit isn't told to the player
 - **Seeded GameRandom and old-save load check** `seedsave` [Tools]: Two day-one game rules brought in late (decided 2026-11-29, game kit ../claude/kit/game/README.md). Run --load-check after any save change.
   - [ ] GameRandom: one seeded generator for gameplay (seed saved with the world). Changed 2026-12-10: built in card `tools` Phase 0a, with `Rng` drawing from it so all existing callers are seeded
   - [ ] tests/saves/: one real save per FormatVersion still loadable (1, 2, 3 if you still have them; at least the current one)
-  - [ ] --load-check: loads every save in tests/saves/ headless, reports pass/fail per file, exits non-zero on a failure
+  - [x] 5.85.2: `--run load-check` (`LoadCheck.cs`) covers locked, broken and partly unknown saves, on a made garden or `--save <file>`
+  - [ ] Let it load every save in tests/saves/, pass/fail per file
 - **Player-placed rocks** `playerrocks` [Rocks]: Player can add rocks, big and small. Open: control (in-world, as the project prefers, or an ImGui stand-in first), moving and removing, limits. Build after 5.16 and 5.17 compile and pass testing. Rocks already save; birds, food, pool and lush ring must respect new ones. Estimate 80-150k tokens.
 - **Step 11: Storyteller, more events** `s11` [High, Step 11, Simulation]: The pacer, Hawk's Shadow, Murmuration, Windfall and bird records are built (5.22, see its test card). Still to come: Rare visitor (needs per-species conditions), Lost fledgling (needs a young-bird behavior), Gilded Hour (light effect plus extra feathers), Squabble (with 12b), then the migration stopover (reuse Murmuration). Questions: `archive/next-session-plan-2026-11-09.md`, Step 11.
   - [x] Answer the questions: which events, how often, how they're announced, out of view too
@@ -117,7 +143,8 @@ Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs tes
 - **Wiki: Version history page** `wikihistory` [Wiki]: wiki kit 1.1.0 (`../claude/kit/wiki/README.md`, Version history): add the skeleton's last page with `{{changelog}}` (Birb Engine 0.15.0 fills it from `CHANGELOG.md`), copy `CHANGELOG.md` to the output in the csproj, link it from the main page. Do it with the next wiki update. Dotburg 0.99.4 is the example.
 ## Ideas
 - **More nested tips** `moretips` [UI, Tips]: tips on event log lines and store items, left over from the finished card `nestedtips` (5.60.0).
-- **More bird reactions** `reactions` [Birds, Animation]: From research on other pet games, 2026-12-24; the owner picked the first three (regular's greeting, real fright, favorite-seed wiggle) to build and kept these for later. The idea behind all of them: tie the birds' body language to a cause instead of adding icons, so hearts stay rare; body first, icon second; strong reactions rarer than mild ones; never nag or guilt the player. Related cards: `anim` (look-at targets), `s12c`, `bonds`.
+- **Better bird modeling, the rest** `birdshapes` [Look, Animation]: steps 3 to 5 of the modeling research of 2026-12-24 (`../birb-references/mockups/2026-12-24-modeling-research/index.html`): wings that fold, a smoother chin and crest, crest moods and fluffing. Not approved yet. The chin fold may stay if the owner likes it as a little smile (asked, no answer yet).
+- **More bird reactions** `reactions` [Birds, Animation]: From research on other pet games, 2026-12-24; the owner picked the first three (built in 5.83.0, card `birdacts`) and kept these for later. The idea behind all of them: tie the birds' body language to a cause instead of adding icons, so hearts stay rare; body first, icon second; strong reactions rarer than mild ones; never nag or guilt the player. Related cards: `anim` (look-at targets), `s12c`, `bonds`.
   - [ ] Curious head tilt: the pointer rests near a calm bird; it turns, tilts its head, holds, maybe one soft peep. Wary birds lean away. (Small to medium)
   - [ ] Full and content: after a good meal it wipes its beak side to side, loosens its feathers, half-closes its eyes, a quiet warble. (Small to medium)
   - [ ] "Not for me": a Particular bird meets seed that isn't its favorite; it looks, pulls its head back, flicks a grain aside, hops off. No sad icon. Teaches tastes. (Medium)

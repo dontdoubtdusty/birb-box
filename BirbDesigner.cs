@@ -50,6 +50,7 @@ public class BirbDesigner
     // How fast the phase runs in each pose, about what BirdMover gives a bird of middling speed.
     private const float HopRate = 8.4f;
     private const float WalkRate = 5.6f;
+    private const float ActRate = 0.6f;    // a greeting, relief or delight, over and over
     private const float PeckRate = 6f;
 
     // PART EDITING
@@ -101,6 +102,7 @@ public class BirbDesigner
             case BirdPose.Peck: phase += dt * PeckRate; break;
             case BirdPose.Sip: phase += dt * BirdMover.SipRate; break;
             case BirdPose.Bathe: phase += dt * BirdMover.BathRate; break;
+            case BirdPose.Greet or BirdPose.Relief or BirdPose.Delight: phase = clock * ActRate; break;
         }
     }
 

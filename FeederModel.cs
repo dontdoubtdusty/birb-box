@@ -111,6 +111,18 @@ public class FeederModel
         }
     }
 
+    // A round clear thing in the same glass as the tube, spun from a side profile (LatheMesh): the store's jars.
+    // Draw it after what stands inside and behind it. The caller unloads the model.
+    public Model MakeGlass(Vector2[] profile, int segments) => LatheMesh.Build(profile, segments, shader);
+
+    public void DrawGlass(Model glass, Vector3 basePos, float scale, float yawDegrees, float lighten)
+    {
+        Raylib.SetShaderValue(shader, locPart, (int)Part.Glass, ShaderUniformDataType.Int);
+        Raylib.SetShaderValue(shader, locPaler, lighten, ShaderUniformDataType.Float);
+        Raylib.DrawModelEx(glass, basePos, Vector3.UnitY, yawDegrees, new Vector3(scale), new Color(255, 255, 255, (int)(255 * GlassAlpha)));
+        DrawStats.CountModel();
+    }
+
     // Hands the shader the seeds' colors and where each one's share ends, counted from the bottom. False if there are none.
     private bool SetSeeds(IReadOnlyList<(Color Color, float Share)> seeds)
     {

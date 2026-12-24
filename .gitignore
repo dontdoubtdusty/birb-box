@@ -30,8 +30,8 @@ birbcube-save*.json.tmp
 bugs/
 
 # Your settings (volumes, fullscreen, name tags, hand color)
-birbcube-settings.json
-birbcube-settings.json.tmp
+birbcube-settings*.json
+birbcube-settings*.json.tmp
 
 # Old files from when the game was called Birb Box (no longer read)
 birbbox-save*.json

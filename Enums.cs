@@ -28,5 +28,10 @@ public enum BirdPose
     Sip,          // drinking at the pool's edge: head down to scoop, then up to swallow
     Bathe,        // crouched in the shallows, wings fluttering
     ShakeOff,     // just out of a bath: fluffed up and shivering the water off
-    Squabble      // squaring up to another bird over fresh seed: puffed up, wings half open and flicking, head jabbing
+    Squabble,     // squaring up to another bird over fresh seed: puffed up, wings half open and flicking, head jabbing
+    // The four below go with Bird.Acts.cs
+    Greet,        // a regular is back: a wing stretch, then a tail flick
+    Fright,       // thin, tall and dead still
+    Relief,       // the fright is over: a big shake, then a fluff that settles
+    Delight       // its favorite seed: two happy hops, then a tail wag
 }

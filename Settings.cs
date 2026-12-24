@@ -23,37 +23,40 @@ public static class Settings
     // The settings as the game starts, before the file is read. The tools panel shows these as the hologram sliders' defaults.
     public static SettingsData Defaults { get; private set; } = new();
 
-    // No file yet means the defaults, which the game already starts with.
+    private static readonly SafeFile file = new(FilePath);
+    private static bool unread;    // the file is there but couldn't be opened: it is left alone until the next start
+
+    // No file yet means the defaults, which the game already starts with. A name this version doesn't know costs only
+    // that setting (KnownNames); a file that is no good is kept, and the one before it is used (SafeFile).
     public static void Load(GameEngine engine)
     {
         Defaults = Capture(engine);
         Defaults.Tuning = SimTuning.Defaults;    // not the live values, which change as you play
-        if (!File.Exists(FilePath)) return;
+        unread = false;
+        List<string> unknown = new();
         try
         {
-            SettingsData data = JsonSerializer.Deserialize<SettingsData>(File.ReadAllText(FilePath), Options) ?? new SettingsData();
-            Apply(data, engine);
+            SafeFile.Found found = file.Load(text => Apply(KnownNames.Read<SettingsData>(text, Options, unknown), engine));
+            if (found == SafeFile.Found.Previous) EventLog.Add($"Your settings couldn't be read ({file.Problem}), so the ones from the time before are in use.");
+            if (found == SafeFile.Found.Broken) EventLog.Add($"Your settings couldn't be read ({file.Problem}), so the defaults are in use.");
+            if (unknown.Count > 0) EventLog.Add($"Your settings have names this version doesn't know ({string.Join(", ", unknown)}), so those are at their defaults.");
         }
-        catch (Exception e)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            EventLog.Add($"Your settings couldn't be read ({e.Message}), so the defaults are in use.");
+            unread = true;
+            EventLog.Add($"Another program has your settings open ({e.Message}), so the defaults are in use, and changes to them won't be kept this time.");
         }
     }
 
-    // Like the world save: a temporary file first, then swapped in.
+    // Written in the background; Finish waits for it.
     public static void Save(GameEngine engine)
     {
-        try
-        {
-            string temp = FilePath + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(Capture(engine), Options));
-            File.Move(temp, FilePath, overwrite: true);
-        }
-        catch (Exception e)
-        {
-            EventLog.Add($"Your settings couldn't be saved: {e.Message}");
-        }
+        if (unread) return;
+        if (file.Failure is string why) EventLog.Add($"Your settings couldn't be saved last time: {why}");
+        file.Write(JsonSerializer.Serialize(Capture(engine), Options));
     }
+
+    public static void Finish() => file.Finish();
 
     private static SettingsData Capture(GameEngine engine)
     {

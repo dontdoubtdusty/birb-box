@@ -93,7 +93,7 @@ Birds fly in through the fog to seed they like. A line over each new bird's head
 A bird that finishes a good meal sometimes drops a feather. Click it before it fades; one that falls out of view waits for you, and shows on the map. Feathers are the money of the [[granary]], where you buy more seed and feeders.
 
 ## Visit the store
-Flip the BIRB / SHOP rocker on the control deck to SHOP to show the store in the cube. More shelves open as you collect new kinds of feathers. Flip back to BIRB to return.
+Flip the BIRB / SHOP rocker on the control deck to SHOP to show the store in the cube. More stalls open as you collect new kinds of feathers. Flip back to BIRB to return.
 
 == controls | Controls | Getting started
 @info Menu: Esc
@@ -188,6 +188,12 @@ Birb Cube is played with the mouse: picking birds, pouring seed and turning the 
 @see menu, regulars
 The garden saves every couple of minutes and when you quit: the birds, the regulars who are away, the seed, your feathers, the weather and the time of day. Settings are saved separately, so a New world keeps them.
 
+The save before the last one is kept beside it as birbcube-save.prev.json. If the last save turns out to be damaged, the garden goes back to that one and the game says so. A damaged save is kept too, with "broken" in its name.
+
+If another program has your save open when you start the game, a box asks you to try again. Close that program, or wait a moment, and pick Retry. Cancel closes the game and changes nothing.
+
+If your save holds something the game no longer has, such as an old kind of feeder, only that is left out. The game tells you what it was and keeps the save as it was, with "old" in its name.
+
 Only one copy of the game runs at a time, so two windows can never save over each other. Starting it again while it is open brings the open one to the front.
 
 Time does not pass while the game is closed; you come back to the hour you left. While the game is running, the birds keep living even with the box switched off or the store showing.
@@ -264,7 +270,7 @@ The [[bucket|seed bucket]]: the seed bags, Stir and Empty, the bucket itself, th
 ## Right column
 The garden's stats: how many birds and how much food are about, the time of day ("Day 3, Spring" and a dial), the [[weather]] word, and your [[feathers|feather collection]]: a colored dot and a count for each kind you have found. Rest your mouse on any of these (the counts, the time, the date, the dial, the weather or a dot) for a tip that explains it.
 
-Under the stats, the [[card|card]] of the selected bird or feeder, and the map of the world: it shows the birds, seed, feeders and any feathers waiting to be picked up (small diamonds). Click or drag it to move the view, and use its + and - to zoom. In the store the map becomes the Zoo Cam, a live view of the garden; click it to go back.
+Under the stats, the [[card|card]] of the selected bird or feeder, and the map of the world: it shows the birds, seed, feeders and any feathers waiting to be picked up (small diamonds). Click or drag it to move the view, and use its + and - to zoom. In the store the map becomes the Garden Cam, a live view of the garden; click it to go back.
 
 == garden | The garden | The garden
 @image shot:hologram
@@ -399,7 +405,7 @@ Rain spoils seed on the ground faster. Seed in feeders and on sprouts' seedheads
 @see weather, hawk
 A thunderstorm is a heavier rain spell that builds over about an hour, with thunder getting closer. Lightning lights up the clouds rather than flashing; the Esc menu's Settings can soften it or turn it off. From inside the [[holoview]], you sometimes see bolts far off over the treeline.
 
-Close thunder startles birds by their nerve, a little like the [[hawk]]: Faint-hearted birds scatter, others freeze. Rain-proud birds are less jumpy. Almost no birds arrive in a storm except Rain-proud ones.
+Close thunder startles birds by their nerve, a little like the [[hawk]]: Faint-hearted birds scatter, others freeze, then shake themselves out. Rain-proud birds are less jumpy. Almost no birds arrive in a storm except Rain-proud ones.
 
 == rainbows | Rainbows | Time and weather
 @info Seen from: The Hologram View only
@@ -489,7 +495,7 @@ The Esc menu's Settings set which birds show a name tag: birds you named, all bi
 @info Return: The same name, look and traits
 @cat Birds
 @see spots, traits, naming
-Most birds come back. A bird that leaves (for any reason but old age) may return later as a regular: the same name, look, traits, home and memories. Its card counts its visits, and it "has rejoined the chat". When a regular of a kind is away, many arrivals of that kind are that regular coming back.
+Most birds come back. A bird that leaves (for any reason but old age) may return later as a regular: the same name, look, traits, home and memories. Its card counts its visits, and it "has rejoined the chat". Once it is in, it says hello: it stretches a wing, flicks its tail and gives a two-note call. A heart shows over a regular that has come many times. When a regular of a kind is away, many arrivals of that kind are that regular coming back.
 
 Hearthbound birds and Oath-keepers come back most; Wayfarers may never return. Regulars and named birds drop feathers a little more often. Regulars remember where you fed them: see [[spots]].
 
@@ -509,6 +515,8 @@ Feed in the same places and your regulars will learn them.
 @cat Birds, Sound
 @see daynight, traits
 Birds call every so often, and hold their call if a neighbor has just called, so the garden never sounds crowded. They sing most at dawn and less in the evening, in the rain and at night. A Town Crier calls often and won't wait its turn; a Hushed bird seldom calls.
+
+Some calls have a reason: two notes from a [[regulars|regular]] that is back, one sharp note in a fright (the [[hawk]] or close thunder), and a short rising chirp over [[yourseed|its favorite seed]].
 
 == records | Records | Birds
 @info Kept: The last few things a bird lived through
@@ -581,7 +589,7 @@ A rare blue cousin of the [[emberwing]], with the same shape and a frosted crest
 
 Frostcrests lean Wayfarer, Hushed, Wary, Night Owl and Rain-proud. Once you have seen one, a Frostcrest can also mind the store's counter.
 
-Your first Blue Barley comes from the crate by the [[granary|store's]] door. See [[lure]].
+Your first Blue Barley comes from the crate by the [[granary|store's]] counter. See [[lure]].
 
 == designerspecies | Your own species | Species
 @info Feather: "<Name> Feather"
@@ -678,7 +686,7 @@ Point anywhere on it and pour. A gauge beside the feeder shows how full it is, a
 @see pouring, spots, traits
 Birds notice when your seed lands. Hungry birds close by look toward it, then hop or fly over. Fresh seed on the ground can start a squabble: two birds face off, the bolder or bigger one wins, and the loser flies off and avoids that pile for a while.
 
-The first bite of your seed shows a little sparkle over the bird. If it is the bird's favorite seed, a heart shows instead.
+The first bite of your seed shows a little sparkle over the bird. If it is the bird's favorite seed, a heart shows instead, and the bird hops, wags its tail and chirps.
 
 Birds also remember where they ate your seed: see [[spots]].
 
@@ -706,23 +714,25 @@ The right column lists each kind once you have collected your first, with a coun
 @info Pays in: Feathers
 @cat Feathers and the store
 @see feathers, seed, feeders, ledger, lure
-The Gilded Granary is a self-serve store the cube can show in place of the garden. Flip the rocker on the [[deck|control deck]] to SHOP; flip it to BIRB to go back, or click the Zoo Cam in the right column.
+The Gilded Granary is a small open-air market the cube can show in place of the garden: four stalls with striped awnings around a lantern pole. Turn it like the garden to look at it from any side. Flip the rocker on the [[deck|control deck]] to SHOP; flip it to BIRB to go back, or click the Garden Cam in the right column.
 
-## The shelves
-Each seed gets a section of the shelf once you hold a feather of the kind that pays for it: jars on the top boards, sacks on the bottom. Four sections fit on a page; arrows on the wall turn the page. Prices are in feathers; see [[seed]].
+## The stalls
+Each seed gets a stall once you hold a feather of the kind that pays for it: open sacks in front, clear jars full of that seed on the steps behind. The awning takes the seed's color; a gray awning means that stall has nothing to sell yet. The cards show the feather that pays and how many, one card for the jars and one for the sacks. See [[seed]].
 
-Click a jar or sack to see its price tag, with Buy and Cancel. Bought seed goes into its bag in the left column. A bought item is replaced on the shelf after a while.
+There are four stalls. If more kinds of seed than that are for sale, a signpost stands by the counter: More and Back swap which ones are out.
+
+Click a jar or sack to see its price tag, with Buy and Cancel. Bought seed goes into its bag in the left column. A bought item is replaced after a while.
 
 ## Feeders
-The two [[feeders]] stand on the floor at the ends of the shelf.
+The two [[feeders]] stand on the paving at the left and right, between the stalls.
 
 ## The counter
 A birb sits behind the counter and watches what you look at. Each [[seasons|season]] has its own shopkeeper, who stays until the next season begins, even if you close the game in between. The ledger book on the counter opens the [[ledger]], for trading feathers.
 
 ## The lure crate
-The crate by the door holds a jar of a rare bird's lure seed for 90 Common Feathers, or a mix worth as much: something to save up for. See [[lure]].
+The crate by the counter holds a jar of a rare bird's lure seed for 90 Common Feathers, or a mix worth as much: something to save up for. See [[lure]].
 
-When it is night in the garden, the store is lamp-lit.
+When it is night in the garden, the lantern and the strings of lights over the stalls come on.
 
 == ledger | The ledger | Feathers and the store
 @image shot:store-night
@@ -742,7 +752,7 @@ When a price tag says you are short, the ledger may help.
 @see frostcrest, granary, seed
 A rare species can't be drawn by ordinary seed. Each rare species has a lure seed, and until one of its birds has been seen in the cube, only that seed draws it. The [[frostcrest]]'s lure is Blue Barley.
 
-Since you can't have its Rare Feathers before you have met it, the store sells the lure on the crate by the door for 90 Common Feathers. Any mix pays: an Uncommon Feather counts as 3, the same as at the [[ledger]], so trading first gains nothing. If a feather is worth more than what is left to pay, you get the difference back in Common Feathers. Once you hold a Rare Feather, the lure gets a section of the shelf like any other seed, priced in Rare Feathers.
+Since you can't have its Rare Feathers before you have met it, the store sells the lure on the crate by the counter for 90 Common Feathers. Any mix pays: an Uncommon Feather counts as 3, the same as at the [[ledger]], so trading first gains nothing. If a feather is worth more than what is left to pay, you get the difference back in Common Feathers. Once you hold a Rare Feather, the lure gets a stall like any other seed, priced in Rare Feathers.
 
 Pour the lure seed and wait. A lured bird flies straight in. Once one has been spotted, the species also comes for its other seeds.
 
@@ -767,9 +777,11 @@ Birds react to events by their [[traits]], and remember them in their [[records]
 @see storyteller, traits, records
 A hawk's shadow crosses the garden in a straight line. It is the only danger in the game, and nobody gets hurt. Each bird it comes near reacts once, by its nerve:
 - A Watchman sees it coming from farther off and calls the alarm, and after that every bird reacts from farther off.
-- Faint-hearted birds scatter into the fog, Wary ones sometimes, average ones now and then; the rest freeze for a moment. No more than two birds scatter; after that the others only freeze.
+- Faint-hearted birds scatter into the fog, Wary ones sometimes, average ones now and then; the rest freeze for a moment, thin and tall with their feathers tight. No more than two birds scatter; after that the others only freeze.
 - A Stout-hearted bird eating at a feeder holds its place; elsewhere it freezes only briefly.
 - Bathers burst out of the water and scatter; nappers wake up first. Sleeping Night Owls sleep through it.
+One of the birds close together gives a sharp call. When a frozen bird relaxes, it shakes itself and fluffs up.
+
 Birds that scattered fly back near their homes one by one, about half a minute after the shadow has passed. Hawks come 45 minutes or more apart. Each bird that reacted gets a line in its [[records|record]].
 
 == murmuration | Murmuration | Events

@@ -198,7 +198,7 @@ public class HawkShadow : StoryEvent
         alarmSpot = watchman.Position;
         reacted.Add(watchman.EntityID);
         watchman.Startle();
-        watchman.Call();
+        watchman.CryOut();
         watchman.Freeze(Rng.Range(FreezeMin, FreezeMax));
         watchman.AddRecord("Called the alarm at the Hawk's Shadow");
     }

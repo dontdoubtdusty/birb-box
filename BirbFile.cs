@@ -71,8 +71,11 @@ public static class BirbFiles
     {
         try
         {
-            BirbFile? birb = JsonSerializer.Deserialize<BirbFile>(File.ReadAllText(PathFor(fileName)), Options);
-            if (birb?.Shape == null)
+            List<string> unknown = new();
+            string text = SafeFile.ReadText(PathFor(fileName)) ?? throw new FileNotFoundException("there is no such file");
+            BirbFile birb = KnownNames.Read<BirbFile>(text, Options, unknown);
+            if (unknown.Count > 0) EventLog.Add($"{fileName}.json has names this version doesn't know ({string.Join(", ", unknown)}), so those were left out.");
+            if (birb.Shape == null)
             {
                 EventLog.Add($"{fileName}.json has no birb shape in it.");
                 return null;
@@ -89,7 +92,7 @@ public static class BirbFiles
             }
             return birb;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidDataException)
         {
             EventLog.Add($"Couldn't open {fileName}.json: {e.Message}");
             return null;

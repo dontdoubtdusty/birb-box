@@ -31,6 +31,13 @@ public partial class BirbAnimator
     // How often each act is picked (shares, not chances; they needn't add up to 1)
     private const float FluffShare = 0.25f, StretchShare = 0.2f, PreenShare = 0.35f, ScratchShare = 0.2f;
 
+    // REACTIONS (Bird.Acts.cs). Fright: how thin and tall it goes.
+    private const float FrightStretch = 0.25f;     // taller and thinner
+    private const float FrightSleek = 0.07f;      // feathers pressed flat
+    private const float FrightHunchRate = 8f;     // out of a rain hunch this quickly (per second)
+    private const float ReliefFluff = 0.16f;
+    private const float DelightWag = 24f;         // degrees the tail swings each way
+
     // ROOSTING (asleep for the night)
     private const float RoostFluff = 0.1f;        // how puffed up
     private const float RoostSquash = 0.06f;      // how much lower and rounder it sits
@@ -92,7 +99,7 @@ public partial class BirbAnimator
         a.Blend = MathF.Min(1f, a.Blend + dt / BlendTime);
 
         MotionStyle style = bird.Shape.Style;
-        BirbMotion target = PoseMotion(a.Pose, a.Clock, bird.HopPhase, style);
+        BirbMotion target = PoseMotion(a.Pose, a.Clock, bird.PosePhase, style);
         a.Shown = BirbMotion.Lerp(a.From, target, MathEx.Smooth(a.Blend));
 
         BirbMotion shown = a.Shown;
@@ -103,7 +110,7 @@ public partial class BirbAnimator
             shown.TailPitch += MathF.Sin(done * MathF.PI) * style.TailFlick;
             shown.Squash -= MathF.Sin(MathF.Min(1f, done * 2f) * MathF.PI) * LandSquash;    // squash in the first half
         }
-        if (a.Pose != BirdPose.Roost) AddBlink(a, ref shown, dt);    // asleep: the eyes stay shut
+        if (a.Pose is not (BirdPose.Roost or BirdPose.Fright)) AddBlink(a, ref shown, dt);    // asleep the eyes stay shut, in a fright wide open
         AddIdleAct(a, ref shown, dt);
         AddHunch(a, bird, ref shown, dt);
         return shown;
@@ -112,9 +119,9 @@ public partial class BirbAnimator
     // In the rain a bird that minds it hunches up on the ground (not while flying, asleep or bathing), easing in and out.
     private static void AddHunch(BirdAnim a, Bird bird, ref BirbMotion m, float dt)
     {
-        bool onGround = a.Pose is not (BirdPose.Fly or BirdPose.Roost or BirdPose.Bathe);
+        bool onGround = a.Pose is not (BirdPose.Fly or BirdPose.Roost or BirdPose.Bathe or BirdPose.Fright);
         float target = onGround && !bird.Nature.RainProud ? Weather.Instance.Rain : 0f;
-        a.Hunch = a.Hunch < target ? MathF.Min(target, a.Hunch + HunchRate * dt) : MathF.Max(target, a.Hunch - HunchRate * dt);
+        a.Hunch = a.Hunch < target ? MathF.Min(target, a.Hunch + HunchRate * dt) : MathF.Max(target, a.Hunch - (a.Pose == BirdPose.Fright ? FrightHunchRate : HunchRate) * dt);
         if (a.Hunch <= 0f) return;
 
         m.Fluff += RainFluff * a.Hunch;
@@ -181,10 +188,7 @@ public partial class BirbAnimator
             case IdleAct.Stretch:
             {
                 // Reach the left wing out, tail lifting and head turning to match, then fold it back
-                float bump = MathF.Sin(done * MathF.PI);
-                m.WingStretch += bump * StretchAngle;
-                m.TailPitch += bump * 10f;
-                m.HeadYaw += bump * 15f;
+                AddStretch(ref m, MathF.Sin(done * MathF.PI));
                 break;
             }
             case IdleAct.Preen:
@@ -217,6 +221,14 @@ public partial class BirbAnimator
                 break;
             }
         }
+    }
+
+    // The left wing reached out, tail lifting and head turning to match. share: 0 folded, 1 all the way out.
+    private static void AddStretch(ref BirbMotion m, float share)
+    {
+        m.WingStretch += share * StretchAngle;
+        m.TailPitch += share * 10f;
+        m.HeadYaw += share * 15f;
     }
 
     // A random idle act, by the shares at the top.
@@ -259,11 +271,13 @@ public partial class BirbAnimator
 
     // ---------------- POSES ----------------
 
-    // The motion a pose aims for, with no blending. time: seconds; phase: the bird's HopPhase.
+    // The motion a pose aims for, with no blending. time: seconds; phase: the bird's PosePhase (its hop and peck rhythm, or
+    // how far through a greeting, relief or delight it is, 0 to 1).
     // Static so the Birb Designer can preview a pose without a real bird.
     public static BirbMotion PoseMotion(BirdPose pose, float time, float phase, MotionStyle style)
     {
         BirbMotion m = new BirbMotion();
+        if (pose is BirdPose.Greet or BirdPose.Relief or BirdPose.Delight) phase -= MathF.Floor(phase);    // the Designer runs them over and over
         float peck = MathF.Abs(MathF.Sin(phase));    // 0 to 1 and back for each peck
 
         switch (pose)
@@ -363,6 +377,55 @@ public partial class BirbAnimator
                 m.TailPitch = -10f + MathF.Sin(time * 11f) * 8f;
                 m.Bounce = MathF.Max(0f, MathF.Sin(time * 9f)) * style.HopHeight * 0.4f;
                 break;
+
+            case BirdPose.Greet:
+            {
+                // A long wing stretch with the head up, then the tail flicks up twice
+                float stretch = Envelope(Math.Clamp(phase / 0.62f, 0f, 1f), 0.3f, 0.3f);
+                float flick = Math.Clamp((phase - 0.62f) / 0.38f, 0f, 1f);
+                AddStretch(ref m, stretch);
+                m.HeadPitch = -8f * Envelope(phase, 0.15f, 0.2f);
+                m.TailPitch += MathF.Abs(MathF.Sin(flick * MathF.Tau)) * style.TailFlick;
+                break;
+            }
+
+            case BirdPose.Fright:
+                // Nothing here follows the time: it does not move at all
+                m.Squash = FrightStretch;
+                m.Fluff = -FrightSleek;
+                m.BodyPitch = -8f;
+                m.HeadPitch = 2f;
+                m.TailPitch = -10f;
+                break;
+
+            case BirdPose.Relief:
+            {
+                // Shakes itself hard from head to tail, then the feathers stand out and slowly settle
+                float shake = Envelope(Math.Clamp(phase / 0.55f, 0f, 1f), 0.15f, 0.35f);
+                m.Fluff = Envelope(phase, 0.2f, 0.5f) * ReliefFluff;
+                m.BodyLift = MathF.Sin(time * 55f) * 0.014f * shake;
+                m.HeadYaw = MathF.Sin(time * 30f) * 18f * shake;
+                m.HeadTilt = MathF.Sin(time * 30f + 1f) * 10f * shake;
+                m.WingFlap = MathF.Sin(time * 40f) * 8f * shake;
+                m.TailYaw = MathF.Sin(time * 35f) * 14f * shake;
+                break;
+            }
+
+            case BirdPose.Delight:
+            {
+                // Two hops on the spot, head up, then the tail wags as it settles
+                float hops = Math.Clamp(phase / 0.5f, 0f, 1f);
+                float lift = MathF.Abs(MathF.Sin(hops * MathF.Tau));
+                float wag = Envelope(Math.Clamp((phase - 0.4f) / 0.6f, 0f, 1f), 0.15f, 0.3f);
+                m.Bounce = lift * style.HopHeight;
+                m.Squash = lift * HopStretch;
+                m.LegTuck = lift * 25f;
+                m.HeadPitch = -10f * Envelope(phase, 0.15f, 0.2f);
+                m.HeadTilt = MathF.Sin(phase * MathF.Tau * 2f) * 8f;
+                m.TailPitch = 10f * wag;
+                m.TailYaw = MathF.Sin(phase * MathF.Tau * 5f) * DelightWag * wag;
+                break;
+            }
 
             case BirdPose.Fly:
                 m.WingSpread = style.WingSpread;

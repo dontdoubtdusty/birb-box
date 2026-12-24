@@ -1,5 +1,34 @@
 # Changelog
 
+## 5.85.2 (2026-12-24)
+- Your garden is much harder to lose. If another program has your save open when the game starts, the game waits, then asks you to try again. It used to start a new garden, which could be saved over yours.
+- If a save is damaged, the game goes back to the save before it and tells you. Every damaged save is kept.
+- If your save holds something this version doesn't know, such as a seed or feeder that is no longer in the game, only that is left out. The game names it and keeps a copy of the save as it was. It used to start a new garden.
+- Autosaves hold the game up for less time.
+
+## 5.85.1 (2026-12-24)
+- Birds look tidier up close. Folded wings end in a point instead of a square corner, tails have rounded ends, and the white speck that floated beside a bird's head is gone.
+- A sleeping Bramble Jay has pale eyelids that match its face. They were blue. Two stray black bits on its crest and tail are gone too.
+
+## 5.85.0 (2026-12-24)
+- The store is now a small open-air market, and it makes sense from every side as you turn it. Four stalls with striped awnings stand around a lantern pole, each awning in the color of the seed it sells. The round wall is gone.
+- Seed sits on steps under each awning: open sacks in front, jars behind. Cards show which feather pays and how many.
+- At night, strings of small lights come on over the stalls.
+- A stall with nothing to sell yet has a gray awning. The two front stalls fill first.
+- If there are ever more than four kinds of seed for sale, a signpost by the counter swaps which ones are out.
+
+## 5.84.0 (2026-12-24)
+- The store sells real seed. The jars are clear glass, full of the same corn, millet, thistle and barley you pour in the garden, and the open sacks and the barrel are heaped with it.
+- The live view of the garden you see while in the store is now called the Garden Cam. It was the Zoo Cam.
+
+## 5.83.1 (2026-12-24)
+- A big heap of seed going bad sinks as a heap of seed. It used to turn into a smooth dark dome with a few seeds around it.
+
+## 5.83.0 (2026-12-24)
+- A regular that comes back says hello: it stretches a wing, flicks its tail and gives a two-note call. A heart shows over the ones that have been coming for a long time.
+- A frightened bird looks frightened. Under the hawk's shadow or close thunder it goes thin and tall and keeps dead still, with one sharp call, then shakes itself out and fluffs up when it is over.
+- A bird that gets its favorite seed from you does a happy hop and wags its tail under the heart, with a short chirp.
+
 ## 5.82.2 (2026-12-24)
 - The bucket you pour from has the same shape as the one in the left column: smooth sides, a wide band around the rim, and a handle that hangs in front and swings out as it tips.
 

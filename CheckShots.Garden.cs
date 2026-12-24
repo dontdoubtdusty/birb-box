@@ -10,13 +10,15 @@ public static partial class CheckShots
     private static void GardenScenes(ToolRun run)
     {
         // The storybook birds (BirdSculpt.cs) held still on clear ground (last, so the scenes above keep
-        // their pictures): standing, their busier poses, asleep at night, and
-        // seen from inside the garden. The last picture is the same three as the old part birds (the Tab panel's switch).
+        // their pictures): standing, their busier poses, asleep at night and by day,
+        // the two jays, and seen from inside the garden, pecking birds up close too. The last picture is the same three as the old part birds (the Tab panel's switch).
         shots.Scene("storybook", () =>
         {
             Vector2 spot = ClearGround(3f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the birds");
-            (Species species, int look)[] first = { (Species.Emberwing, 0), (Species.Emberwing, 1), (Species.DuskDove, 0) };
-            (Species species, int look)[] second = { (Species.Emberwing, 0), (Species.Gildfinch, 0), (Species.Frostcrest, 0) };
+            (Species species, BirdLook look)[] first = { (Species.Emberwing, BuiltIn(Species.Emberwing)), (Species.Emberwing, BuiltIn(Species.Emberwing, 1)), (Species.DuskDove, BuiltIn(Species.DuskDove)) };
+            (Species species, BirdLook look)[] second = { (Species.Emberwing, BuiltIn(Species.Emberwing)), (Species.Gildfinch, BuiltIn(Species.Gildfinch)), (Species.Frostcrest, BuiltIn(Species.Frostcrest)) };
+            // The two jays are the owner's own species, whose files another PC may not have, so here an Emberwing wears their looks
+            (Species species, BirdLook look)[] jays = { (Species.Emberwing, Wearing(BirdSculpt.BrambleJay)), (Species.Emberwing, Wearing(BirdSculpt.Verdewing)), (Species.Emberwing, Wearing(BirdSculpt.BrambleJay)) };
             var cast = first;
             float cover = engine.Weather.FairCover;
             FairCover(0f);
@@ -44,7 +46,13 @@ public static partial class CheckShots
                     Pose("storybook-more-side", MathF.PI / 2f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
                     Pose("storybook-more-back", MathF.PI + 0.5f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
                     Pose("storybook-more-poses", 0.9f, BirdPose.Peck, BirdPose.Fly, BirdPose.Fly);
+                    cast = jays;
+                    Pose("storybook-jays", 0.6f, BirdPose.Idle, BirdPose.Idle, BirdPose.Roost);
+                    Pose("storybook-jays-side", MathF.PI / 2f, BirdPose.Idle, BirdPose.Idle, BirdPose.Roost);
+                    Pose("storybook-jays-back", MathF.PI + 0.5f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+                    Pose("storybook-jays-poses", 0.9f, BirdPose.Peck, BirdPose.Fly, BirdPose.Fly);
                     cast = first;
+                    Pose("storybook-asleep", 0.6f, BirdPose.Roost, BirdPose.Roost, BirdPose.Roost);
                     BirdSculptDrawing.Enabled = false;
                     Pose("storybook-off", 0.6f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
                     BirdSculptDrawing.Enabled = true;
@@ -55,6 +63,15 @@ public static partial class CheckShots
                     Pose("storybook-inside", 0.5f, BirdPose.Idle, BirdPose.Peck, BirdPose.Idle);
                     cast = second;
                     Pose("storybook-more-inside", 0.5f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+                    cast = jays;
+                    Pose("storybook-jays-inside", 0.5f, BirdPose.Idle, BirdPose.Idle, BirdPose.Roost);
+                    // Bent necks up close, where their shading has gone wrong twice (lessons.md, 5.64.0 and 5.73.0)
+                    engine.View.Zoom = 2.2f;
+                    cast = first;
+                    Pose("storybook-peck-close", 1.1f, BirdPose.Peck, BirdPose.Peck, BirdPose.Peck);
+                    cast = jays;
+                    Pose("storybook-jays-peck-close", 1.1f, BirdPose.Peck, BirdPose.Peck, BirdPose.Roost);
+                    engine.View.Zoom = 1f;
                     engine.Camera.LeaveHologramView();
                     FramesUntil(() => engine.Camera.Immersion <= 0f && !engine.Camera.IsChangingView, 900, "the way back out");
                 });
@@ -70,6 +87,17 @@ public static partial class CheckShots
                 Far();
             }
 
+            static BirdLook BuiltIn(Species species, int look = 0) => species.BuiltInLooks[look];
+
+            // A storybook bird on the Emberwing's shape, which sets its size
+            static BirdLook Wearing(BirdSculpt sculpt)
+            {
+                BirdLook emberwing = Species.Emberwing.BuiltInLooks[0];
+                BirbShape shape = emberwing.Shape.Copy();
+                shape.Sculpt = sculpt;
+                return new BirdLook(shape, emberwing.Size);
+            }
+
             // Sets the three down side by side, each in its pose and turned the same way, takes the picture, takes them away
             void Pose(string name, float heading, params BirdPose[] poses)
             {
@@ -78,7 +106,7 @@ public static partial class CheckShots
                 {
                     Vector2 at = spot + new Vector2((i - 1) * 1.05f, 0.2f);
                     Bird bird = new Bird(cast[i].species, "") { Quiet = true };
-                    bird.UseLook(cast[i].species.BuiltInLooks[cast[i].look]);
+                    bird.UseLook(cast[i].look);
                     bird.Position = new Vector3(at.X, Terrain.HeightAt(new Vector3(at.X, 0f, at.Y)) + bird.GroundY, at.Y);
                     bird.Heading = heading;
                     bird.HopPhase = MathF.PI / 2f;    // the bottom of a peck, the middle of a step
@@ -335,6 +363,44 @@ public static partial class CheckShots
             engine.View.Zoom = 1f;
             engine.View.JumpTo(home);
             Far();
+        });
+
+        // Big heaps of four seeds, fresh and then nearly rotted away: the grains must still cover the dark core (AddHeap).
+        shots.Scene("heaps", () =>
+        {
+            Vector2 clear = ClearGround(3f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the heaps");
+            engine.View.JumpTo(clear);
+            engine.View.Zoom = BirdZoom;
+            Close();
+            SeedType[] kinds = { SeedType.Corn, SeedType.Millet, SeedType.Thistle, SeedType.BlueBarley };
+            Bare(() =>
+            {
+                ParkMouse();
+                foreach ((string name, float rot) in new[] { ("heaps-fresh", 0f), ("heaps-turning", 1.2f), ("heaps-rotted", 1.9f) })
+                {
+                    ClearSeed();
+                    for (int i = 0; i < kinds.Length; i++)
+                    {
+                        Vector3 at = Terrain.OnGround(new Vector3(clear.X - 0.6f + 1.2f * (i % 2), 0f, clear.Y - 0.5f + i / 2));
+                        World.Instance.AddEntity(new Food(at, new() { [kinds[i]] = 12f }, age: Food.SettledAge + rot * Seeds.Get(kinds[i]).SpoilTime!.Value));
+                    }
+                    World.Instance.FlushChanges();
+                    Advance(Step);
+                    shots.Picture(name);
+                }
+                ClearSeed();
+            });
+            engine.View.Zoom = 1f;
+            engine.View.JumpTo(home);
+            Far();
+
+            // Takes away the seed on the ground in view
+            void ClearSeed()
+            {
+                foreach (Food old in World.Instance.GetAllEntities<Food>().Where(f => f.Feeder == null && f.Plant == null && engine.View.Contains(f.Position)).ToList())
+                    World.Instance.RemoveEntity(old);
+                World.Instance.FlushChanges();
+            }
         });
 
         // Every rock shape (RockShape.cs): all of them at noon, turned, at sunset and at night, then a bird sent up each one

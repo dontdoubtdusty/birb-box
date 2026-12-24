@@ -27,7 +27,7 @@ public class UIHandler
         "Click name on bird card: rename",
         "Click minimap: jump view   Map's +/- buttons: zoom",
         "Click feeder: select (its card has Move)",
-        "Store: click Zoo Cam to go back",
+        "Store: click Garden Cam to go back",
         "Radio: click buttons, drag or scroll knobs",
         "TV: click buttons, scroll over it for volume",
         "Tab: show/hide tools   F: fullscreen",

@@ -16,6 +16,7 @@ public struct BirbMotion
     public float WingSpread;    // 0 = folded, about 80 = spread out
     public float WingFlap;      // + raises the wings
     public float TailPitch;     // + lifts the tail
+    public float TailYaw;       // + swings the tail to its left (a wag)
     public float LegTuck;       // + swings both legs back
     public float LegSwing;      // + swings the left leg forward and the right leg back (walking)
     public float Squash;        // + stretches the body taller and thinner, - squashes it flatter and wider
@@ -39,6 +40,7 @@ public struct BirbMotion
             WingSpread = float.Lerp(a.WingSpread, b.WingSpread, t),
             WingFlap = float.Lerp(a.WingFlap, b.WingFlap, t),
             TailPitch = float.Lerp(a.TailPitch, b.TailPitch, t),
+            TailYaw = float.Lerp(a.TailYaw, b.TailYaw, t),
             LegTuck = float.Lerp(a.LegTuck, b.LegTuck, t),
             LegSwing = float.Lerp(a.LegSwing, b.LegSwing, t),
             Squash = float.Lerp(a.Squash, b.Squash, t),
@@ -90,7 +92,7 @@ public partial class BirbAnimator
                 move = new Vector3(0f, part.Scale.Y * (1f - open), 0f);
                 break;
             case PartRole.Tail:
-                turn = TurnX(m.TailPitch);
+                turn = Then(TurnX(m.TailPitch), TurnY(-m.TailYaw));    // the tail points back, so its left is a negative turn
                 break;
             case PartRole.Leg:
                 // forward is a negative turn; a scratch lifts only the left leg

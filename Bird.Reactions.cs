@@ -1,6 +1,7 @@
 using System.Numerics;
 
 // What a bird shows over its head when it starts eating seed you poured: a small sparkle, or a heart when it's its favorite seed.
+// An old friend coming back shows the heart too (Bird.Acts.cs).
 public enum BirdMark { None, Seed, Heart }
 
 // The bird's reactions to the seed you pour (Core 1, 5.43), a partial class with Bird.cs:
@@ -139,6 +140,7 @@ public partial class Bird
         rival = other;
         losesSquabble = loses;
         squabbleLeft = SquabbleTime;
+        act = null;
         squabbleCooldown = SquabbleRest;
     }
 

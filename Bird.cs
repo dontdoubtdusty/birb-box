@@ -4,7 +4,8 @@ using Raylib_cs;
 
 // What a bird is and the course of its life: identity, looks, personality, saving, the update that picks what it does, leaving,
 // and what events do to it. The rest of the class: Bird.Needs.cs (hunger, thirst, rest, eating), Bird.Night.cs (bedtime and
-// waking), Bird.Voice.cs (calls), Bird.Reactions.cs (your seed), Bird.Spots.cs (where you feed it).
+// waking), Bird.Voice.cs (calls), Bird.Reactions.cs (your seed), Bird.Acts.cs (greeting, fright, delight), Bird.Spots.cs (where
+// you feed it).
 public partial class Bird : Entity
 {
     // IDENTITY
@@ -88,7 +89,7 @@ public partial class Bird : Entity
     // STORYTELLER EVENTS (see Storyteller.cs)
     public bool FlockMember { get; private set; }      // passing through with a murmuration: stays hungry, no feathers, never a regular
     public bool Quiet { get; set; }                     // gets no "entered / left the chat" label (flock birds, birds scattered by the hawk)
-    private float frozenTimer;                          // > 0: keeping dead still (the Hawk's Shadow)
+    private float frozenTimer;                          // > 0: keeping dead still (the Hawk's Shadow, close thunder; Bird.Acts.cs)
     public bool Frozen => frozenTimer > 0f;
     // RECORDS: what it lived through ("Fled the Hawk's Shadow, day 12"), newest last; saved and carried with regulars
     private const int MaxRecords = 8;
@@ -317,21 +318,15 @@ public partial class Bird : Entity
             }
         }
 
-        // Frozen under the hawk's shadow: it keeps dead still where it is, head up, then carries on with what it was doing
-        if (frozenTimer > 0f && !Mover.Flitting && State is not (BirdState.Arriving or BirdState.Leaving))
-        {
-            frozenTimer -= dt;
-            Pose = BirdPose.LookAround;
-            return;
-        }
-
-        // Squaring up to another bird over fresh seed (Bird.Reactions.cs)
-        if (UpdateSquabble(dt)) return;
+        // Frozen with fright, squaring up to another bird over fresh seed (Bird.Reactions.cs), or in the middle of an act
+        // like a greeting (Bird.Acts.cs): it does only that
+        if (UpdateFright(dt) || UpdateSquabble(dt) || UpdateAct(dt)) return;
 
         switch (State)
         {
             case BirdState.Arriving:
                 Mover.UpdateArriving(dt);
+                if (greetsOnLanding && State == BirdState.Wandering) Greet();
                 break;
 
             case BirdState.Wandering:
@@ -421,6 +416,7 @@ public partial class Bird : Entity
         if (countVisit)
         {
             Visits++;
+            greetsOnLanding = true;
             FadeSpots();    // old habits fade a little each visit (Bird.Spots.cs)
         }
         returnsLater = true;
@@ -482,15 +478,13 @@ public partial class Bird : Entity
         Roosting = false;
         Napping = false;
         frozenTimer = 0f;
+        act = null;
         TargetFood = null;
         Mover.PickLeavingTarget();
         if (reason != null) EventLog.Add(reason);
     }
 
     // ---------------- STORYTELLER EVENTS ----------------
-
-    // Keeps dead still for this long (the Hawk's Shadow). Needs and age still run.
-    public void Freeze(float seconds) => frozenTimer = MathF.Max(frozenTimer, seconds);
 
     // Something gave it a fright: a napping bird wakes up.
     public void Startle()

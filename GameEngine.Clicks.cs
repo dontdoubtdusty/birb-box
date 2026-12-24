@@ -53,7 +53,7 @@ public partial class GameEngine
     }
 
     // In the store, clicking a jar, sack or feeder hangs its price tag where you clicked; the ledger on the counter opens
-    // the feather swap, and the arrows at the ends of the shelf turn its page.
+    // the feather swap, and the signpost's arrows swap which seeds are in the stalls.
     // Clicking anything else just closes an open tag or ledger; only the rocker leaves the store.
     private void ClickInStore()
     {

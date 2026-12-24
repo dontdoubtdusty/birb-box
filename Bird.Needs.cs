@@ -163,7 +163,11 @@ public partial class Bird
             if (TargetFood.TakeBite(Species, FavoriteSeed, out SeedType eaten, out bool poured))
             {
                 Hunger = MathF.Min(1f, Hunger + Food.NutritionPerBite * Nature.Nourish);
-                if (poured && !markedThisMeal) ShowMark(eaten == FavoriteSeed ? BirdMark.Heart : BirdMark.Seed);    // your seed: a mark over it
+                if (poured && !markedThisMeal)    // your seed: a mark over it, and a happy wiggle for its favorite
+                {
+                    ShowMark(eaten == FavoriteSeed ? BirdMark.Heart : BirdMark.Seed);
+                    if (eaten == FavoriteSeed) ShowDelight();
+                }
                 markedThisMeal = true;    // only a meal's first bite can show one
                 ateYoursThisMeal |= poured;
             }
@@ -194,6 +198,7 @@ public partial class Bird
     public void ForgetFood()
     {
         TargetFood = null;
+        act = null;    // a feeder it stood on may be gone
         if (State == BirdState.SeekingFood || State == BirdState.Eating) State = BirdState.Wandering;
     }
 }

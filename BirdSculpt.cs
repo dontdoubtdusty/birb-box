@@ -65,7 +65,7 @@ public class BirdSculpt
     public static readonly BirdSculpt BrambleJay = new("jay",
         main: Rgb(78, 88, 162), mark: Rgb(24, 22, 30), pale: Rgb(172, 134, 128),
         wing: Rgb(26, 78, 178), wingDark: Rgb(22, 22, 36), beak: Rgb(38, 34, 40), leg: Rgb(52, 44, 50))
-        { Vent = Rgb(198, 176, 174), WingTint = Rgb(70, 82, 158), WingEdge = Rgb(200, 178, 176) };
+        { Vent = Rgb(198, 176, 174), WingTint = Rgb(70, 82, 158), WingEdge = Rgb(200, 178, 176), Lid = Rgb(176, 158, 158) };
 
     // From the owner's approved photos (../birb-references/green-jay)
     public static readonly BirdSculpt Verdewing = new("greenjay",

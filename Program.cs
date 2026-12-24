@@ -13,7 +13,8 @@ public class Program
     //                         playtest [--minutes <n>] (PlaytestBot.cs, a bot plays; default 60 sim minutes),
     //                         record [--seconds <n>] and replay [--in <file>] (InputRuns.cs),
     //                         chaos [--minutes <n>] [--plant] (ChaosRun.cs, random input; finds go to Reports\chaos\found\),
-    //                         colors (ColorsRun.cs, text and background pairs for contrast-check.js; Contrast.bat)
+    //                         colors (ColorsRun.cs, text and background pairs for contrast-check.js; Contrast.bat),
+    //                         load-check [--save <file>] (LoadCheck.cs: locked, broken and partly unknown saves; run after any save change)
     //   --wiki-shots <folder> the same as --run wiki-shots --out <folder> (tools/make-wiki-images.ps1 uses it)
     static void Main(string[] args)
     {
@@ -34,6 +35,12 @@ public class Program
         // One copy per save: a second start brings the running one to the front and quits (Birb Engine SingleInstance).
         using SingleInstance? onlyCopy = SingleInstance.Claim(SaveGame.FilePath);
         if (onlyCopy == null) return;
+
+        // The garden's files have to be readable before anything starts: without them the game would grow a new one.
+        while (SaveGame.InUse() is (string file, string why))
+        {
+            if (!AskAgain("Birb Cube can't open your garden", $"Your garden is safe, but this file can't be opened right now. Another program may be using it, such as a virus scanner or a backup.\n\n{file}\n\n{why}\n\nRetry tries again. Cancel closes Birb Cube and changes nothing.")) return;
+        }
 
         try
         {
@@ -61,6 +68,7 @@ public class Program
             ["replay"] = run => Sandboxed(run).RunTool(run, r => InputRuns.Replay(GameEngine.Instance, r)),
             ["chaos"] = run => Sandboxed(run).RunTool(run, r => ChaosRun.Run(GameEngine.Instance, r)),
             ["colors"] = run => new GameEngine().RunTool(run, r => ColorsRun.Run(GameEngine.Instance, r)),
+            ["load-check"] = run => Sandboxed(run).RunTool(run, r => LoadCheck.Run(GameEngine.Instance, r)),
         };
         string version = GameEngine.Version.Replace("Birb Cube ", "");
         Harness.Run(args, "Birb Cube", version, modes);
@@ -105,6 +113,23 @@ public class Program
         const uint ErrorIcon = 0x10;
         MessageBoxW(IntPtr.Zero, $"{e.Message}\n\nThe details were saved to:\n{file}", "Birb Cube crashed", ErrorIcon);
     }
+
+    // Something the player has to read, in a box over the game.
+    public static void Tell(string title, string text)
+    {
+        const uint InfoIcon = 0x40;
+        MessageBoxW(IntPtr.Zero, text, title, InfoIcon | InFront);
+    }
+
+    // A box with Retry and Cancel. True for Retry.
+    private static bool AskAgain(string title, string text)
+    {
+        const uint RetryCancel = 0x5, WarningIcon = 0x30;
+        const int Retry = 4;
+        return MessageBoxW(IntPtr.Zero, text, title, RetryCancel | WarningIcon | InFront) == Retry;
+    }
+
+    private const uint InFront = 0x10000 | 0x40000;    // brought to the front, and kept above a fullscreen game
 
     // Windows' own message box, so no extra UI library is needed
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]

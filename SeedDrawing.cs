@@ -44,7 +44,8 @@ public partial class WorldDrawer
     private const float HeapTilt = 0.5f, StragglerTilt = 0.25f;    // how far grains lean over (radians)
     private const int CoreFrom = 20, CoreFull = 40;                 // heap grains before the core starts to show, and is full size
     private const float CoreShrink = 0.75f;       // the core's size as a share of the heap, so it stays under the grains
-    private const float CoreDarken = 0.4f;
+    private const float CoreDarken = 0.4f, CoreDarkenRotted = 0.65f;    // its shade, fresh and rotted through
+    private const float CoreSink = 0.65f, CoreNarrow = 0.15f;           // how much of its height and width it loses as it rots, so it stays under the sinking grains
 
     private Mesh grainRoundMesh;    // unit-sized, stretched to fit
     private Mesh grainBlockMesh;
@@ -197,6 +198,7 @@ public partial class WorldDrawer
         }
 
         // The core: a dark squashed ball half under the ground, just inside the heap, growing in as the heap does
+        // and sinking with the grains as they rot
         if (!inTray && heapGrains >= CoreFrom)
         {
             float grow = Math.Clamp((heapGrains - CoreFrom) / (float)(CoreFull - CoreFrom), 0f, 1f);
@@ -204,8 +206,9 @@ public partial class WorldDrawer
             float coreHeight = SeedHeap.Height(coreVolume, coreRadius);
             SeedLayer top = food.Layers[^1];
             float topGone = Math.Clamp((food.Rot(top) - 0.5f) / (Food.FadeAfter - 0.5f), 0f, 1f);
-            Vector3 coreColor = ToFloats(Palette.Mix(Seeds.Get(top.Seed).Color, RotColor, topGone)) * CoreDarken;
-            Vector3 coreSize = new Vector3(coreRadius, coreHeight, coreRadius) * (2f * CoreShrink * grow);
+            Vector3 coreColor = ToFloats(Palette.Mix(Seeds.Get(top.Seed).Color, RotColor, topGone)) * float.Lerp(CoreDarken, CoreDarkenRotted, topGone);
+            float coreWide = coreRadius * (1f - CoreNarrow * topGone), coreTall = coreHeight * (1f - CoreSink * topGone);
+            Vector3 coreSize = new Vector3(coreWide, coreTall, coreWide) * (2f * CoreShrink * grow);
             AddGrain(GrainMesh.Round, local, Quaternion.Identity, coreSize * view.Zoom, coreColor, view);
         }
 
@@ -332,7 +335,7 @@ public partial class WorldDrawer
     private static float Pick(SeedLayer layer, int g, int purpose) => Rng.Fixed(layer.Id, g, purpose);
 
     // Adds one grain to its batch. boxPos is in box space; the grain is turned with the hologram.
-    // Its color rides in the transform's unused bottom row (grain.vs takes it out). Raylib wants the matrix transposed.
+    // Its color rides along in the transform (GrainTransform).
     private void AddGrain(GrainMesh mesh, Vector3 boxPos, Quaternion turn, Vector3 scale, Vector3 color, ViewWindow view) =>
         AddToBatches(mesh, Matrix4x4.CreateScale(scale)
                          * Matrix4x4.CreateFromQuaternion(turn)
@@ -345,10 +348,7 @@ public partial class WorldDrawer
 
     private void AddToBatches(GrainMesh mesh, Matrix4x4 transform, Vector3 color)
     {
-        transform.M14 = color.X;
-        transform.M24 = color.Y;
-        transform.M34 = color.Z;
-        transform = Matrix4x4.Transpose(transform);
+        transform = GrainTransform(transform, color);
 
         switch (mesh)
         {
@@ -358,6 +358,15 @@ public partial class WorldDrawer
             case GrainMesh.Round: AddToBatch(ref roundBatch, ref roundCount, transform); break;
             default: AddToSeedBatch(mesh, transform); break;
         }
+    }
+
+    // Packs a color into a transform's unused bottom row, the way grain.vs reads it. The store's seed uses it too (StoreSeed).
+    public static Matrix4x4 GrainTransform(Matrix4x4 transform, Vector3 color)
+    {
+        transform.M14 = color.X;
+        transform.M24 = color.Y;
+        transform.M34 = color.Z;
+        return Matrix4x4.Transpose(transform);
     }
 
     private static void AddToBatch(ref Matrix4x4[] batch, ref int count, Matrix4x4 transform)

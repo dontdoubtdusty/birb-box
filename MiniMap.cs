@@ -5,7 +5,7 @@ using Raylib_cs;
 // The world map screen at the bottom of the right side column (SidePanels gives it MapSlot).
 // It shows rocks, food, feeders, feathers waiting to be picked up, birds and the view square. Click or drag on it to move the view,
 // scroll on it to zoom, or use the +/- buttons to jump between the fixed zoom levels.
-// While the box shows the store, it becomes a zoo camera: a live look at the birds. Clicking it goes back to them.
+// While the box shows the store, it becomes a garden camera: a live look at the birds. Clicking it goes back to them.
 public class MiniMap
 {
     // LAYOUT
@@ -19,7 +19,7 @@ public class MiniMap
     // Screen rectangles, recalculated every frame so they follow window resizes.
     private Rectangle panelRect, mapArea, zoomOutButton, zoomInButton;
     private bool dragging = false;
-    private bool zooCamHovered = false;
+    private bool gardenCamHovered = false;
 
     // Map zoom: 1 shows the whole world. It follows the hologram's zoom so the map
     // always shows about MapSpan times the hologram's width (see FollowHologramZoom).
@@ -35,10 +35,10 @@ public class MiniMap
         if (engine.Mode.InStore)
         {
             dragging = false;
-            HandleZooCamClick(engine, mouseBlockedByImGui);
+            HandleGardenCamClick(engine, mouseBlockedByImGui);
             return;
         }
-        zooCamHovered = false;
+        gardenCamHovered = false;
         HandleDragging(engine, mouseBlockedByImGui);
         HandleZoomButtons(engine, mouseBlockedByImGui);
         HandleWheel(engine, mouseBlockedByImGui);
@@ -58,14 +58,14 @@ public class MiniMap
         zoomOutButton = new Rectangle(right - ButtonSize * 2 - 4, buttonY, ButtonSize, ButtonSize);
     }
 
-    // In the store, clicking the zoo camera fogs the box back to the birds.
-    private void HandleZooCamClick(GameEngine engine, bool mouseBlockedByImGui)
+    // In the store, clicking the garden camera fogs the box back to the birds.
+    private void HandleGardenCamClick(GameEngine engine, bool mouseBlockedByImGui)
     {
         Vector2 mouse = UiSpace.Mouse;
-        zooCamHovered = !mouseBlockedByImGui && !engine.Mode.IsSwitching && !engine.Tag.IsMouseOver(engine.Store)
+        gardenCamHovered = !mouseBlockedByImGui && !engine.Mode.IsSwitching && !engine.Tag.IsMouseOver(engine.Store)
                         && Raylib.CheckCollisionPointRec(mouse, mapArea);
 
-        if (zooCamHovered && Input.IsMouseButtonPressed(MouseButton.Left))
+        if (gardenCamHovered && Input.IsMouseButtonPressed(MouseButton.Left))
         {
             engine.Mode.SwitchTo(BoxScene.Birds);
         }
@@ -168,7 +168,7 @@ public class MiniMap
         UiDraw.Panel(panelRect, accent);
         if (engine.Mode.InStore)
         {
-            DrawZooCamera(engine, accent);
+            DrawGardenCamera(engine, accent);
             return;
         }
         UiText.Draw("WORLD MAP", (int)panelRect.X + Pad, (int)panelRect.Y + Pad, HeaderSize, accent);
@@ -266,23 +266,23 @@ public class MiniMap
         Raylib.EndScissorMode();
     }
 
-    // The renderer's zoo camera texture, with a blinking REC light and a LIVE label over it.
-    private void DrawZooCamera(GameEngine engine, Color accent)
+    // The renderer's garden camera texture, with a blinking REC light and a LIVE label over it.
+    private void DrawGardenCamera(GameEngine engine, Color accent)
     {
-        UiText.Draw("ZOO CAM", (int)panelRect.X + Pad, (int)panelRect.Y + Pad, HeaderSize, accent);
+        UiText.Draw("GARDEN CAM", (int)panelRect.X + Pad, (int)panelRect.Y + Pad, HeaderSize, accent);
 
         // Render textures are stored upside down, so the source height is negative.
         Texture2D feed = engine.Renderer.FeedTexture.Texture;
         Rectangle source = new Rectangle(0, 0, feed.Width, -feed.Height);
         Raylib.DrawTexturePro(feed, source, mapArea, Vector2.Zero, 0f, Color.White);
-        Raylib.DrawRectangleLinesEx(mapArea, zooCamHovered ? 2f : 1f, Raylib.Fade(accent, zooCamHovered ? 1f : 0.4f));
+        Raylib.DrawRectangleLinesEx(mapArea, gardenCamHovered ? 2f : 1f, Raylib.Fade(accent, gardenCamHovered ? 1f : 0.4f));
 
         int x = (int)mapArea.X + 8, y = (int)mapArea.Y + 8;
         bool blinkOn = (int)(Input.GetTime() * 2) % 2 == 0;
         if (blinkOn) Raylib.DrawCircle(x + 4, y + 6, 4f, new Color(230, 60, 50, 255));
         UiText.Draw("REC", x + 12, y, HeaderSize, Palette.Text);
         int bottom = (int)(mapArea.Y + mapArea.Height);
-        if (zooCamHovered)
+        if (gardenCamHovered)
         {
             const string Hint = "CLICK TO RETURN";
             Raylib.DrawRectangle((int)mapArea.X, bottom - 24, (int)mapArea.Width, 24, Raylib.Fade(Palette.PanelDark, 0.85f));

@@ -11,13 +11,13 @@ using Raylib_cs;
 // Store space: (0, 0, 0) is the middle of the box's floor, before the store is turned by Yaw.
 // The shop was laid out small, so store space is scaled up by Scale to fill the box.
 //
-// The room is round: a horseshoe wall with its opening at the front (+Z), shelves curving along the back,
-// and the counter in the middle facing the opening. Angles around the room are measured from the front (+Z)
-// toward +X, in radians (see OnCircle).
+// The store is a small market square, open all the way round: four stalls around a lantern pole, the counter in the gap at
+// the front (+Z), deliveries in the gap at the back, a feeder in each side gap. Angles around the square are measured from
+// the front (+Z) toward +X, in radians (see At). MarketStall draws the square and knows what hides what from the mouse.
 //
-// SHELVES: each seed whose feather tier you hold gets a section of the shelf (four to a page, the first on the left)
-// stocked with that seed, priced in the feathers of the tier it is for (FeatherTiers.ForSeed). A rare species' lure seed has no section until you
-// hold a feather of its tier, so it sits on the crate by the door and takes any mix of feathers, counted by worth, until then.
+// STALLS: each seed whose feather tier you hold gets a stall (four to a page, the front two first)
+// stocked with that seed, priced in the feathers of the tier it is for (FeatherTiers.ForSeed). A rare species' lure seed has no stall until you
+// hold a feather of its tier, so it sits on the crate by the counter and takes any mix of feathers, counted by worth, until then.
 public class SeedStore
 {
     public const string Name = "The Gilded Granary";
@@ -25,54 +25,48 @@ public class SeedStore
     public const float Scale = 2.4f;     // scene units per store unit
     public float Yaw = 0f;               // how far the store is turned, in radians (the birds' turn less a half turn, so its front faces south; see GameEngine)
 
-    // ROOM LAYOUT (store units)
-    public const float WallRadius = 1.75f;
-    public const float WallOpening = MathF.PI / 4f;        // the wall leaves this much open either side of the front
+    // STALLS (store units): which way each one faces. The front two fill first, so a new store shows what it has.
+    private const float Degree = MathF.PI / 180f;
+    public static readonly float[] SlotAngles = { 315f * Degree, 45f * Degree, 225f * Degree, 135f * Degree };
 
-    // SHELVES: the top of each board, and the arc they curve along at the back of the room
-    public static readonly float[] ShelfHeights = { 0.5f, 0.95f, 1.4f };
-    public const float ShelfRadius = 1.55f;                // middle of the shelf boards, just inside the wall
-    public const float ShelfStart = 95f * MathF.PI / 180f;
-    public const float ShelfEnd = 245f * MathF.PI / 180f;
-
-    // SECTIONS: the shelf arc is cut into equal sections, one per seed; slot 0 is on the left (the ShelfEnd side).
-    public const int SectionsPerPage = 4;
-    private const float SectionGap = 2f * MathF.PI / 180f;    // empty board either side of a section
-    private const int JarsPerRow = 3;                          // jars on each of the top two boards of a section
-    private const int SacksPerSection = 2;                     // sacks on the bottom board of a section
+    // The three steps of a stall, outside in: how far out the step's middle is, how high its top is, and how deep it is
+    public static readonly (float Radius, float Top, float Deep)[] Steps = { (1.42f, 0.3f, 0.3f), (1.18f, 0.5f, 0.22f), (0.98f, 0.7f, 0.22f) };
+    private const int JarsPerRow = 3, SacksPerRow = 2;         // jars on each of the inner two steps, sacks on the outer one
+    private const float JarGap = 0.23f, SackGap = 0.5f;        // from the middle of one to the next; the sacks leave room for their price card
     private const float MinShelfTaste = 0.2f;                  // a seed is for sale if some species likes it at least this much (the same cut as a favorite seed)
-
-    public static float SectionWidth => (ShelfEnd - ShelfStart) / SectionsPerPage;
-
-    // The angle at the middle of a section's shelf, for slot 0 (left) to 3 (right).
-    public static float SlotAngle(int slot) => ShelfEnd - SectionWidth * (slot + 0.5f);
+    public static int StallsPerPage { get; set; } = SlotAngles.Length;    // only the check shots lower it, to see the signpost with few seeds
 
     // What's for sale: the jars and sacks on this page, the lure seed on the crate, and the two feeders.
     public List<ShelfItem> Stock { get; } = new();
 
-    // Things you click that aren't for sale: the ledger on the counter and the shelf's page arrows.
+    // Things you click that aren't for sale: the ledger on the counter and the signpost's two arrows.
     public List<ShelfItem> Controls { get; } = new();
     public ShelfItem LedgerBook { get; }
 
-    // The seeds with a section on this page, left to right.
+    // The seeds with a stall on this page, in the order of SlotAngles.
     public List<SeedType> PageSeeds { get; } = new();
     public int Page { get; private set; }
     public int PageCount { get; private set; } = 1;
-    private List<SeedType> shelfSeeds = new();             // every seed with a section, over all pages
+    private List<SeedType> shelfSeeds = new();             // every seed with a stall, over all pages
 
-    // The crate by the door holds lure seed for rare species not yet collected.
-    private const float CrateAngle = 305f * MathF.PI / 180f;
-    private const float CrateRadius = 1.25f;
-    private const float CrateTop = 0.36f;
+    // The crate by the counter holds lure seed for rare species not yet collected; a barrel of corn stands on the other side.
+    public const float CrateAngle = 335f * Degree;
+    public const float CrateTop = 0.36f;
+    public static readonly Vector3 CrateSpot = At(CrateAngle, 1.8f, 0f);
+    public static readonly Vector3 BarrelSpot = At(25f * Degree, 1.8f, 0f);
     private const int MaxLureJars = 2;
 
-    // COUNTER AND KEEPER: the counter faces the opening; the keeper stands behind it on a stool
-    public static readonly Vector3 CounterSpot = new Vector3(0f, 0f, 0.2f);
+    // COUNTER AND KEEPER: the counter fills the front gap; the keeper stands behind it on a stool
+    public static readonly Vector3 CounterSpot = new Vector3(0f, 0f, 1.1f);
     public const float CounterTop = 0.76f;
-    public static readonly Vector3 KeeperSpot = new Vector3(0f, 0f, -0.3f);
+    public static readonly Vector3 KeeperSpot = new Vector3(0f, 0f, 0.62f);
     public Shopkeeper Keeper { get; } = new Shopkeeper();
 
-    // FEEDERS: the two feeders stand on the floor near the shelf ends, drawn this many scene units per model unit
+    // THE SIGNPOST between the counter and the barrel, only there when there are more seeds than stalls: a board to go on, one to go back
+    public static readonly Vector3 SignpostSpot = new Vector3(0.55f, 0f, 1.45f);
+    private const float NextBoardHeight = 1.0f, BackBoardHeight = 0.82f;
+
+    // FEEDERS: the two feeders stand on the ground in the side gaps, drawn this many scene units per model unit
     // (the bird world draws them at Feeders.WorldScale, the shop's other things at Scale).
     public const float FeederShopScale = 2.2f;
 
@@ -86,11 +80,7 @@ public class SeedStore
     private readonly Dictionary<string, float> waiting = new();
     private int seenPurseVersion = -1, seenBirdsVersion = -1;
 
-    // The air recycler's blades turn slowly. It's ship machinery, so it keeps going when the birds are paused.
-    public float FanAngle { get; private set; }
-    private const float FanSpeed = 1.2f;    // radians per second
-
-    // THE LAMP under the air recycler: the keeper switches it on as the bird world gets dark, like a shop lit up at night.
+    // THE LAMP on the pole, and the strings of lights: the keeper switches them on as the bird world gets dark.
     // It follows the world's clock even while the box shows the birds, so it's already on when you walk in after dark.
     public float LampLevel { get; private set; }     // how bright it is right now: 0 off, 1 fully on
     private const float LampOnDarkness = 0.35f;      // switched on once the world is this dark (DayLight.Darkness)
@@ -112,10 +102,9 @@ public class SeedStore
     // showing: the box is showing the store, so a shift change gets a line in the log.
     public void Update(float dt, bool showing)
     {
-        FanAngle += FanSpeed * dt;
         UpdateLamp(dt, WorldClock.Instance.Light.Darkness);
 
-        // New shelves open when a feather tier is collected for the first time (or a species changes)
+        // New stalls open when a feather tier is collected for the first time (or a species changes)
         FeatherPurse purse = GameEngine.Instance.Feathers;
         if (purse.Version != seenPurseVersion || Birds.Version != seenBirdsVersion) RebuildShelves();
 
@@ -169,7 +158,7 @@ public class SeedStore
         SelectedItem = null;
         if (!VisitedBefore)
         {
-            EventLog.Add($"Welcome to {Name}, purveyors of fine seed since the year 1312. A seed's shelf opens once you hold a feather of the tier that buys it. Click a jar or sack to see its price.");
+            EventLog.Add($"Welcome to {Name}, purveyors of fine seed since the year 1312. A seed's stall opens once you hold a feather of the tier that buys it. Click a jar or sack to see its price.");
             VisitedBefore = true;
         }
         EventLog.Add($"{Keeper.Name} is minding the counter today.");
@@ -181,19 +170,21 @@ public class SeedStore
         HoveredItem = null;
     }
 
-    // Finds the item under the mouse, only things still on the shelf and arrows that lead somewhere.
+    // Finds the item under the mouse, only things still for sale, arrows that lead somewhere, and nothing behind an awning or a stall.
     // active: the store is showing and the mouse isn't over something else.
     public void UpdateHover(Ray sceneRay, bool active)
     {
         HoveredItem = null;
         if (!active) return;
 
+        Matrix4x4 back = Matrix4x4.CreateRotationY(-Yaw);
+        Vector3 from = Vector3.Transform(sceneRay.Position, back) / Scale, direction = Vector3.Transform(sceneRay.Direction, back);
         float bestDistance = float.MaxValue;
         foreach (ShelfItem item in Stock.Concat(Controls))
         {
             if (!item.OnShelf || !IsEnabled(item)) continue;
             RayCollision hit = Raylib.GetRayCollisionSphere(sceneRay, ToScene(item.Center), item.PickRadius * Scale);
-            if (hit.Hit && hit.Distance < bestDistance)
+            if (hit.Hit && hit.Distance < bestDistance && !MarketStall.Blocks(from, direction, hit.Distance / Scale))
             {
                 HoveredItem = item;
                 bestDistance = hit.Distance;
@@ -209,7 +200,7 @@ public class SeedStore
         _ => true,
     };
 
-    // Turns the shelf one page (-1 back toward the first seed, +1 on to later ones).
+    // Turns the stalls one page (-1 back toward the first seed, +1 on to later ones).
     public void TurnPage(int direction)
     {
         int page = Math.Clamp(Page + direction, 0, PageCount - 1);
@@ -260,19 +251,20 @@ public class SeedStore
         return Vector3.Transform(storePos * Scale, Matrix4x4.CreateRotationY(Yaw));
     }
 
-    // The point at this angle around the room (0 = the front, +Z), this far from the middle, at height y.
-    public static Vector3 OnCircle(float angle, float radius, float y)
+    // The point at this angle around the square (0 = the front, +Z), this far from the middle, at height y, then moved side
+    // to the right, as someone standing outside and looking in sees it.
+    public static Vector3 At(float angle, float radius, float y, float side = 0f)
     {
-        return new Vector3(MathF.Sin(angle) * radius, y, MathF.Cos(angle) * radius);
+        return new Vector3(MathF.Sin(angle) * radius + MathF.Cos(angle) * side, y, MathF.Cos(angle) * radius - MathF.Sin(angle) * side);
     }
 
-    // ---------------- STOCKING THE SHELVES ----------------
+    // ---------------- STOCKING THE STALLS ----------------
 
     // The feather tier that buys a seed, or null if no species likes it enough for it to be sold. Wild seed is never sold.
     public static FeatherTier? TierOf(SeedType seed) =>
         seed == SeedType.Wild ? null : FeatherTiers.ForSeed(seed, MinShelfTaste);
 
-    // Works out which seeds have a section and puts the right things on the shelves for the current page. Bought items
+    // Works out which seeds have a stall and puts the right things in the stalls for the current page. Bought items
     // keep their restock timers across the change. Called when a tier is first collected, a species changes, or the page turns.
     private void RebuildShelves()
     {
@@ -295,12 +287,12 @@ public class SeedStore
             .OrderBy(pair => pair.Tier!.Index)
             .Select(pair => pair.Seed)
             .ToList();
-        PageCount = Math.Max(1, (shelfSeeds.Count + SectionsPerPage - 1) / SectionsPerPage);
+        PageCount = Math.Max(1, (shelfSeeds.Count + StallsPerPage - 1) / StallsPerPage);
         Page = Math.Clamp(Page, 0, PageCount - 1);
 
         PageSeeds.Clear();
-        PageSeeds.AddRange(shelfSeeds.Skip(Page * SectionsPerPage).Take(SectionsPerPage));
-        for (int slot = 0; slot < PageSeeds.Count; slot++) StockSection(slot, PageSeeds[slot]);
+        PageSeeds.AddRange(shelfSeeds.Skip(Page * StallsPerPage).Take(StallsPerPage));
+        for (int slot = 0; slot < PageSeeds.Count; slot++) StockStall(slot, PageSeeds[slot]);
 
         StockLureCrate(purse);
         StockFeeders();
@@ -315,37 +307,29 @@ public class SeedStore
         Controls.Add(LedgerBook);
         if (PageCount > 1)
         {
-            float rightEnd = ShelfStart - 4f * MathF.PI / 180f, leftEnd = ShelfEnd + 4f * MathF.PI / 180f;
-            Controls.Add(new ShelfItem(SeedType.Wild, OnCircle(leftEnd, PageArrowRadius, ShelfHeights[1]), ItemKind.PageBack) { Key = "back", Angle = leftEnd });
-            Controls.Add(new ShelfItem(SeedType.Wild, OnCircle(rightEnd, PageArrowRadius, ShelfHeights[1]), ItemKind.PageNext) { Key = "next", Angle = rightEnd });
+            Controls.Add(new ShelfItem(SeedType.Wild, SignpostSpot + new Vector3(0f, BackBoardHeight, 0f), ItemKind.PageBack) { Key = "back" });
+            Controls.Add(new ShelfItem(SeedType.Wild, SignpostSpot + new Vector3(0f, NextBoardHeight, 0f), ItemKind.PageNext) { Key = "next" });
         }
     }
 
-    public const float PageArrowRadius = 1.64f;    // the arrows sit on the wall just past the ends of the shelf
-
-    // One seed's section: jars on the top two boards and sacks on the bottom, all of that seed.
-    private void StockSection(int slot, SeedType seed)
+    // One seed's stall: sacks on the outer step and jars on the two behind it, all of that seed.
+    private void StockStall(int slot, SeedType seed)
     {
         FeatherTier tier = TierOf(seed)!;
-        for (int row = 1; row < ShelfHeights.Length; row++)
-        {
-            AddRow(slot, seed, tier, row, JarsPerRow, ItemKind.Jar);
-        }
-        AddRow(slot, seed, tier, 0, SacksPerSection, ItemKind.Sack);
+        AddRow(slot, seed, tier, 0, SacksPerRow, SackGap, ItemKind.Sack);
+        for (int row = 1; row < Steps.Length; row++) AddRow(slot, seed, tier, row, JarsPerRow, JarGap, ItemKind.Jar);
     }
 
-    private void AddRow(int slot, SeedType seed, FeatherTier tier, int row, int count, ItemKind kind)
+    private void AddRow(int slot, SeedType seed, FeatherTier tier, int row, int count, float gap, ItemKind kind)
     {
-        float usable = SectionWidth - 2f * SectionGap;
         for (int i = 0; i < count; i++)
         {
-            float angle = SlotAngle(slot) + usable * (0.5f - (i + 0.5f) / count);
-            Vector3 position = OnCircle(angle, ShelfRadius, ShelfHeights[row]);
+            Vector3 position = At(SlotAngles[slot], Steps[row].Radius, Steps[row].Top, (i - (count - 1) / 2f) * gap);
             Stock.Add(new ShelfItem(seed, position, kind) { PaidWith = tier, Key = $"{seed}|{row}|{i}" });
         }
     }
 
-    // A jar of each lure seed no shelf sells yet, standing on the crate. Any feather pays for it, so a rare bird
+    // A jar of each lure seed no stall sells yet, standing on the crate. Any feather pays for it, so a rare bird
     // can be called in before it has left a feather of its own tier.
     private void StockLureCrate(FeatherPurse purse)
     {
@@ -358,20 +342,19 @@ public class SeedStore
             .Take(MaxLureJars)
             .ToList();
 
-        Vector3 along = new Vector3(MathF.Cos(CrateAngle), 0f, -MathF.Sin(CrateAngle));    // the crate's long side
         for (int i = 0; i < lures.Count; i++)
         {
             float offset = lures.Count == 1 ? 0f : (i == 0 ? -0.085f : 0.085f);
-            Vector3 position = OnCircle(CrateAngle, CrateRadius, CrateTop) + along * offset;
+            Vector3 position = CrateSpot + At(CrateAngle, 0f, CrateTop, offset);
             Stock.Add(new ShelfItem(lures[i], position, ItemKind.Jar) { Key = $"lure|{lures[i]}" });
         }
     }
 
-    // The two feeders stand on the floor at the ends of the shelf, each paid in its own feather tier (Feeders.cs).
+    // The two feeders stand on the ground in the side gaps, each paid in its own feather tier (Feeders.cs).
     private void StockFeeders()
     {
-        Stock.Add(MakeFeeder(FeederStyle.Tray, OnCircle(94f * MathF.PI / 180f, 1.08f, 0f)));
-        Stock.Add(MakeFeeder(FeederStyle.Tube, OnCircle(262f * MathF.PI / 180f, 1.28f, 0f)));
+        Stock.Add(MakeFeeder(FeederStyle.Tray, At(90f * Degree, 1.72f, 0f)));
+        Stock.Add(MakeFeeder(FeederStyle.Tube, At(270f * Degree, 1.72f, 0f)));
     }
 
     private static ShelfItem MakeFeeder(FeederStyle style, Vector3 position)
@@ -399,7 +382,6 @@ public class ShelfItem
     public float RestockTimer;  // counts down after it's bought; back on the shelf at 0
     public FeatherTier? PaidWith;   // the feather tier that pays for it; null means any mix, counted by worth
     public string Key = "";     // the same item gets the same key whenever the shelves are rebuilt
-    public float Angle;         // for page arrows: where they sit around the wall
 
     public ShelfItem(SeedType seed, Vector3 position, ItemKind kind, FeederStyle feeder = FeederStyle.Tray)
     {
@@ -454,7 +436,7 @@ public class ShelfItem
         ItemKind.Sack => 0.18f,
         ItemKind.Feeder => (Feeder == FeederStyle.Tube ? 0.26f : 0.4f) * ModelToStore,
         ItemKind.Ledger => 0.16f,
-        ItemKind.PageBack or ItemKind.PageNext => 0.1f,
+        ItemKind.PageBack or ItemKind.PageNext => 0.11f,
         _ => 0.13f,
     };
 

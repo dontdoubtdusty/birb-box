@@ -4,7 +4,7 @@ using BirbEngine;
 using static ShotStage;
 
 // The check pictures of what you use, a partial class with CheckShots.cs: the control deck, the hands, notes beside the pointer,
-// the lure's price tag, and the room as a new world opens. The last to run, in this order; new scenes go at the end.
+// the lure's price tag, the room as a new world opens, and the birds' reactions. The last to run, in this order; new scenes go at the end.
 public static partial class CheckShots
 {
     private static void ControlScenes(ToolRun run)
@@ -238,6 +238,118 @@ public static partial class CheckShots
             shots.Picture("new-world");
             engine.View.Yaw = 0f;
         });
+
+        shots.Scene("reactions", ReactionScene);
+    }
+
+    // The things birds do for a reason (Bird.Acts.cs), each brought about the way the game does: regulars flying in, the
+    // hawk's fright and a real thunderclap, and favorite seed poured beside a hungry bird. Fails when one doesn't happen,
+    // when a heart shows that shouldn't, or when a frightened bird moves.
+    private static void ReactionScene()
+    {
+        Vector2 spot = ClearGround(3f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the birds");
+        float cover = engine.Weather.FairCover;
+        List<Bird> cast = new();
+        void Must(bool ok, string what) { if (!ok) throw new InvalidOperationException(what); }
+
+        // A bird of this kind that has come this often, there now or (flying) on its way down to its place in the row
+        Bird Add(Species kind, float x, int visits, bool flying)
+        {
+            Bird first = new Bird(kind, kind.Name);
+            first.UseLook(kind.BuiltInLooks[0]);
+            BirdSave save = first.ToSave();
+            (save.Visits, save.Hunger, save.Thirst, save.Rest) = (flying ? visits - 1 : visits, 1f, 1f, 1f);
+            save.Traits = new();
+            Bird bird = Bird.FromSave(save);
+            if (flying) bird.StartNewVisit();
+            bird.Quiet = true;
+            Vector3 at = new(spot.X + x, 0f, spot.Y + 0.2f);
+            at.Y = bird.StandY(at.X, at.Z);
+            (bird.Position, bird.FlightTarget) = (flying ? at + new Vector3(0f, 1.5f, -1.5f) : at, at);
+            bird.ArrivingByAir = flying;
+            bird.State = flying ? BirdState.Arriving : BirdState.Wandering;
+            bird.Heading = 0.5f;
+            World.Instance.AddEntity(bird);
+            cast.Add(bird);
+            return bird;
+        }
+        void ClearBirds()
+        {
+            foreach (Bird bird in World.Instance.GetAllEntities<Bird>().ToList()) World.Instance.RemoveEntity(bird);
+            cast.Clear();
+            World.Instance.FlushChanges();
+        }
+        // Draws as it goes, since the birds' movements only run on drawn frames
+        void Until(Func<bool> done, string what) => FramesUntil(done, 300, what);
+
+        // Any picture from here on holds still while it settles
+        void Take(string name) { engine.Paused = true; shots.Picture(name); engine.Paused = false; }
+
+        try
+        {
+            FairCover(0f);
+            engine.View.Zoom = BirdZoom * 0.75f;
+            engine.View.JumpTo(spot);
+            Close();
+            Bare(() =>
+            {
+                Close();
+                ClearBirds();
+                Bird newcomer = Add(Species.Gildfinch, -1.05f, 1, flying: false);
+                Bird regular = Add(Species.Emberwing, 0f, 2, flying: true);
+                Bird friend = Add(Species.DuskDove, 1.05f, 20, flying: true);
+                Until(() => regular.Pose == BirdPose.Greet && friend.Pose == BirdPose.Greet && friend.PosePhase > 0.3f, "the regulars' greeting");
+                Must(friend.Mark == BirdMark.Heart && regular.Mark == BirdMark.None, "only the old friend's greeting has a heart");
+                Must(newcomer.Pose != BirdPose.Greet, "a new bird greeted like a regular");
+                Take("reactions-greeting");
+                Until(() => friend.PosePhase is > 0.68f and < 0.74f || friend.Pose != BirdPose.Greet, "the tail flick");
+                Take("reactions-greeting-tail");
+                Until(() => regular.Pose != BirdPose.Greet && friend.Pose != BirdPose.Greet, "the greeting ending");
+
+                ClearBirds();
+                foreach ((Species kind, float x) in new[] { (Species.Emberwing, -1.05f), (Species.DuskDove, 0f), (Species.Gildfinch, 1.05f) }) Add(kind, x, 1, flying: false);
+                Frames(1);
+                engine.Paused = true;
+                foreach (Bird bird in cast) (bird.Pose, bird.Heading) = (BirdPose.Idle, 0.5f);
+                Frames(20); shots.Picture("reactions-calm");
+                engine.Paused = false;
+                foreach (Bird bird in cast) bird.Freeze(3f);
+                List<Vector3> stood = cast.Select(b => b.Position).ToList();
+                Frames(20);
+                Must(cast.All(b => b.Pose == BirdPose.Fright), "a frozen bird is not in its fright pose");
+                Take("reactions-fright");
+                Until(() => cast.All(b => b.Pose == BirdPose.Relief && b.PosePhase > 0.25f), "the shake after the fright");
+                Must(cast.Select(b => b.Position).SequenceEqual(stood), "a bird moved during its fright");
+                Take("reactions-relief");
+                Until(() => cast.All(b => b.Pose != BirdPose.Relief), "the birds settling");
+
+                engine.Weather.StrikeNow(close: true);
+                Until(() => cast.Any(b => b.Pose == BirdPose.Fright), "a thunderclap frightening a bird");
+
+                ClearBirds();
+                Bird eater = Add(Species.Emberwing, 0f, 1, flying: false);
+                engine.FoodSpawner.ThrowFood(eater.Position + new Vector3(0.7f, 0f, 0.5f), eater.Position.Y + 2f, new() { [eater.FavoriteSeed] = 2f });
+                Frames(40);    // it lands first, or a hungry bird may set off for some older pile
+                eater.ArriveHungry();
+                FramesUntil(() => eater.Mark != BirdMark.None, 900, $"the first bite of {eater.FavoriteSeed}");
+                Must(eater.Mark == BirdMark.Heart, "its favorite seed brought no heart");
+                Until(() => eater.Pose == BirdPose.Delight && eater.PosePhase > 0.1f, "the happy hop");
+                Take("reactions-delight-hop");
+                Until(() => eater.PosePhase > 0.62f, "the tail wag");
+                Must(eater.Pose == BirdPose.Delight, "the wiggle was cut short");
+                Take("reactions-delight-wag");
+                Until(() => eater.Pose != BirdPose.Delight, "the wiggle ending");
+            });
+        }
+        finally
+        {
+            engine.Paused = false;
+            ClearBirds();
+            engine.View.Zoom = 1f;
+            engine.View.JumpTo(home);
+            FairCover(cover);
+            Far();
+        }
     }
 
     // The Hands page with real clicks and keys: the wheel picked by mouse and by arrows, the vitiligo slider, and Esc letting

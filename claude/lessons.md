@@ -14,6 +14,9 @@ that apply to any project go in `../claude/lessons.md` instead. Seeded on 2026-1
 - 2026-12-13: a tip at 94% opacity still showed the card under it clearly (only full opacity hid it). Rule: a panel drawn over other text is fully solid.
 - 2026-12-24: shots scene `tofu-names` failed in some groups and the hawk scene got the blame; it also failed alone. It waited for the garden's birds to be in view, and in that world all 15 were 13 to 44 units away. Birds set down for it were not safe either: one rolled "lost interest" within half a second. Rule: a scene that needs birds sets down its own and pauses the sim for the picture; run a failing scene alone before blaming the one before it.
 - `before-after.ps1` said SHOTS SAME on two empty folders (2026-12-24): started as `powershell -File` from inside PowerShell, the quotes in `-RunArgs` were lost and the pictures went nowhere; from Git Bash its `tar` fails. Call the script directly with `&` in PowerShell, and check that the pictures exist before believing the verdict.
+- 2026-12-24: shots scene `reactions` waited 30 s for a first bite that never came: the bird was hungry while the poured seed was still falling, so it set off for an older pile. Rule: in a scene, let seed land before a bird gets hungry.
+- 5.70.0 to 5.85.0: a blue eyelid on a white face, a glint floating beside the head and square wing tips reached the game, because each bird was only about 150 px tall on the sheet Claude judged. Rule: judge a model on the close-up sheets (`claude/making-a-bird.md`), at 400 px or more, asleep and pecking too.
+- 2026-12-24: trimming a stray black bit at the jay's nape by its distance from the middle also cut the necklace open at the throat, and every automatic check passed. Rule: a passed check doesn't replace looking; after changing a marking, look at the whole bird.
 
 ## Looks
 - 5.62.0: the creek's surface sheared into thin swirls the longer the game was open: the flow direction, which varies from place to place, was multiplied by the running time. Dark water hid it for months. Rule: never multiply a direction or speed that varies across a surface by an ever-growing clock in a shader; carry it for a few seconds, start over, and blend two offset copies (`waterHeight`).
@@ -36,6 +39,10 @@ that apply to any project go in `../claude/lessons.md` instead. Seeded on 2026-1
 ## Sound and startup
 - 5.41: TV volume was squared, which made it near silent. Rule: volume sliders are linear unless the owner asks otherwise, and a new sound gets a stated default level that someone has actually heard.
 - 5.41: the TV froze startup for 14 s while VLC started cold. Rule: anything slow to start (VLC, web lookups, file scans) starts on a background task; check `slowframes.txt` after adding one.
+
+## Saves
+- 5.85.2: loading a save caught every error and started a new world, so a file in use for 0.15 s, or one unknown name, cost the garden. Rule: a file that can't be opened is never "no file" and never "broken"; tell the three apart, and test each (`--run load-check`).
+- 5.85.2: a check on a copy of the real save lost three birds: the dev build has no species files for the jay and the Verdewing, only the play copy does. Rule: test a real save with the play copy's `resources/species` and `resources/birbs` beside it.
 
 ## Bookkeeping
 - The Nov 6 session ended without a wrap-up, so 5.26 to 5.30 had to be reconstructed from files; 5.44 and 5.46.0 were made outside logged sessions and their details are lost. Rule: every session that changes code ends with a wrap-up, even a short one, and a version bump always gets a log row.

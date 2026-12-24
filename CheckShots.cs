@@ -321,6 +321,90 @@ public static partial class CheckShots
             });
         });
 
+        // The market square from all eight sides, at night, on a first visit, and with the signpost (two stalls a page, so four
+        // seeds make two pages). Fails when the mouse reaches goods through a stall or an awning, or the signpost does nothing.
+        shots.Scene("store-around", () =>
+        {
+            List<int> feathersBefore = engine.Feathers.ToSave();
+            float yawBefore = engine.View.Yaw;
+            SeedStore store = engine.Store;
+            void Must(bool ok, string what) { if (!ok) throw new InvalidOperationException("the market square: " + what); }
+            void Face(int degrees) { engine.Dial.TurnToFace(MathF.PI + degrees * MathF.PI / 180f); Frames(90); }
+            bool Reaches(ShelfItem item)
+            {
+                Vector2 at = Raylib.GetWorldToScreen(store.ToScene(item.Center), engine.Camera.HologramCamera);
+                Input.SetMousePosition((int)at.X, (int)at.Y);
+                Frames(2);
+                return store.HoveredItem == item;
+            }
+            try
+            {
+                engine.Feathers.Restore(new List<int> { 7, 1, 0 }, null);
+                engine.Mode.SwitchTo(BoxScene.Store);
+                FramesUntil(() => engine.Mode.Showing == BoxScene.Store && !engine.Mode.IsSwitching, 300, "the switch to the store");
+                Close();
+                foreach (int side in new[] { 0, 45, 90, 135, 180, 225, 270, 315 })
+                {
+                    Face(side);
+                    ParkMouse();
+                    shots.Picture($"store-around-{side}");
+                    // With the jars sold out, only wood stands before the sacks across the square: no click may go through it
+                    void Jars(float restock) { foreach (ShelfItem item in store.Stock.Where(item => item.Kind == ItemKind.Jar)) item.RestockTimer = restock; }
+                    Jars(60f);
+                    foreach (ShelfItem sack in store.Stock.Where(item => item.IsSack))
+                    {
+                        float away = MathF.Cos(MathF.Atan2(sack.Position.X, sack.Position.Z) + side * MathF.PI / 180f);
+                        if (away < -0.9f) Must(!Reaches(sack), $"a click from side {side} went through a stall to the {sack.Key} sack");
+                    }
+                    Jars(0f);
+                    ShelfItem? jar = store.Stock.Where(item => item.Kind == ItemKind.Jar && item.PaidWith != null).FirstOrDefault(Reaches);
+                    Must(jar != null, $"no jar can be clicked from side {side}");
+                }
+
+                Face(0);
+                ParkMouse();
+                Hour(0f);
+                Frames(60);
+                shots.Picture("store-around-night");
+                Hour(12f);
+                Frames(60);    // the lamps go out
+
+                SeedStore.StallsPerPage = 2;
+                engine.Feathers.Restore(new List<int> { 7, 1, 0 }, null);
+                Frames(2);
+                Must(store.PageCount == 2, "two stalls a page did not make two pages");
+                SeedType first = store.PageSeeds[0];
+                ShelfItem next = store.Controls.First(item => item.Kind == ItemKind.PageNext);
+                Must(Reaches(next), "the signpost board can not be reached");
+                shots.Picture("store-signpost");
+                Click();
+                Must(store.Page == 1 && store.PageSeeds[0] != first, "More did not bring the next seeds");
+                Must(Reaches(store.Controls.First(item => item.Kind == ItemKind.PageBack)), "the Back board can not be reached");
+                Click();
+                Must(store.Page == 0 && store.PageSeeds[0] == first, "Back did not bring the first seeds");
+                SeedStore.StallsPerPage = SeedStore.SlotAngles.Length;
+
+                engine.Feathers.Restore(new List<int> { -1, -1, -1 }, null);
+                ParkMouse();
+                shots.Picture("store-first-visit");
+                Far();
+                engine.Feathers.Restore(new List<int> { 7, 1, 0 }, null);
+                Frames(60);
+                shots.Picture("store-from-room");
+            }
+            finally
+            {
+                SeedStore.StallsPerPage = SeedStore.SlotAngles.Length;
+                engine.Feathers.Restore(feathersBefore, null);
+                Hour(12f);
+                engine.Mode.SwitchTo(BoxScene.Birds);
+                FramesUntil(() => engine.Mode.Showing == BoxScene.Birds && !engine.Mode.IsSwitching, 300, "the switch back to the birds");
+                engine.View.Yaw = yawBefore;
+                Far();
+                ParkMouse();
+            }
+        });
+
         // The store (decisions 2026-12-13): a feeder's price tag with no feathers ("You have 0."); the stocked store at
         // noon; a jar's tag you can afford; the ledger with one trade picked and others you can't afford; a hovered
         // speed button; at night. Tags and the ledger open by clicking, as a player would. The feathers, the hour and the
@@ -357,6 +441,8 @@ public static partial class CheckShots
                 shots.Picture("store-tag-seed");
 
                 // Trades: Common for Uncommon (picked), Uncommon for Common, and two you can't afford (no Rare, one Uncommon)
+                engine.Store.SelectedItem = null;    // the tag hangs over the counter
+                Frames(1);
                 ClickItem(engine.Store.LedgerBook);
                 Rectangle row = engine.Ledger.RowRect(0);
                 Input.SetMousePosition((int)(row.X + row.Width / 2), (int)(row.Y + row.Height / 2));

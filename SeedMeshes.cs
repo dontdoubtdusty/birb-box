@@ -57,6 +57,10 @@ public partial class WorldDrawer
         seedBatches.Clear();
     }
 
+    // One shape's mesh, for the store's fillings (StoreSeed); null if its file is missing.
+    public Mesh? SeedMesh(GrainMesh shape) =>
+        seedBatches.TryGetValue(shape, out SeedBatch? batch) ? batch.Model.MeshesAsSpan()[0] : null;
+
     private void ClearSeedBatches()
     {
         foreach (SeedBatch batch in seedBatches.Values) batch.Count = 0;

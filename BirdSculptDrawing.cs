@@ -13,10 +13,12 @@ public static class BirdSculptDrawing
     private const float OpenAt = 14f;          // degrees of wing spread where the folded wing is swapped for the open one
     private const float FullSpread = 80f;      // the spread an open wing is modeled at
     private const float WingTilt = 13f;        // degrees an open wing's front edge is tipped down
+    private const int LeaveOutFronts = 0, LeaveOutBacks = 1;    // rlgl's numbers for SetCullFace (Raylib-cs has no names for them)
     private const float LidShutsAt = 0.5f;     // how far through a blink the eyelid shows
 
     private static readonly Color EyeBlack = new Color(20, 16, 20, 255);
     private static readonly Color RingBlue = new Color(120, 140, 150, 255);
+    private static readonly Vector3 GlintAt = Vector3.Normalize(new Vector3(0.66f, 0.42f, 0.46f));    // out, up and forward
 
     // Where one model's loose parts go, in birb units; read from its .json (written with the models)
     private class Spots
@@ -117,9 +119,6 @@ public static class BirdSculptDrawing
         Matrix4x4 onBody = Then(BirbAnimator.PartMotion(body, motion), place);
         Matrix4x4 onHead = Then(BirbAnimator.PartMotion(b.Head, motion), onBody);
 
-        // Thin parts (open wings) show both sides, and the mirrored right side has its faces turned the other way
-        Rlgl.DisableBackfaceCulling();
-
         BendNeck(b.Head.Offset, motion);
         SetColors(look.Main, look.Mark, look.Pale, look.Cap, look.Vent);
         DrawPart(b.Torso, onBody, tint);
@@ -138,8 +137,6 @@ public static class BirdSculptDrawing
         SetColors(look.Leg);
         DrawPart(leg, Then(BirbAnimator.PartMotion(leftLeg, motion), place), tint);
         DrawPart(leg, Then(Then(Mirror(-1f), BirbAnimator.PartMotion(rightLeg, motion)), place), tint);
-
-        Rlgl.EnableBackfaceCulling();
     }
 
     // side: 1 for the left, -1 for the right
@@ -158,7 +155,9 @@ public static class BirdSculptDrawing
         m = Then(m, Raymath.MatrixRotateZ(flap * Raylib.DEG2RAD));
         m = Then(m, Raymath.MatrixRotateY((1f - open) * 90f * Raylib.DEG2RAD));
         m = Then(m, Raymath.MatrixTranslate(b.Shoulder.X, b.Shoulder.Y, b.Shoulder.Z));
+        Rlgl.DisableBackfaceCulling();    // it is thin and seen from both sides
         DrawPart(b.WingOpen ?? wingOpen, Then(Then(m, Mirror(side)), onBody), tint);
+        Rlgl.EnableBackfaceCulling();
     }
 
     // An open eye is a dark ball with a small white glint; a shut one is a lid (the body's color, unless the bird has its own) with a dark line.
@@ -181,23 +180,45 @@ public static class BirdSculptDrawing
         }
         if (b.EyeRing) DrawEyeRing(b, side, onHead, tint);
         Ball(EyeBlack, 1f, 1f, Vector3.Zero, tint);
-        Ball(Color.White, 0.27f, 1f, new Vector3(0.66f, 0.42f, 0.46f), Color.White);
+        DrawGlint(b, side, onHead);
+    }
+
+    // The white glint: a flat lens lying on the eyeball. It shrinks away as the eye turns from the camera, so the far eye's
+    // never shows as a white speck on the edge of the head.
+    private static void DrawGlint(Sculpted b, float side, Matrix4x4 onHead)
+    {
+        const float Wide = 0.30f, Thick = 0.07f, Out = 0.96f;    // in eye sizes; Out is from the eye's middle
+        const float GoneAt = 0.15f, FullAt = 0.45f;              // how squarely it must face the camera: 0 edge on, 1 straight at it
+
+        // Seen from the camera: where the eye is and which way the glint faces
+        Matrix4x4 seen = Then(Then(Mirror(side), onHead), Rlgl.GetMatrixModelview());
+        Vector3 at = Raymath.Vector3Transform(b.Eye, seen);
+        Vector3 faces = Raymath.Vector3Transform(b.Eye + GlintAt, seen) - at;
+        float shows = Math.Clamp((Vector3.Dot(Vector3.Normalize(faces), Vector3.Normalize(-at)) - GoneAt) / (FullAt - GoneAt), 0f, 1f);
+        if (shows <= 0f) return;
+
+        SetColors(Color.White);
+        DrawPart(ball, Then(Then(LieOn(b, GlintAt, Out, Wide * shows, Thick), Mirror(side)), onHead), Color.White);
     }
 
     // A thin disc lying on the skin, just wider than the part of the eye that shows.
     private static void DrawEyeRing(Sculpted b, float side, Matrix4x4 onHead, Color tint)
     {
         const float Wide = 0.94f, Thick = 0.20f, Out = 0.62f;    // in eye sizes; Out is from the eye's middle to the skin
-        Vector3 outward = b.EyeOut;
+        SetColors(RingBlue);
+        DrawPart(ball, Then(Then(LieOn(b, b.EyeOut, Out, Wide, Thick), Mirror(side)), onHead), tint);
+    }
+
+    // Flattens the ball into a disc on the eye, facing outward; the measurements are in eye sizes.
+    private static Matrix4x4 LieOn(Sculpted b, Vector3 outward, float away, float wide, float thick)
+    {
         Vector3 along = Vector3.Normalize(Vector3.Cross(outward, Vector3.UnitY));
         Vector3 up = Vector3.Cross(along, outward);
-        Vector3 at = b.Eye + outward * b.EyeSize * Out;
-        Vector3 x = outward * b.EyeSize * Thick, y = up * b.EyeSize * Wide, z = along * b.EyeSize * Wide;
+        Vector3 at = b.Eye + outward * b.EyeSize * away;
+        Vector3 x = outward * b.EyeSize * thick, y = up * b.EyeSize * wide, z = along * b.EyeSize * wide;
 
         // Raylib's matrices keep each axis in a column
-        Matrix4x4 lie = new Matrix4x4(x.X, y.X, z.X, at.X, x.Y, y.Y, z.Y, at.Y, x.Z, y.Z, z.Z, at.Z, 0f, 0f, 0f, 1f);
-        SetColors(RingBlue);
-        DrawPart(ball, Then(Then(lie, Mirror(side)), onHead), tint);
+        return new Matrix4x4(x.X, y.X, z.X, at.X, x.Y, y.Y, z.Y, at.Y, x.Z, y.Z, z.Z, at.Z, 0f, 0f, 0f, 1f);
     }
 
     // Tells bird.vs how the head is turned and moved: the same turn BirbAnimator.PartMotion gives a head part
@@ -230,10 +251,15 @@ public static class BirdSculptDrawing
 
     private static void SetColors(Color only) => SetColors(only, only, only);
 
+    // Only a part's outside is drawn: the inside of a closed part never shows. A mirrored part has its faces turned the
+    // other way, so there the other side is left out.
     private static void DrawPart(Model model, Matrix4x4 transform, Color tint)
     {
+        bool mirrored = transform.GetDeterminant() < 0f;
         model.Transform = transform;
+        if (mirrored) Rlgl.SetCullFace(LeaveOutFronts);
         Raylib.DrawModel(model, Vector3.Zero, 1f, tint);
+        if (mirrored) Rlgl.SetCullFace(LeaveOutBacks);
         DrawStats.CountModel();
     }
 

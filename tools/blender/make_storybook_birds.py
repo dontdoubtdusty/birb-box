@@ -74,7 +74,7 @@ def jay_body(x, y, z, h):
     face, crown = .475, .125 * size - .30 * max(0, front - .02) + .10 * ease(-.05, -.32, front)    # crown: where the blue cap starts, over the eye
     low = max(0, -up - .15)
     inside = min(face - far, (front + .33 + .22 * max(0, -up - .1)) * .95)      # how far inside the white face; it also ends behind the cheek
-    necklace = min(.036 + .034 * ease(.15, .55, low) - abs(inside), crown + .05 - up)
+    necklace = min(.036 + .034 * ease(.15, .55, low) - abs(inside), crown + .05 - up, (abs(x) - .16) * .5 if up > .1 else 1)      # up on the nape it stops short of the crest
     # a thin line from the beak to the eye
     q = clamp((front + .02) / max(.01, h.beak[0] - h.eye[0] + .02)); line = .017 - abs(up + .01 - (h.beak[1] + .075 - h.eye[1]) * q) if -.02 < front and abs(x) > .19 else NONE
     white = ease(-.02, .02, inside) * ease(crown + .035, crown - .035, up)
@@ -91,7 +91,7 @@ def jay_wing(t, a, g, gap, tall):
 
 def jay_tail(e, t):
     white = ease(.885, .905, t + .10 * (e - .5))
-    return min(bars(t, .088, .0125), t - .22, .86 - t - .10 * (e - .5)), 0, 0, white
+    return min(bars(t, .088, .0125), t - .22, .836 - t), 0, 0, white
 
 def greenjay_body(x, y, z, h):
     # a blue crown and nape, a black face that runs down into a bib, and a blue cheek patch under the eye
@@ -322,10 +322,11 @@ def make(name, bird):
             c, q = math.cos(turn), math.sin(turn); zz = z - .16 * (1 - a) * t * (1 - t)
             hit = skin.ray_cast(Vector((0, middle, zz)), Vector((c, q, 0)))
             r = max(hit[3] if hit[0] else 0, .12); r += (.105 - r) * tip
-            thick = .115 * max(0, 1 - a * a) ** .5 * min(1, math.sqrt(t / .16)) * (1 - .55 * t) * (1 - .55 * close)
+            swell = math.sqrt(1 - (1 - min(1, t / .42)) ** 2) * math.sqrt(max(0, 1 - max(0, (t - .72) / .28) ** 2))    # round in front, thinning out to the tip
+            thick = .115 * max(0, 1 - a * a) ** .5 * swell * (1 - .55 * t) * (1 - .55 * close)
             g = t - .275 * a; n = (g * 9) % 1    # position across the feathers, and the line between two of them
             line = math.exp(-(min(n, 1 - n) / .10) ** 2) * ease(0, 1, clamp((g - .50) / .08))
-            r1 = r + thick + .012 - .045 * a ** 8 - .005 * line; r0 = max(.01, r - .09 * (1 - tip) - .012)
+            r1 = r + thick + (.012 - .045 * a ** 8 - .005 * line) * (1 - tip); r0 = max(.01, r - .102 * (1 - tip))
             top.append((r1 * c, middle + r1 * q, zz)); under.append((r0 * c, middle + r0 * q, zz))
             mark, belly, u, v = on_wing(t, a, g, min(n, 1 - n), h); Z.append((u, v))
             C.append((border(mark), belly, (1 - .30 * line) * (1 - .20 * ease(0, 1, clamp((-a - .3) / .7))), 0))
@@ -338,7 +339,7 @@ def make(name, bird):
     # ---- tail, starting inside the rump
     V = []; C = []; Z = []; rows, sides = bird.get("tail_rows", 26), 40; fan = bird["tail"] != "point"; rounded = bird["tail"] == "round"
     for i in range(rows):
-        t = i / (rows - 1); thick = .085 * (1 - t) ** 1.2 + .022
+        t = i / (rows - 1); thick = (.085 * (1 - t) ** 1.2 + .022) * math.sqrt(1 - max(0, (t - .94) / .062) ** 2)    # rounded off at the end
         w = .13 + .15 * t ** .9 if fan else (.13 + .13 * math.sin(math.pi * min(1, t * .92) ** .9) * (1 - .35 * t)) * (1 - .30 * t)
         for k in range(sides):
             a = 2 * math.pi * k / sides; c, s = math.cos(a), math.sin(a); x = w * math.copysign(abs(c) ** .8, c); e = abs(x / w)

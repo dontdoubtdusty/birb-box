@@ -129,8 +129,10 @@ public static class SpeciesFiles
     {
         try
         {
-            SpeciesFile? species = JsonSerializer.Deserialize<SpeciesFile>(File.ReadAllText(PathFor(key)), Options);
-            if (species == null) return null;
+            List<string> unknown = new();
+            string text = SafeFile.ReadText(PathFor(key)) ?? throw new FileNotFoundException("there is no such file");
+            SpeciesFile species = KnownNames.Read<SpeciesFile>(text, Options, unknown);
+            if (unknown.Count > 0) EventLog.Add($"{key}.json has names this version doesn't know ({string.Join(", ", unknown)}), so those were left out.");
             species.Key = key;
             species.Name ??= key;
             species.Tastes ??= new();
@@ -138,7 +140,7 @@ public static class SpeciesFiles
             species.Leans ??= new();
             return species;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidDataException)
         {
             EventLog.Add($"Couldn't open species file {key}.json: {e.Message}");
             return null;

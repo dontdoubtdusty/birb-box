@@ -2,6 +2,9 @@ using BirbEngine;
 using System.Numerics;
 using Raylib_cs;
 
+// Which of its calls a bird gives: its everyday song, or a short one that goes with a reaction (Bird.Acts.cs).
+public enum BirdCall { Song, Greeting, Alarm, Delight }
+
 // Every sound in the game is loaded and played from here, except the radio's music and static (see RadioPlayer).
 public static class Sounds
 {
@@ -63,8 +66,9 @@ public static class Sounds
     private const float ThunderNearVolume = 0.6f;
 
     // BIRDS. Each species has one or more calls; see tools/make_sounds.py for how they're made.
-    // By species key. A Designer species' are loaded the first time one of its birds calls (CallsFor).
-    private static readonly Dictionary<string, SoundPool[]> calls = new(StringComparer.OrdinalIgnoreCase);
+    // By file name without its number: call_emberwing, greet_emberwing... (CallName). The short calls that go with
+    // reactions are made by tools/make_reaction_calls.py. A Designer species' are loaded the first time one of its birds calls (CallsFor).
+    private static readonly Dictionary<string, SoundPool[]> calls = new();
     private static SoundPool flapTakeoff = null!;
     private static SoundPool flapLand = null!;
     private static SoundPool[] pecks = null!;
@@ -72,6 +76,7 @@ public static class Sounds
     private static SoundPool[] splashes = null!;   // a bird bathing (splash_1.wav, ...)
 
     private const float CallVolume = 0.15f;
+    private const float AlarmVolume = 0.2f;
     private const float FlapVolume = 0.35f;
     private const float PeckVolume = 0.18f;
     private const float SipVolume = 0.12f;
@@ -81,6 +86,8 @@ public static class Sounds
     private const float HushRadius = 5f;
     private const float HushTime = 4f;
     private static readonly List<(Vector3 Position, double Time)> recentCalls = new();
+    private const float AlarmHushTime = 1f;       // the same for alarm calls, so one bird cries out for its neighbors
+    private static readonly List<(Vector3 Position, double Time)> recentAlarms = new();
 
     // Birds past the hologram's edge are heard softly, fading out over this share of its radius
     private const float OffscreenStartVolume = 0.4f;
@@ -126,7 +133,7 @@ public static class Sounds
         // Calls are found by species key: call_emberwing_1.wav, call_emberwing_2.wav, and so on.
         foreach (Species type in Birds.All.Where(species => species.BuiltIn))
         {
-            calls[type.Key] = LoadNumbered($"call_{type.Key.ToLowerInvariant()}");
+            foreach (BirdCall kind in Enum.GetValues<BirdCall>()) calls[CallName(type, kind)] = LoadNumbered(CallName(type, kind));
         }
         flapTakeoff = new SoundPool("sounds/flap_takeoff.wav");
         flapLand = new SoundPool("sounds/flap_land.wav");
@@ -283,33 +290,48 @@ public static class Sounds
     // ---------------- BIRDS ----------------
 
     // One of the bird's species calls, at its own voice pitch. Remembered for the crowd hush, even when too far to hear.
-    public static void PlayCall(Bird bird)
+    public static void PlayCall(Bird bird, BirdCall kind = BirdCall.Song)
     {
         recentCalls.Add((bird.Position, Input.GetTime()));
-        SoundPool[] options = CallsFor(bird.Species);
+        if (kind == BirdCall.Alarm) recentAlarms.Add((bird.Position, Input.GetTime()));
+        SoundPool[] options = CallsFor(bird.Species, kind);
         if (options.Length == 0) return;
         float pitch = bird.VoicePitch * bird.Species.VoicePitch * Rng.Loose.Range(0.97f, 1.03f);
-        PlayBird(options[Rng.Loose.Next(options.Length)], bird.Position, CallVolume, pitch);
+        PlayBird(options[Rng.Loose.Next(options.Length)], bird.Position, kind == BirdCall.Alarm ? AlarmVolume : CallVolume, pitch);
+    }
+
+    // A kind of call's file name for a species, without the number.
+    private static string CallName(Species species, BirdCall kind)
+    {
+        string start = kind switch { BirdCall.Greeting => "greet", BirdCall.Alarm => "alarm", BirdCall.Delight => "delight", _ => "call" };
+        return $"{start}_{species.Key.ToLowerInvariant()}";
     }
 
     // A species' own calls (call_<key>_N.wav) if it has any, otherwise those of the built-in species whose voice it borrows.
-    private static SoundPool[] CallsFor(Species species)
+    private static SoundPool[] CallsFor(Species species, BirdCall kind)
     {
-        if (!calls.TryGetValue(species.Key, out SoundPool[]? own))
+        string name = CallName(species, kind);
+        if (!calls.TryGetValue(name, out SoundPool[]? own))
         {
-            own = LoadNumbered($"call_{species.Key.ToLowerInvariant()}", quiet: true);
-            calls[species.Key] = own;
+            own = LoadNumbered(name, quiet: true);
+            calls[name] = own;
         }
         if (own.Length > 0 || species.BuiltIn) return own;
-        return Birds.Find(species.VoiceKey) is { BuiltIn: true } voice ? CallsFor(voice) : own;
+        return Birds.Find(species.VoiceKey) is { BuiltIn: true } voice ? CallsFor(voice, kind) : own;
     }
 
     // True if some bird called within HushRadius of this spot in the last HushTime seconds.
-    public static bool CalledNearby(Vector3 position)
+    public static bool CalledNearby(Vector3 position) => HeardNearby(recentCalls, HushTime, position);
+
+    // The same for alarm calls, over the last AlarmHushTime seconds.
+    public static bool AlarmNearby(Vector3 position) => HeardNearby(recentAlarms, AlarmHushTime, position);
+
+    // Forgets the calls older than this many seconds, then looks for one close by among the rest.
+    private static bool HeardNearby(List<(Vector3 Position, double Time)> recent, float seconds, Vector3 position)
     {
         double now = Input.GetTime();
-        recentCalls.RemoveAll(call => now - call.Time > HushTime);
-        foreach ((Vector3 calledAt, _) in recentCalls)
+        recent.RemoveAll(call => now - call.Time > seconds);
+        foreach ((Vector3 calledAt, _) in recent)
         {
             if (Vector3.Distance(calledAt, position) < HushRadius) return true;
         }

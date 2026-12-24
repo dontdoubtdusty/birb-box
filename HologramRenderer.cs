@@ -11,7 +11,7 @@ using BirbEngine;
 //     are turned by view.Yaw (or the store's Yaw). Nothing is drawn while the projector is off,
 //     and while it starts up the picture rises from the floor ('reveal' in hologram.fs).
 //     The box shows either the bird world or the store (see BoxMode). While it shows the store,
-//     the bird world is also drawn into a small "zoo camera" texture for the world map panel.
+//     the bird world is also drawn into a small "garden camera" texture for the world map panel.
 //     Before either, the shadows on the ground are drawn into a texture of their own (GroundShadows).
 //  2. The room is drawn straight to the screen: the backdrop (the cabin, the table, the radio and the other
 //     things on it), then the pedestal, its rocker switch and the projector's beams. They're lit by room.fs, which also gets
@@ -68,7 +68,7 @@ public class HologramRenderer
     private Shader postShader;
     private RenderTexture2D sceneTarget;
 
-    // ZOO CAMERA: a fixed camera looking down into the bird world, used while the box shows the store
+    // GARDEN CAMERA: a fixed camera looking down into the bird world, used while the box shows the store
     public const int FeedSize = 200;
     public RenderTexture2D FeedTexture { get; private set; }
     private Camera3D feedCamera = new Camera3D
@@ -143,7 +143,7 @@ public class HologramRenderer
         skyOrbs.Load();
         worldDrawer.Load(HoloShader, grainShader, rockShader, feeders, view);
         ChatMessages.LoadModels(HoloShader);
-        storeRenderer.Load(HoloShader, feeders);
+        storeRenderer.Load(HoloShader, grainShader, feeders, worldDrawer);    // after the WorldDrawer, whose seed models it uses
         Backdrop.Load();
         pedestal.Load(Backdrop.RoomShader);    // after the Backdrop, whose room shader it uses
         deck.Load(Backdrop.RoomShader);
@@ -222,12 +222,12 @@ public class HologramRenderer
 
         // These draw into their own small textures, so they must happen before the scene pass.
         ChatMessages.PrepareTextures();
-        if (mode.InStore) storeRenderer.PrepareNamePlate(store.Keeper.Name);
+        if (mode.InStore) storeRenderer.PrepareLettering(store.Keeper.Name);
         Phases.Mark("label textures");
         if (projector.Showing && !designer.IsOpen) worldDrawer.Shadows.Refresh(view, light, Weather.Instance.Cloud);
         Phases.Mark("ground shadows");
-        if (mode.InStore && projector.Showing) DrawZooCamera(view, selected);
-        Phases.Mark("zoo camera");
+        if (mode.InStore && projector.Showing) DrawGardenCamera(view, selected);
+        Phases.Mark("garden camera");
 
         float immersion = holoCamera.Immersion;
         SetHologramUniforms(camera, view, mode.Swallow, projector.Cube, edges: !mode.InStore, immersion, clouds: !mode.InStore);    // the store has no edge look, and a roof
@@ -244,7 +244,7 @@ public class HologramRenderer
                 Raylib.BeginMode3D(camera);
                     if (mode.InStore)
                     {
-                        storeRenderer.Draw(store, view, lettering: projector.Cube * (1f - mode.Swallow));
+                        storeRenderer.Draw(store, letters: projector.Cube * (1f - mode.Swallow));
                         SetHologramUniforms(camera, view, mode.Swallow, projector.Cube, edges: false, immersion, clouds: false);    // the store changed the turn to its own
                     }
                     else
@@ -381,9 +381,9 @@ public class HologramRenderer
         Phases.Finish();
     }
 
-    // The bird world as seen by the fixed zoo camera, drawn into FeedTexture.
+    // The bird world as seen by the fixed garden camera, drawn into FeedTexture.
     // Clear background, the same hologram shader and fog, no glowing edges.
-    private void DrawZooCamera(ViewWindow view, Bird? selected)
+    private void DrawGardenCamera(ViewWindow view, Bird? selected)
     {
         SetHologramUniforms(feedCamera, view, swallow: 0f, reveal: 1f, observer: 0f);
         Raylib.BeginTextureMode(FeedTexture);
