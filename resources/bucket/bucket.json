@@ -1,15 +1,17 @@
 {
  "Hinge": [
-  0.42,
-  -0.13,
+  0.4,
+  -0.1417,
   0
  ],
+ "LugTurn": 0.6109,
+ "Height": 0.725,
  "Mouth": [
-  0.42,
+  0.4,
   0,
   0
  ],
- "FloorY": -0.52,
- "InsideBottom": 0.345,
- "InsideTop": 0.392
+ "FloorY": -0.7,
+ "InsideBottom": 0.2826,
+ "InsideTop": 0.3544
 }

@@ -10,8 +10,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "claude", "kit", "models
 from model_check import ModelCheck, read_glb
 
 FOLDER = next((a for a in sys.argv[1:] if not a.startswith("--")), os.path.join(HERE, "..", "..", "resources", "bucket"))
-LOOKS = dict(whole=["shell", "handle", "grip", "seed_top", "seed_body"],
-             window=["shell_window", "window_pane", "handle", "grip", "seed_top", "seed_body"])
+LOOKS = dict(whole=["shell", "rim", "handle", "grip", "seed_top", "seed_body_0"],
+             window=["shell_window", "window_pane", "handle", "grip", "seed_top", "seed_body_0"])
+FILLINGS = [f"seed_body_{n}" for n in range(5)]    # one per taper; a layer of seed uses one of them
 MOST = 1600    # triangles in one whole bucket
 
 # Splits a model into its separate closed pieces and notes holes and pieces turned inside out. Gives its corners.
@@ -32,7 +33,7 @@ def solid(name):
     return P
 
 check = ModelCheck(FOLDER)
-parts = sorted({p for look in LOOKS.values() for p in look}); count = {}
+parts = sorted({p for look in LOOKS.values() for p in look} | set(FILLINGS)); count = {}
 for part in parts:
     before = len(check.problems); count[part] = check.model(part, needs=()); print(f"{part}: {count[part]} triangles")
     if len(check.problems) == before: solid(part)
@@ -42,13 +43,14 @@ for look, used in LOOKS.items():
 # The lip must sit on the origin at the game's radius and height, or the pour would land somewhere else
 if not check.problems:
     with open(os.path.join(HERE, "..", "..", "Pouring.cs"), encoding="utf-8") as f:
-        radius, height = map(float, re.search(r"BucketRadius = ([\d.]+)f, BucketHeight = ([\d.]+)f", f.read()).groups())
+        radius = float(re.search(r"BucketRadius = ([\d.]+)f", f.read()).group(1))
+    with open(os.path.join(FOLDER, "bucket.json")) as f: spots = json.load(f)
+    height = spots["Height"]
     for part in ("shell", "shell_window"):
         P = solid(part); top = max(p[1] for p in P); lip = min((p for p in P if p[1] > top - 1e-5), key=lambda p: p[0])
         if any(abs(q) > 1e-4 for q in lip): check.bad(f"{part}: the lip is at {lip}, not on the origin")
         if abs(min(p[1] for p in P) + height) > 1e-4: check.bad(f"{part}: not {height} high")
         if abs(max(p[0] for p in P if p[1] > top - 1e-5) - 2 * radius) > 1e-4: check.bad(f"{part}: the rim's radius isn't {radius}")
-    with open(os.path.join(FOLDER, "bucket.json")) as f: spots = json.load(f)
     if abs(spots["Mouth"][0] - radius) > 1e-6: check.bad("bucket.json: the mouth isn't over the middle")
 if "--quick" not in sys.argv: check.matches(os.path.join(HERE, "make_bucket.py"), "BUCKET_OUT")
 check.finish()

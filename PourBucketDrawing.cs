@@ -3,7 +3,7 @@ using Raylib_cs;
 
 // Draws the seed bucket that hangs over the garden while you pour (Pouring), as part of WorldDrawer: a see-through
 // hologram pail (owner's pick, look A, 2026-12-23) with its seed inside. The parts are Blender models in resources/bucket
-// (tools/blender/make_bucket.py), modeled around the lip, the point the bucket tips about and the seed falls from.
+// (tools/blender/make_bucket.py) in the same shape as the bucket on the seed panel (BucketShape), modeled around the lip, the point the bucket tips about and the seed falls from.
 //  - the seed: a plain filling, a band per layer of seed (SeedBucket), with loose grains on top and against the wall. The
 //    grains join the seed piles' batches (AddBucketSeed, called by DrawFood) and look like the seed they are;
 //  - the pail, its handle and grip: see-through, so drawn last and without hiding each other.
@@ -15,30 +15,34 @@ public partial class WorldDrawer
 
     // THE GLASS: a pale teal, and how solid each part is (0 to 1)
     private static readonly Color BucketGlass = new Color(200, 245, 240, 255);
-    private const float ShellAlpha = 0.22f, HandleAlpha = 0.67f, GripAlpha = 0.75f;
-    private const float HandleRest = -0.5f;                    // how far the handle leans aside while the bucket is upright (radians)
-    private const float HandleSwing = 0.45f;                   // the share of the bucket's lean the handle takes
+    private const float ShellAlpha = 0.22f, HandleAlpha = 0.67f, GripAlpha = 0.75f, RimAlpha = 0.6f;
+    private const float HandleRest = 0.86f;                    // how far out the handle hangs, resting in front of the wall (radians)
+    private const float HandleMost = 1.75f;                    // and the furthest it swings out as the bucket tips
 
     // WHERE THINGS ARE, from the lip (box units; the same numbers as resources/bucket/bucket.json)
-    private static readonly Vector3 BucketHinge = new Vector3(Pouring.BucketRadius, -0.13f, 0f);
-    private const float BucketFloor = -0.52f, BucketBrim = -0.03f;            // the seed's height when empty and when full
-    private const float InsideBottom = 0.345f, InsideTop = 0.392f;            // the inside's radius at its floor and at its mouth
+    private static readonly Vector3 BucketHinge = new Vector3(Pouring.BucketRadius, -0.1417f, 0f);
+    private const float LugTurn = 0.6109f;                                    // the handle's hinge line, turned from the screen's left to right
+    private const float BucketFloor = -0.70f, BucketBrim = -0.03f;            // the seed's height when empty and when full
+    private const float InsideBottom = 0.2826f, InsideTop = 0.3544f;           // the inside's radius at its floor and at its mouth
 
     // THE SEED INSIDE
     private const int TopGrains = 130, WallGrains = 210;       // on the surface, and against the wall of a full bucket
     private const float FillingShare = 0.9f;                   // the filling's width, so the grains by the wall stand in front of it
+    private const int FillingTapers = 5;                       // its models, each 1/20 narrower at the foot than the one before
     private const float FillingShade = 0.82f;                  // and it's a little darker than they are
     private const float MoundHeight = 0.28f;                   // how much the surface bulges
     private const int BucketGrains = -5670;                    // stands in for a layer's number, so each grain always gets the same spot
 
-    private Model bucketShell, bucketHandle, bucketGrip, bucketFilling, bucketSurface;
+    private Model bucketShell, bucketRim, bucketHandle, bucketGrip, bucketSurface;
+    private readonly Model[] bucketFillings = new Model[FillingTapers];
 
     private void LoadBucket()
     {
         bucketShell = LoadBucketPart("shell");
+        bucketRim = LoadBucketPart("rim");
         bucketHandle = LoadBucketPart("handle");
         bucketGrip = LoadBucketPart("grip");
-        bucketFilling = LoadBucketPart("seed_body");
+        for (int i = 0; i < FillingTapers; i++) bucketFillings[i] = LoadBucketPart($"seed_body_{i}");
         bucketSurface = LoadBucketPart("seed_top");
     }
 
@@ -58,7 +62,7 @@ public partial class WorldDrawer
 
     private void UnloadBucket()
     {
-        foreach (Model part in new[] { bucketShell, bucketHandle, bucketGrip, bucketFilling, bucketSurface })
+        foreach (Model part in bucketFillings.Concat(new[] { bucketShell, bucketRim, bucketHandle, bucketGrip, bucketSurface }))
         {
             if (part.MeshCount > 0) Raylib.UnloadModel(part);
         }
@@ -135,28 +139,39 @@ public partial class WorldDrawer
         {
             foreach ((float from, float to, Color color) in bucket.Bands())
             {
-                float bottom = SeedLevel(from), top = SeedLevel(to), radius = InsideRadius(top) * FillingShare;
-                Part(bucketFilling, At(new Vector3(Pouring.BucketRadius, bottom, 0f)), angle, new Vector3(radius, top - bottom, radius), Filling(color));
+                float bottom = SeedLevel(from), top = SeedLevel(to);
+                float radius = InsideRadius(top) * FillingShare;
+                int taper = Math.Clamp((int)MathF.Round((1f - InsideRadius(bottom) / InsideRadius(top)) * 20f), 0, FillingTapers - 1);
+                Part(bucketFillings[taper], At(new Vector3(Pouring.BucketRadius, bottom, 0f)), lean, new Vector3(radius, top - bottom, radius), Filling(color));
             }
             float level = SeedLevel(total), across = InsideRadius(level) - 0.006f;
-            Part(bucketSurface, At(new Vector3(Pouring.BucketRadius, level, 0f)), angle, new Vector3(across, MoundHeight, across), Filling(bucket.NextColor()));
+            Part(bucketSurface, At(new Vector3(Pouring.BucketRadius, level, 0f)), lean, new Vector3(across, MoundHeight, across), Filling(bucket.NextColor()));
         }
 
         Rlgl.DrawRenderBatchActive();
         Rlgl.DisableDepthMask();    // see-through parts don't hide each other
-        float swing = angle * HandleSwing + HandleRest * (1f - pour.Tip);
+        // The handle hangs straight down as far as the wall lets it, so it swings out as the bucket tips
+        float hang = Math.Clamp(MathF.Atan2(MathF.Sin(LugTurn) * MathF.Sin(angle), MathF.Cos(angle)), HandleRest, HandleMost);
+        Quaternion swing = Quaternion.Concatenate(Quaternion.Concatenate(
+            Quaternion.CreateFromAxisAngle(Vector3.UnitX, -hang),
+            Quaternion.CreateFromAxisAngle(Vector3.UnitY, -LugTurn)), lean);
         Part(bucketHandle, At(BucketHinge), swing, Vector3.One, Glass(HandleAlpha));
         Part(bucketGrip, At(BucketHinge), swing, Vector3.One, Glass(GripAlpha));
-        Part(bucketShell, lip, angle, Vector3.One, Glass(ShellAlpha));
+        Part(bucketShell, lip, lean, Vector3.One, Glass(ShellAlpha));
+        Part(bucketRim, lip, lean, Vector3.One, Glass(RimAlpha));
         Rlgl.DrawRenderBatchActive();
         Rlgl.EnableDepthMask();
 
         Color Glass(float alpha) => new Color(BucketGlass.R, BucketGlass.G, BucketGlass.B, (byte)(255 * alpha * shown));
         Color Filling(Color c) => new Color((byte)(c.R * FillingShade), (byte)(c.G * FillingShade), (byte)(c.B * FillingShade), (byte)(255 * shown));
-        static void Part(Model model, Vector3 position, float turn, Vector3 scale, Color color)
+        static void Part(Model model, Vector3 position, Quaternion turn, Vector3 scale, Color color)
         {
             if (model.MeshCount == 0) return;
-            Raylib.DrawModelEx(model, position, Vector3.UnitZ, turn * Raylib.RAD2DEG, scale, color);
+            // Raylib wants the turn as an axis and an angle
+            Vector3 axis = new Vector3(turn.X, turn.Y, turn.Z);
+            float sin = axis.Length();
+            axis = sin > 0.0001f ? axis / sin : Vector3.UnitY;
+            Raylib.DrawModelEx(model, position, axis, 2f * MathF.Atan2(sin, turn.W) * Raylib.RAD2DEG, scale, color);
             DrawStats.CountModel();
         }
     }

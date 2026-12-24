@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.82.2 (2026-12-24)
+- The bucket you pour from has the same shape as the one in the left column: smooth sides, a wide band around the rim, and a handle that hangs in front and swings out as it tips.
+
 ## 5.82.1 (2026-12-24)
 - A new world opens facing south, so the sun and the moon cross from left to right. Worlds you already have keep the way they were turned.
 
