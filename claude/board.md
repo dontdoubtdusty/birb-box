@@ -106,7 +106,7 @@ Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs tes
   - [ ] 11 play log
   - [ ] 12 Dotburg Town hookup, Increment Valley report, kit audit check
 - **Save loose ends** `saveloose` [Saves]: Found while building 5.85.2 (2026-12-24), not fixed; wait for the owner's yes.
-  - [ ] The radio's station list (`WebStations.LoadDial`): a locked `my-stations.json` counts as broken and is replaced by the defaults
+  - [x] 5.85.4 (owner: "Yes fix the radio"): the radio's station list goes through `SafeFile`; case in `--run load-check`
   - [ ] A new kind of object nobody adds to `SaveGame.Capture` vanishes from the save without a word
   - [ ] A save that fails on quit isn't told to the player
 - **Seeded GameRandom and old-save load check** `seedsave` [Tools]: Two day-one game rules brought in late (decided 2026-11-29, game kit ../claude/kit/game/README.md). Run --load-check after any save change.

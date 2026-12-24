@@ -36,6 +36,7 @@ public static class LoadCheck
         Case("unknown names", UnknownNames);
         Case("settings", SettingsFile);
         Case("species files", Species);
+        Case("radio stations", Stations);
         Case("timing", Timing);
         report.Check("no errors", report.ErrorCount == 0, report.ErrorCount == 0 ? "" : $"{report.ErrorCount}, see Errors");
     }
@@ -166,6 +167,47 @@ public static class LoadCheck
         held.Wait();
         report.Check("a species file locked for a moment still loads", species != null);
         File.Delete(path);
+    }
+
+    // The player's own radio stations. Nothing is looked up on the web here.
+    private static void Stations()
+    {
+        string folder = Path.Combine(Folder, "LoadCheckRadio");
+        string path = Path.Combine(folder, "my-stations.json");
+        const string mine = "{ \"Stations\": [ { \"Name\": \"Mine\", \"Url\": \"http://example.com/mine\" } ], \"Tags\": [] }";
+        WebStations.Info another = new("", "Another", "http://example.com/another", "", "");
+
+        // Starts the radio's list on this file, adds a station (which saves) and gives the background time to write.
+        WebStations Play(string text, Func<IDisposable?> during)
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(path, text);
+            WebStations radio = new(folder);
+            using (during()) radio.LoadDial();
+            radio.AddStation(another);
+            Thread.Sleep(300);
+            return radio;
+        }
+
+        Play(mine, () => Lock(path));
+        report.Check("radio stations that stay locked are left as they were", File.ReadAllText(path) == mine, "after adding a station");
+
+        Task? held = null;
+        WebStations radio = Play(mine, () => { held = LockFor(path); return null; });
+        held!.Wait();
+        report.Check("radio stations locked for a moment load", radio.MyStations.Count == 2, $"{radio.MyStations.Count} stations, should be 2");
+
+        // Broken after a good save: back to the one before, and the broken one kept
+        Play(mine, () => null);
+        string cut = mine[..40];
+        File.WriteAllText(path, cut);
+        radio = new WebStations(folder);
+        radio.LoadDial();
+        report.Check("broken radio stations go back to the ones before", radio.MyStations.Any(station => station.Name == "Mine"), $"{radio.MyStations.Count} stations");
+        report.Check("and the broken file is kept", Directory.GetFiles(folder).Any(file => file != path && File.ReadAllText(file) == cut));
+        Thread.Sleep(300);
+        Directory.Delete(folder, true);
     }
 
     // How long an autosave holds the game up: the call the game makes every frame, on the frame that saves.

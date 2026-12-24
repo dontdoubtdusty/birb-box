@@ -66,6 +66,8 @@ public class WebStations
     }
 
     public string DialPath { get; }
+    private readonly SafeFile dialFile;
+    private bool unread;    // the file is there but couldn't be opened, so it isn't written either
     private readonly string cachePath;
     private DialFile dial = new();
     private Dictionary<string, List<Info>> tagStations = new();   // each tag's playable candidates, most-listened first
@@ -90,6 +92,7 @@ public class WebStations
     public WebStations(string radioFolder)
     {
         DialPath = Path.Combine(radioFolder, "my-stations.json");
+        dialFile = new SafeFile(DialPath);
         cachePath = Path.Combine(radioFolder, "web-stations-cache.json");
     }
 
@@ -472,47 +475,62 @@ public class WebStations
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
-    // Reads my-stations.json. Missing: a new one with the default tags. Unreadable: kept aside as .broken.json.
-    private void LoadDial()
+    // Reads my-stations.json by way of SafeFile. Missing: a new one with the default tags. No good: kept aside, and the one
+    // before it is used. Held by another program: the default tags for now, and the file is left alone until the next start.
+    // Internal for LoadCheck, which has no use for the web lookups in Start.
+    internal void LoadDial()
     {
-        if (File.Exists(DialPath))
+        unread = false;
+        SafeFile.Found found;
+        try { found = dialFile.Load(text => dial = ReadDial(text)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            try
-            {
-                dial = JsonSerializer.Deserialize<DialFile>(File.ReadAllText(DialPath)) ?? new DialFile();
-                dial.Stations.RemoveAll(s => s.Url.Length == 0 && s.Uuid.Length == 0);
-                foreach (TagPick pick in dial.Tags)
-                {
-                    pick.Tag = pick.Tag.Trim().ToLowerInvariant();
-                    pick.Count = Math.Clamp(pick.Count, 1, MaxPerTag);
-                }
-                dial.Tags.RemoveAll(t => t.Tag.Length == 0);
-                return;
-            }
-            catch (Exception e)
-            {
-                EventLog.Add($"The radio couldn't read my-stations.json ({e.Message}). It was renamed my-stations.broken.json.");
-                try { File.Move(DialPath, Path.ChangeExtension(DialPath, ".broken.json"), overwrite: true); } catch (Exception) { }
-            }
+            unread = true;
+            dial = NewDial();
+            EventLog.Add($"Another program has the radio's my-stations.json open ({e.Message}), so your stations are missing this time, and changes to them won't be kept.");
+            return;
         }
 
-        dial = new DialFile { Tags = DefaultTags.Select(t => new TagPick { Tag = t }).ToList() };
+        if (found == SafeFile.Found.Previous) EventLog.Add($"The radio couldn't read my-stations.json ({dialFile.Problem}), so it uses the one from before. The one it couldn't read is kept as {dialFile.BrokenName}.");
+        if (found == SafeFile.Found.Broken) EventLog.Add($"The radio couldn't read my-stations.json ({dialFile.Problem}). It is kept as {dialFile.BrokenName}.");
+        if (found is SafeFile.Found.File or SafeFile.Found.Previous) return;
+        dial = NewDial();
         SaveDial();
     }
 
-    // The text is made here, on the main thread, and written in the background (see BackgroundWriter), because a slow
+    private static DialFile NewDial() => new() { Tags = DefaultTags.Select(t => new TagPick { Tag = t }).ToList() };
+
+    // Throws if the text isn't a dial.
+    private static DialFile ReadDial(string text)
+    {
+        DialFile read = JsonSerializer.Deserialize<DialFile>(text) ?? new DialFile();
+        read.Stations.RemoveAll(s => s.Url.Length == 0 && s.Uuid.Length == 0);
+        foreach (TagPick pick in read.Tags)
+        {
+            pick.Tag = pick.Tag.Trim().ToLowerInvariant();
+            pick.Count = Math.Clamp(pick.Count, 1, MaxPerTag);
+        }
+        read.Tags.RemoveAll(t => t.Tag.Length == 0);
+        return read;
+    }
+
+    // The text is made here, on the main thread, and written in the background (see SafeFile), because a slow
     // disk here used to freeze the first seconds of the game when the radio's lookups came back.
     private void SaveDial()
     {
+        if (unread) return;
         try
         {
             string text = JsonSerializer.Serialize(dial, Indented);
             Phases.Mark("dial: make the JSON");
-            BackgroundWriter.Write(DialPath, text);
+            dialFile.Write(text);
             Phases.Mark("dial: hand to the writer");
         }
         catch (Exception) { }
     }
+
+    // Waits for the dial's file to be written. For when the game closes.
+    public void Finish() => dialFile.Finish();
 
     private void SaveCache()
     {

@@ -30,8 +30,7 @@ Not measured: start-up time to the first frame (the bench does not report it).
    a first use of something, not the PC. Find it with `FramePhases` and load it during the splash; expected gain is that one hitch.
 3. **Play copy hitches from the radio**: `slowframes.txt` has "keep playing" at 391 ms (5.74.0) and 291 ms (5.61.0),
    and "web results" at 164 ms, on the main thread. Move the slow part to a background task.
-4. The radio dial (`my-stations.json`, the player's own stations) is written straight over the old file (`BackgroundWriter.cs:41`), so a
-   crash mid-write can lose it. Use the temp-file way (`Assets.WriteSafely`).
+4. Done in 5.85.4 (2026-12-24): the radio dial (`my-stations.json`) goes through `SafeFile`.
 5. "Call a bird" and "Call 10 birds" (Tab panel) pass the Max birds limit (`playtests/2026-12-23-chaos-chick.md`).
 6. `release/Read Me First.txt` still lists "B: Birb Designer", removed in 5.64.0.
 7. Approved check pictures are stale: look through them and approve, or the next real slip will hide among 169 changes.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.85.4 (2026-12-24)
+- Your own radio stations are as safe as your garden now. If another program has the list open or the list is damaged, your stations are no longer replaced by the starting ones, and the list from before is kept as a spare.
+
+## 5.85.3 (2026-12-24)
+- The Birb Engine screen at the start shows only the logo, a little bigger. The line with the game's name under it is gone.
+
 ## 5.85.2 (2026-12-24)
 - Your garden is much harder to lose. If another program has your save open when the game starts, the game waits, then asks you to try again. It used to start a new garden, which could be saved over yours.
 - If a save is damaged, the game goes back to the save before it and tells you. Every damaged save is kept.

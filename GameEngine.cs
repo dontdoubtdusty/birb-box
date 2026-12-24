@@ -11,7 +11,7 @@ public partial class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.85.2 Alpha";
+    public const string Version = "Birb Cube 5.85.4 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -223,7 +223,7 @@ public partial class GameEngine
     {
         Window.Open(Version);
         Pacing.Start();    // vsync paces the frames; no timer on top (see FramePacing)
-        Splash.Show(new SplashOptions { AppName = "Birb Cube" });    // the Birb Engine splash, about 2 s, any key skips; none in tool runs
+        Splash.Show();    // the Birb Engine splash, about 2 s, any key skips; none in tool runs
 
         Sounds.Load();
         Radio.Load();
@@ -246,7 +246,8 @@ public partial class GameEngine
     private void Shutdown()
     {
         Settings.Finish();
-        BackgroundWriter.Flush();    // the radio's station files are written in the background
+        Radio.Player.Web.Finish();
+        BackgroundWriter.Flush();    // the radio's list of found stations is written in the background
         rlImGui.Shutdown();
         Bucket.Unload();
         Hands.Unload();

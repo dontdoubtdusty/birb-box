@@ -242,7 +242,7 @@ The control deck is the black and wood console on the table in front of the cube
 @see tv, cabin
 The radio beside the cube plays two kinds of station.
 - Folder stations: each sub-folder of the Radio folder next to the game is a station playing your own songs. Stations keep playing while you are tuned away, so you tune in partway through a song. A station.txt inside can set its name and frequency.
-- Web stations: live internet radio. Click the radio's tuning window to open the station finder, where you search by name, genre or country (or paste a link), listen, and add stations to your dial.
+- Web stations: live internet radio. Click the radio's tuning window to open the station finder, where you search by name, genre or country (or paste a link), listen, and add stations to your dial. Your list is kept in my-stations.json in the Radio folder, with the version before it beside it.
 
 Drag the knobs or use the wheel over them. Between stations you hear static. The radio plays quieter while the Esc menu is open and inside the [[holoview]].
 

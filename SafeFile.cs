@@ -1,4 +1,4 @@
-// A file the player can't afford to lose (the save, the settings), read and written so that nothing gets it replaced by
+// A file the player can't afford to lose (the save, the settings, the radio's stations), read and written so that nothing gets it replaced by
 // a fresh one. Follows Birb Engine's JsonStore, which it can't use as it is: that one writes on the caller's thread and
 // does not say what it had to fall back on.
 // - Reading: a file another program has open is tried again for a while, then it is an error, never "no file". A file
