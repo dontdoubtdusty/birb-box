@@ -23,39 +23,53 @@
 
 ## Needs testing
 - **Birds walk and eat through each other** `overlap` [Bug, Birds]: 5.87.1 (owner, 2026-12-25: "the issue of the birbs walking and eating through other birbs as in the clip"). Bodies are solid now (`BirdMover.Bodies.cs`, `BirdBody.cs`); measured by `--run crowd`. Tails, beaks and birds in the air can still brush through.
-  - [ ] Check: pour one big pile near several hungry birds and watch. Do they stay out of each other, and does the stepping aside look natural?
-  - [ ] Check: the same at a tray feeder.
+  - [ ] Pour one big pile near several hungry birds and watch them eat. Do they stay out of each other, and does the stepping aside look natural? (Bags empty? Tab, Cheats, Fill bucket.)
+  - [ ] Pour into the tray feeder and watch a few birds share it. Do they stand side by side instead of inside each other?
 - **Living eyes** `eyes` [Look, Species]: 5.87.0 (owner, 2026-12-25: "all the birds seem to have cold, dead eyes"; picked "Wet and glossy" and "Smooth lid, livelier"). `eyeSurface` and `eyeGloss` in `hologram.fs`, `AddBlink` in `BirbAnimator.cs`. Before and after: `../birb-references/mockups/2026-12-25-eyes/`.
-  - [ ] Check: dive in and look a bird in the eye, by day and at night. Does it look alive?
-  - [ ] Check: watch one bird for a minute. Does it blink too much, too little, or about right?
+  - [ ] Go into the Hologram View and look a bird in the eye, by day and again at night. Does it look alive?
+  - [ ] Watch one bird for a minute. Does it blink too much, too little, or about right?
+- **Greeting, fright and favorite-seed wiggle** `birdacts` [Birds, Animation, Sound]: 5.83.0 (owner, 2026-12-24: "do the three you suggested"). `Bird.Acts.cs`, poses in `BirbAnimator.cs`, calls from `tools/make_reaction_calls.py`. Shots scene `reactions`. Nobody has listened to the new calls yet.
+  - [ ] Turn the sound up. Press Tab, Storyteller, The Hawk's Shadow. Do the birds look frightened, is the shake afterwards clear, and is the one sharp call all right to hear?
+  - [ ] Pour a bird's favorite seed (click the bird to see which it is). Do the hop, tail wag and chirp feel happy, not silly?
+  - [ ] Wait for a regular to come back. Do you notice its hello: a wing stretch, a tail flick and two notes? Birds on their 8th visit or later also show a heart: is that too often?
+- **The store as an open market square** `marketstall` [Look, Store]: 5.85.0 (owner, 2026-12-24). Four stalls around a lantern pole, awnings in their seed's color, price cards, strings of lights (`MarketStall.cs`). Shots scene `store-around`. Mockups: `../birb-references/mockups/2026-12-24-market-stall/index.html`.
+  - [ ] Go to the store and turn it all the way round, by day and again at night. Does every side make sense?
+  - [ ] From your chair, can you read the price cards?
+  - [ ] Buy a jar from one of the two back stalls. Is it easy to click the one you mean?
+- **Real seed in the store** `storeseed` [Look, Store]: 5.84.0. Clear jars, sacks and barrel filled with the seed models (`StoreSeed.cs`), glass from the feeders (`FeederModel.DrawGlass`). Also in 5.84.0: the Zoo Cam is called the Garden Cam (owner, 2026-12-24: "something that sounds less restrictive"; the name is Claude's pick).
+  - [ ] Look at the jars, the open sacks and the barrel in the store, by day and at night. Can you tell at a glance which seed is which?
+- **The poured bucket matches the panel's** `bucketshape` [Look, Feeding]: 5.82.2 (owner, 2026-12-24: "match the display bucket, not the 5 gallon look"). Remodeled from the numbers in `BucketShape` (`tools/blender/make_bucket.py`); thin hoops draw its edges.
+  - [ ] Pour on the ground, into the tray and into the tube feeder. Does the bucket look like the one in the left column, and does its handle swing naturally?
+- **Rotting heaps stay heaps of seed** `heaprot` [Look, Feeding]: 5.83.1 (owner, 2026-12-24: "I feel like I'm still seeing old primitive food sometimes?"). The plain dark ball inside a big heap now sinks with the grains as they rot (`AddHeap` in `SeedDrawing.cs`). Shots scene `heaps`.
+  - [ ] Pour a big heap of millet where no bird eats it and leave it about 4 minutes. It should sink and darken as a heap of seed, never turn into a smooth dark dome. Is the old-looking food you saw gone?
+- **Bird flaw fixes** `birdflaws` [Look, Species]: 5.85.1, on the owner's yes to the before and after of 2026-12-24 (`../birb-references/mockups/2026-12-24-flaw-fixes/`). The Bramble Jay's eyelid, the far eye's glint, wing tips, the wing shoulder, tail ends, loose black bits on the jay, insides no longer drawn (`BirdSculptDrawing.cs`, `make_storybook_birds.py`). New close-up sheets and fit checks: `claude/making-a-bird.md`.
+  - [ ] In the Hologram View, move around a bird. Does the glint in its eye come and go smoothly as it turns its head?
+  - [ ] Find a Bramble Jay asleep by day. Do its pale eyelids read as shut eyes?
+  - [ ] Look at a Gildfinch from the front, close up. The fold under its beak looks a little like a smile. Pass to keep it, Fail to have it smoothed out.
+- **Safe save loading** `safesaves` [Saves]: 5.85.2 (owner's yes, 2026-12-24). A save in use, damaged or with unknown names no longer ends in a new garden (`SafeFile.cs`, `KnownNames.cs`). Checked with `--run load-check` on copies of the real saves and by starting a copy with its save locked.
+  - [ ] Play for more than 2 minutes, so the game saves by itself, then quit and start again. Did it ever stutter, and is your garden as you left it?
+- **The wiki in Birb Engine's colors and font** `wikistyle` [Look, Wiki]: 5.87.2 (owner, 2026-12-25: "I wanted the wiki to still be wiki but with the birb engine color scheme" "and font"). Only `Wiki.cs`. Before and after: `../birb-references/mockups/2026-12-25-wiki/index.html`.
+  - [ ] Press F1 and look around the wiki, light and dark (the moon button). Do you like the new look? If the page is still brown, the game has not been rebuilt yet: skip this one.
+- **Splash with only the logo** `splash` [Look]: 5.85.3 (engine 0.29.0). Was only in the session log.
+  - [ ] Start the game and watch the Birb Engine screen. Is the logo alone, a little bigger, what you wanted?
 - **Video clips** `clips` [Tools]: 5.87.0, Birb Engine `ClipRecorder`; planned clips `--run film` (`FilmRun.cs`).
-  - [ ] Check: press Shift+F10, play a little, press F10. Are both files in Videos, Birb Cube, and did the game stay smooth?
-  - [ ] Check: watch "Tony Stark move" in the same folder. Is that the one?
+  - [ ] Press Shift+F10, play a little, press F10. Are there two new files in your Videos folder, under Birb Cube, and did the game stay smooth?
+  - [ ] Outside the game: the Tony Stark clip in that folder still shows birds walking through each other. Pass if it can stay, Fail if you want it filmed again.
 - **The checklist itself** `checklist` [Tools]: 5.86.0 (owner, 2026-12-25: "Then I could check it off in-game without having to keep alt-tabbing"). F4; Birb Engine `Checklist`. Shots scene `checklist`.
   - [x] (owner, in game, 2026-12-25) Is the corner card readable from your chair, and does it cover anything you need?
-  - [ ] Are the checks clear enough to act on without opening the board?
-  - [ ] Scroll the list: do the bigger buttons stay at the top, and is the text the right size from your chair?
-- **Safe save loading** `safesaves` [Saves]: 5.85.2 (owner's yes, 2026-12-24). A save in use, damaged or with unknown names no longer ends in a new garden (`SafeFile.cs`, `KnownNames.cs`). Checked with `--run load-check` on copies of the real saves and by starting a copy with its save locked.
-  - [ ] Check: start the game and play past an autosave (2 minutes). Is your garden as you left it, and does nothing hitch?
-- **Bird flaw fixes** `birdflaws` [Look, Species]: 5.85.1, on the owner's yes to the before and after of 2026-12-24 (`../birb-references/mockups/2026-12-24-flaw-fixes/`). The Bramble Jay's eyelid, the far eye's glint, wing tips, the wing shoulder, tail ends, loose black bits on the jay, insides no longer drawn (`BirdSculptDrawing.cs`, `make_storybook_birds.py`). New close-up sheets and fit checks: `claude/making-a-bird.md`.
-  - [ ] Check: from inside the garden, walk around a bird. Does the glint in its eye come and go smoothly as it turns its head?
-  - [ ] Check: watch a Bramble Jay sleep by day. Does the pale eyelid read as shut?
-- **The store as an open market square** `marketstall` [Look, Store]: 5.85.0 (owner, 2026-12-24). Four stalls around a lantern pole, awnings in their seed's color, price cards, strings of lights (`MarketStall.cs`). Shots scene `store-around`. Mockups: `../birb-references/mockups/2026-12-24-market-stall/index.html`.
-  - [ ] Check: turn the store all the way round by day and at night. Does every side make sense? Buy a jar from a back stall
-  - [ ] Check: from your chair, can you read the price cards?
-- **Real seed in the store** `storeseed` [Look, Store]: 5.84.0. Clear jars, sacks and barrel filled with the seed models (`StoreSeed.cs`), glass from the feeders (`FeederModel.DrawGlass`). Also in 5.84.0: the Zoo Cam is called the Garden Cam (owner, 2026-12-24: "something that sounds less restrictive"; the name is Claude's pick).
-  - [ ] Check: by day and at night, does each shelf still read as its seed at a glance? Hover and buy a jar and a sack
-- **Rotting heaps stay heaps of seed** `heaprot` [Look, Feeding]: 5.83.1 (owner, 2026-12-24: "I feel like I'm still seeing old primitive food sometimes?"). The plain dark ball inside a big heap now sinks with the grains as they rot (`AddHeap` in `SeedDrawing.cs`). Shots scene `heaps`.
-  - [ ] Check: leave a big heap uneaten for several minutes. Is this what you were seeing, and is it gone?
-- **Greeting, fright and favorite-seed wiggle** `birdacts` [Birds, Animation, Sound]: 5.83.0 (owner, 2026-12-24: "do the three you suggested"). `Bird.Acts.cs`, poses in `BirbAnimator.cs`, calls from `tools/make_reaction_calls.py`. Shots scene `reactions`. Nobody has listened to the new calls yet.
-  - [ ] Listen: the greeting (two notes), the alarm (one sharp note) and the seed chirp, for each kind of bird. Too loud, too sharp, too cute?
-  - [ ] A regular comes back: do you notice the greeting? Is a heart from the 8th visit on rare enough?
-  - [ ] Hawk (Tab, Storyteller) and thunder (Tab, a close strike): do the birds read as frightened, and is the shake afterwards clear?
-  - [ ] Pour a bird's favorite seed: does the hop and wag feel happy, not silly?
-- **The poured bucket matches the panel's** `bucketshape` [Look, Feeding]: 5.82.2 (owner, 2026-12-24: "match the display bucket, not the 5 gallon look"). Remodeled from the numbers in `BucketShape` (`tools/blender/make_bucket.py`); thin hoops draw its edges.
-  - [ ] Check: pour on the ground and into both feeders. Does it read as the same bucket, and does the handle's swing look right?
+  - [ ] Scroll this list. Do the buttons stay at the top, and is the text the right size from your chair?
+  - [ ] When you have done a few of these: were they clear enough to act on without opening the board?
 - **Hand and cube gone after Alt+Tab** `alttab` [Bug, Hands]: owner, 2026-12-23: switched away from the room before the first click; back again, no hand on the power button (it still showed on the ring) and no cube. NOT fixed, cause unknown: 12 tries on 5.73.0 (real Alt+Tab, lost focus, minimized, during the splash and in the room) all worked. 5.74.0 adds the F8 bug report (`BugKey.cs`), whose state lines tell a wrong pointer position from something blocking the mouse.
-  - [ ] When it happens again: keep the pointer on the red button, press F8, Enter; Claude reads `bugs\<date>\report.txt` beside the save
+  - [ ] Only if it happens again: the hand or the cube is gone after you switch back to the game. Keep the pointer on the red button, press F8, then Enter. Leave this unmarked until then.
+
+## Up next
+Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs testing) closes Core 1, 2 `tofunames` (built, 5.66.0, in Needs testing), 3 `trees`, then Core 2 (week-long lives) and the week of check-ins in the stop rule (`decisions.md`, 2026-12-12).
+- **The hands' sleeve** `sleeve` [Look, Hands]: owner, 2026-12-23: "We also need replace or improve that bronze sleeve", to do right after `hands`. Today a plain brass cylinder with a ball on the end (`Hands.DrawHand`). Same steps: photos by number, mockup, then the game.
+  - [ ] Photos and a few directions for the owner to pick from
+- **Grass and ground** `grass` [Look, Garden]: the last of the three graphics jobs the owner picked on 2026-12-23 ("All of them"): tufts, clover, small flowers, pebbles. The other two, `shadows` and `feeders`, are in.
+  - [ ] Speed test first, with other heavy programs closed
+  - [ ] Mockup in a separate copy, the owner approves it, then the game
+  - Photo sites: Openverse and Wikimedia Commons both refused more downloads on 2026-12-23; start slowly and stop at a refusal
 - **Storybook birds** `storybook` [Look, Species]: 5.64.0, all five built-in looks since 5.65.0: Emberwing cock and hen, Dusk Dove, Gildfinch, Frostcrest (`BirdSculpt.cs`, `BirdSculptDrawing.cs`, `BirbMotion.cs`, `bird.vs`, the STORYBOOK parts of `hologram.fs`, `tools/blender/make_storybook_birds.py`). Shots scene `storybook`. Compare with Tab, Hologram, "Storybook birds".
   - [x] Owner plays with them: day, sunset, night, flying, pecking; does the folded wing pop when it opens (`OpenAt`: swapped in one frame)
   - [x] 5.70.0: Bramble Jay storybook model from the owner's approved blue jay photos (`BirdSculpt.ForSpecies` gives it to the owner's own species)
@@ -68,11 +82,6 @@
   - [x] Watch the new light move: by day, at sunset, at night, and from inside the garden; is the fold on a pecking bird's neck too dark, is Frostcrest too blue at night
   - [ ] Next (the owner checked them, 2026-12-24): retire the old parts and the switch
   - Making one: `claude/making-a-bird.md`
-- **Mechanic Intersectionality Tool** `mit` [High, Tool]: Mechanic Intersectionality Tool (the user's name for it, Nov 11, written down at the end of a session because tokens were nearly out). Purpose: analyze each game mechanic, weigh it against each other one, and decide a percentage of intersectionality. The goal: every mechanic influences the others in some way. Nothing is decided yet: scoring method, mechanic list source, and tool form (script in tools/, a doc, or an in-game Tab panel) are all open and need asking at the start of the next session. Pushback to raise then: a score for all N x N pairs will mostly be noise unless 'influence' is defined concretely, and forcing every pair to connect can make the game cluttered, so the tool should rank and suggest rather than demand 100%. It also touches the Core pass (vision.md), so check that before proposing links.
-  - [x] Ask first: decided Nov 11. A hand-kept list in claude/mechanics.json; influence = an effect the player can see (code-only links don't count), direct effects only; 4 levels shown as a % (none 0, flavor 33, nudge 66, drives 100), each with a one-line reason; shown on a published page.
-  - [x] Built Nov 11: 28 mechanics, 112 links checked against the code at 5.41. Page: `claude/design-doc.html`, local only (`Design.bat`); the old claude.ai copy is not kept up. Ranked list (most isolated first), matrix, readout per mechanic and pair, toggles to leave out room and tools and to count ideas.
-  - [x] First 28 ideas written (mostly sprouts and feeding, each tagged with the step it fits). Not one per zero pair: most zero pairs should stay zero.
-  - [ ] Keep it current: when a feature adds or removes a visible link, update the data in `claude/design-doc.html` (check at each wrap up). Standing rule now in session-log.md's header (Nov 11). Done for 5.42 and 5.43: feeders to pour (flavor), pour to needs (nudge, birds notice your seed), Nerve squabbles added to traits to needs; 114 links.
 - **Shareable download for friends** `relzip` [Release]: Self-contained win-x64 zip for friends, made by `Make Release Zip.bat` into "..\Birb Cube Release" (radio defaults and Read Me First.txt included, no music). You upload it by hand on GitHub Releases. Risks: the unsigned exe triggers SmartScreen (explained in Read Me First); cimgui.dll may need the VC++ redistributable on a clean PC.
   - [x] Release script: self-contained win-x64 publish, zipped, no shortcuts
   - [x] README: Windows only, play from the zip, build from source; Read Me First.txt has controls
@@ -82,17 +91,11 @@
   - [ ] Test on a PC without the .NET SDK or runtime (a friend's, or a clean VM)
   - [ ] Commit and push, then upload the zip to GitHub Releases
   - [ ] Auto-updates before the first GitHub release (decided 2026-11-29): BirbEngine.Updater (../birb-engine/src/Updater.cs; Dotburg's Updates.cs is the worked example), a release bat through ../claude/kit/release/make-release.ps1, the app's own update prompt. Save and settings move out of the install folder first (they sit next to the exe today).
-
-## Up next
-- **The wiki in the style of the Birb Engine manual** `wikistyle` [Look, Wiki]: owner, 2026-12-25: "make the Birb Cube wiki look like the Birb Engine manual, style wise". Brief: `next-session.md`.
-  - [ ] Built, with before and after pictures for the owner
-Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs testing) closes Core 1, 2 `tofunames` (built, 5.66.0, in Needs testing), 3 `trees`, then Core 2 (week-long lives) and the week of check-ins in the stop rule (`decisions.md`, 2026-12-12).
-- **The hands' sleeve** `sleeve` [Look, Hands]: owner, 2026-12-23: "We also need replace or improve that bronze sleeve", to do right after `hands`. Today a plain brass cylinder with a ball on the end (`Hands.DrawHand`). Same steps: photos by number, mockup, then the game.
-  - [ ] Photos and a few directions for the owner to pick from
-- **Grass and ground** `grass` [Look, Garden]: the last of the three graphics jobs the owner picked on 2026-12-23 ("All of them"): tufts, clover, small flowers, pebbles. The other two, `shadows` and `feeders`, are in.
-  - [ ] Speed test first, with other heavy programs closed
-  - [ ] Mockup in a separate copy, the owner approves it, then the game
-  - Photo sites: Openverse and Wikimedia Commons both refused more downloads on 2026-12-23; start slowly and stop at a refusal
+- **Mechanic Intersectionality Tool** `mit` [High, Tool]: Mechanic Intersectionality Tool (the user's name for it, Nov 11, written down at the end of a session because tokens were nearly out). Purpose: analyze each game mechanic, weigh it against each other one, and decide a percentage of intersectionality. The goal: every mechanic influences the others in some way. Nothing is decided yet: scoring method, mechanic list source, and tool form (script in tools/, a doc, or an in-game Tab panel) are all open and need asking at the start of the next session. Pushback to raise then: a score for all N x N pairs will mostly be noise unless 'influence' is defined concretely, and forcing every pair to connect can make the game cluttered, so the tool should rank and suggest rather than demand 100%. It also touches the Core pass (vision.md), so check that before proposing links.
+  - [x] Ask first: decided Nov 11. A hand-kept list in claude/mechanics.json; influence = an effect the player can see (code-only links don't count), direct effects only; 4 levels shown as a % (none 0, flavor 33, nudge 66, drives 100), each with a one-line reason; shown on a published page.
+  - [x] Built Nov 11: 28 mechanics, 112 links checked against the code at 5.41. Page: `claude/design-doc.html`, local only (`Design.bat`); the old claude.ai copy is not kept up. Ranked list (most isolated first), matrix, readout per mechanic and pair, toggles to leave out room and tools and to count ideas.
+  - [x] First 28 ideas written (mostly sprouts and feeding, each tagged with the step it fits). Not one per zero pair: most zero pairs should stay zero.
+  - [ ] Keep it current: when a feature adds or removes a visible link, update the data in `claude/design-doc.html` (check at each wrap up). Standing rule now in session-log.md's header (Nov 11). Done for 5.42 and 5.43: feeders to pour (flavor), pour to needs (nudge, birds notice your seed), Nerve squabbles added to traits to needs; 114 links.
 - **New crest, and the same shape on the power button** `crestlogo` [Look, Room, Deck]: owner, 2026-12-24: "I want to redo the bird crest we have now hanging on the wall. I want it to have a simple distinctive shape with a good outline, so we can use that same shape as the shape on the power button, the part that lights up". Today the wall crest is a blue enamel shield with a gilt bird built from plain shapes (`Backdrop.DrawCrest`), and the button's cap shows the Birb Cube logo picture (`ControlDeck.DrawLogo`, `resources/birbbox_logo_white.png`).
   - [ ] A few outlines for the owner to pick from, each shown as a plain silhouette, small, and lit on the button
   - [ ] One shape file that both the wall crest and the button use
