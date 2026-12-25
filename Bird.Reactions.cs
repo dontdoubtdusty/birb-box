@@ -31,6 +31,7 @@ public partial class Bird
     private const float SquabbleTime = 1.1f;
     private const float SquabbleRest = 20f;        // seconds before the same bird squabbles again
     private const float ShunTime = 12f;
+    private const float CrowdShunTime = 6f;        // the same after finding no room at a pile
     private const float FreshAge = 30f;            // seed younger than this (seconds since it landed) is worth a squabble
     private const float RivalReach = 1.2f;         // how close the other bird must be
     private const float BackOff = 1.6f, BackOffSpeed = 2.4f;    // how far and how fast the loser flaps away
@@ -144,6 +145,14 @@ public partial class Bird
         squabbleCooldown = SquabbleRest;
     }
 
+    // Leaves a pile and keeps off it for a while.
+    private void ShunPile(Food food, float seconds)
+    {
+        ShunnedFood = food;
+        shunLeft = seconds;
+        ForgetFood();
+    }
+
     // Seed on this pile landed within FreshAge seconds.
     private static bool IsFresh(Food food) => food.Layers.Any(layer => layer.Amount > 0.01f && layer.Age < FreshAge);
 
@@ -166,9 +175,7 @@ public partial class Bird
         rival = null;
         if (losesSquabble)
         {
-            ShunnedFood = food;
-            shunLeft = ShunTime;
-            ForgetFood();
+            ShunPile(food, ShunTime);
             Vector2 away = MathEx.Flat(Position) - MathEx.Flat(food.Position);
             if (away.LengthSquared() < 0.0001f) away = new Vector2(MathF.Sin(Heading), MathF.Cos(Heading));
             away = Vector2.Normalize(away) * BackOff;

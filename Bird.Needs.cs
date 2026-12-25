@@ -139,6 +139,13 @@ public partial class Bird
             return;
         }
 
+        // No way in past the birds around it: it leaves that pile be for a while and looks for other seed
+        if (feeder == null && Mover.WaitForRoom(TargetFood, dt))
+        {
+            ShunPile(TargetFood, CrowdShunTime);
+            return;
+        }
+
         Mover.UpdateWalking(dt);
     }
 

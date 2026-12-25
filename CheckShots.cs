@@ -44,6 +44,30 @@ public static partial class CheckShots
             Far();
         });
 
+        // Eight hungry birds at one pile of seed, every few seconds: none may stand inside another (measured by --run crowd).
+        shots.Scene("crowd", () =>
+        {
+            Bare(() =>
+            {
+                Vector2 spot = ClearGround(4f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the crowd");
+                Vector3 middle = Terrain.OnGround(new Vector3(spot.X, 0f, spot.Y));
+                CrowdRun.Gather(middle);
+                engine.View.JumpTo(spot);
+                engine.View.Zoom = 1.6f;
+                Close();
+                for (int i = 1; i <= 6; i++)
+                {
+                    CrowdRun.TopUp(middle, 0.5f);
+                    foreach (Bird bird in World.Instance.GetAllEntities<Bird>()) bird.ArriveHungry();    // so the crowd stays
+                    Advance(2f);
+                    shots.Picture($"crowd-{i}");
+                }
+                engine.View.Zoom = 1f;
+                engine.View.JumpTo(home);
+                Far();
+            });
+        });
+
         // Standing in the garden by the feeders.
         shots.Scene("hologram", () =>
         {

@@ -688,6 +688,8 @@ Point anywhere on it and pour. A gauge beside the feeder shows how full it is, a
 @see pouring, spots, traits
 Birds notice when your seed lands. Hungry birds close by look toward it, then hop or fly over. Fresh seed on the ground can start a squabble: two birds face off, the bolder or bigger one wins, and the loser flies off and avoids that pile for a while.
 
+Birds need room to eat. They stand side by side around a pile, and one that finds no way in looks for other seed for a moment before it tries again.
+
 The first bite of your seed shows a little sparkle over the bird. If it is the bird's favorite seed, a heart shows instead, and the bird hops, wags its tail and chirps.
 
 Birds also remember where they ate your seed: see [[spots]].

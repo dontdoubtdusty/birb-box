@@ -67,7 +67,7 @@ public partial class BirdMover
 
         crossing = true;
         crossFrom = bird.Position;
-        crossTo = GroundedAt(land3);
+        crossTo = ClearOfBirds(GroundedAt(land3));
         crossSpeed = exit - enter <= HopSpan ? HopSpeed : FlySpeed;
         pauseTimer = 0f;
         return true;

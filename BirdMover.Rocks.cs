@@ -18,6 +18,7 @@ public partial class BirdMover
     private const float RockSteerReach = 0.9f;    // how far past a rock's edge birds start steering around it
     private const float PerchReach = 2.5f;        // how near a rock's edge a bird has to be to hop up
     private const int PerchSpotTries = 12;        // sitting spots tried, to find the one farthest from the birds already up there
+    private const float PerchSqueeze = 0.15f;     // how much closer than out of each other's full reach two birds may sit
     private const float RoostReach = 8f;          // at bedtime a bird flies this far to a rock to sleep on
 
     // A push away from rocks the bird is close to, plus a sideways push so it walks around one
@@ -88,7 +89,8 @@ public partial class BirdMover
         Rock? rock = Rock.At(bird.Position, PerchReach);
         if (rock == null || BirdsOn(rock) >= rock.PerchRoom || !WillShare(rock)) return false;
 
-        SetPerch(rock, SpotOnTop(rock), seated: false);
+        if (SpotOnTop(rock) is not Vector3 spot) return false;
+        SetPerch(rock, spot, seated: false);
         return true;
     }
 
@@ -104,11 +106,11 @@ public partial class BirdMover
 
     // One of the rock's level places near its top (RockShape.Perches), at this bird's standing height.
     // It tries several and takes the one farthest from the birds already there,
-    // so two birds never sit on top of each other.
-    private Vector3 SpotOnTop(Rock rock)
+    // so two birds never sit on top of each other. Null when even that one is too close to one of them.
+    private Vector3? SpotOnTop(Rock rock)
     {
-        Vector3 best = rock.Position;
-        float bestClearance = -1f;
+        Vector3? found = null;
+        float bestClearance = -PerchSqueeze;
         for (int i = 0; i < PerchSpotTries; i++)
         {
             Vector3 spot = rock.ToWorld(rock.Shape.Perches[Rng.Next(rock.Shape.Perches.Length)]);
@@ -117,16 +119,16 @@ public partial class BirdMover
             foreach (Bird other in World.Instance.GetAllEntities<Bird>())
             {
                 if (other == ParentBird || other.Mover.perchRock != rock) continue;
-                clearance = MathF.Min(clearance, Vector2.Distance(MathEx.Flat(spot), MathEx.Flat(other.Mover.perchSpot)));
+                float room = ParentBird.Body.Reach + other.Body.Reach;    // both may turn about up there
+                clearance = MathF.Min(clearance, Vector2.Distance(MathEx.Flat(spot), MathEx.Flat(other.Mover.perchSpot)) - room);
             }
             if (clearance > bestClearance)
             {
-                best = spot;
+                found = spot;
                 bestClearance = clearance;
             }
         }
-        best.Y = rock.HeightAt(best) + ParentBird.GroundY;
-        return best;
+        return found is Vector3 best ? best with { Y = rock.HeightAt(best) + ParentBird.GroundY } : null;
     }
 
     // ---------------- ROOSTING (see Bird.UpdateNight) ----------------
@@ -140,16 +142,18 @@ public partial class BirdMover
         if (perchRock != null) return;
 
         Rock? best = null;
+        Vector3 bestSpot = default;
         float bestDistance = float.MaxValue;
         foreach (Rock rock in World.Instance.GetAllEntities<Rock>())
         {
             float distance = Vector2.Distance(MathEx.Flat(ParentBird.Position), rock.Flat) - rock.Radius;
             if (distance > RoostReach || distance >= bestDistance) continue;
-            if (BirdsOn(rock) >= rock.PerchRoom || !WillShare(rock)) continue;
+            if (BirdsOn(rock) >= rock.PerchRoom || !WillShare(rock) || SpotOnTop(rock) is not Vector3 spot) continue;
             best = rock;
+            bestSpot = spot;
             bestDistance = distance;
         }
-        if (best != null) SetPerch(best, SpotOnTop(best), seated: false);
+        if (best != null) SetPerch(best, bestSpot, seated: false);
     }
 
     // Loading a save: a roosting bird that was up on a rock sits on it again, already settled. If that spot is no longer
@@ -160,8 +164,8 @@ public partial class BirdMover
         if (!bird.IsFlying) return;
         Rock? rock = Rock.At(bird.Position);
         if (rock == null) return;
-        Vector3 spot = rock.CanPerchAt(bird.Position) ? bird.Position with { Y = rock.HeightAt(bird.Position) + bird.GroundY } : SpotOnTop(rock);
-        SetPerch(rock, spot, seated: true);
+        Vector3? spot = rock.CanPerchAt(bird.Position) ? bird.Position with { Y = rock.HeightAt(bird.Position) + bird.GroundY } : SpotOnTop(rock);
+        if (spot != null) SetPerch(rock, spot.Value, seated: true);    // else it flutters down (UpdateWalking)
     }
 
     // Morning, or the end of a nap: a bird up on a rock sits a few seconds more, then hops down (see UpdatePerching).

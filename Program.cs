@@ -13,6 +13,7 @@ public class Program
     //                         playtest [--minutes <n>] (PlaytestBot.cs, a bot plays; default 60 sim minutes),
     //                         record [--seconds <n>] and replay [--in <file>] (InputRuns.cs),
     //                         chaos [--minutes <n>] [--plant] (ChaosRun.cs, random input; finds go to Reports\chaos\found\),
+    //                         crowd (CrowdRun.cs, does any bird stand inside another),
     //                         film [--scenes tony-stark] (FilmRun.cs, planned video clips into --out),
     //                         colors (ColorsRun.cs, text and background pairs for contrast-check.js; Contrast.bat),
     //                         load-check [--save <file>] (LoadCheck.cs: locked, broken and partly unknown saves; run after any save change)
@@ -66,6 +67,7 @@ public class Program
             ["film"] = run => { run.Step = 1f / FilmRun.Fps; new GameEngine().RunTool(run, r => FilmRun.Run(GameEngine.Instance, r)); },
             ["bench"] = run => new GameEngine().RunTool(run, r => BenchRun.Run(GameEngine.Instance, r)),
             ["playtest"] = run => new GameEngine().RunTool(run, r => PlaytestBot.Run(GameEngine.Instance, r)),
+            ["crowd"] = run => new GameEngine().RunTool(run, r => CrowdRun.Run(GameEngine.Instance, r)),
             ["record"] = run => Sandboxed(run).RunTool(run, r => InputRuns.Record(GameEngine.Instance, r, seconds)),
             ["replay"] = run => Sandboxed(run).RunTool(run, r => InputRuns.Replay(GameEngine.Instance, r)),
             ["chaos"] = run => Sandboxed(run).RunTool(run, r => ChaosRun.Run(GameEngine.Instance, r)),

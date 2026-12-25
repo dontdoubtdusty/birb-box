@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.87.1 (2026-12-25)
+- Birds no longer walk, eat or sleep inside each other. They walk around one another, stand side by side at a pile or tray, and land beside a bird instead of on it.
+- A hungry bird that finds no room at a pile looks for seed elsewhere, then tries again.
+
 ## 5.87.0 (2026-12-25)
 - The birds' eyes look wet and awake: they mirror the sky, glow warmly at the bottom, and their glint slides across as they turn their heads.
 - Birds blink more, with lids that slide shut instead of snapping. They sometimes blink twice in a row, often blink as they turn their heads, and a calm bird now and then half closes its eyes.

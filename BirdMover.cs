@@ -34,6 +34,7 @@ public partial class BirdMover
     private const float RockRoom = 0.12f;         // how close a bird's middle gets to a rock's edge
     private const float BusyFoodPenalty = 4f;     // food with a bird it minds at it counts as this many times farther (Nature.Company)
     // Perch chance and home radius are tunable: see SimTuning.
+    private const float ArrivalLook = 2f;         // this near the ground an arriving bird checks its landing spot is free
     private const float EdgeMargin = 5f;          // birds turn back this far from the world's edge
     // THE POOL (drink and bath chances, max bathers: SimTuning)
     private const float PoolRoom = 0.15f;         // how close a bird's middle gets to the waterline, unless it's wading in
@@ -94,7 +95,7 @@ public partial class BirdMover
         if (bird.IsFlying)
         {
             Vector2 back = -HeadingVector(bird.Heading) * 0.5f;
-            landingSpot ??= GroundedAt(Obstacles.PushOut(new Vector3(bird.Position.X + back.X, 0f, bird.Position.Z + back.Y), RockRoom, PoolRoom));
+            landingSpot ??= ClearOfBirds(GroundedAt(Obstacles.PushOut(new Vector3(bird.Position.X + back.X, 0f, bird.Position.Z + back.Y), RockRoom, PoolRoom)));
             if (FlyToward(landingSpot.Value, dt)) landingSpot = null;
             return;
         }
@@ -126,7 +127,7 @@ public partial class BirdMover
         Vector2 desired;
         if (bird.State == BirdState.SeekingFood && bird.TargetFood != null)
         {
-            desired = DirectionTo(bird.TargetFood.Position) * 2f + SeparationForce() + RockForce() + PoolForce();
+            desired = DirectionTo(bird.TargetFood.Position) * 2f + SeparationForce() + AroundBirds() + RockForce() + PoolForce();
         }
         else
         {
@@ -134,6 +135,7 @@ public partial class BirdMover
             desired = HeadingVector(bird.Heading)
                     + HeadingVector(wanderAngle) * 0.6f
                     + FlockForce()
+                    + AroundBirds()
                     + RockForce()
                     + PoolForce()
                     + HomeForce();
@@ -417,6 +419,8 @@ public partial class BirdMover
 
         if (bird.ArrivingByAir)
         {
+            // Almost down: beside whoever is standing there by now
+            if (Vector3.Distance(bird.Position, bird.FlightTarget) < ArrivalLook) bird.FlightTarget = ClearOfBirds(bird.FlightTarget);
             if (FlyToward(bird.FlightTarget, dt))
             {
                 PutOnGround();
@@ -540,7 +544,7 @@ public partial class BirdMover
     public void FlitTo(Vector3 spot, float speed = FlySpeed)
     {
         flitFrom = ParentBird.Position;
-        flitTo = GroundedAt(Obstacles.PushOut(new Vector3(spot.X, 0f, spot.Z), RockRoom, PoolRoom));
+        flitTo = ClearOfBirds(GroundedAt(Obstacles.PushOut(new Vector3(spot.X, 0f, spot.Z), RockRoom, PoolRoom)));
         flitSpeed = speed;
         flitting = true;
         crossing = false;    // a flit replaces a creek hop, never runs beside it

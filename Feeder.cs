@@ -72,17 +72,17 @@ public class Feeder : Entity
     // True if the bird already has a perch here, a perch is free, or this feeder has no perches to run out of.
     public bool HasRoomFor(Bird bird)
     {
-        if (perched.Length == 0) return true;
+        if (perched.Length == 0) return FreeSide(bird) != null;
         return Array.IndexOf(perched, bird) >= 0 || Array.IndexOf(perched, null) >= 0;
     }
 
     // Where the bird stands to eat, or null if every perch is taken.
-    // No perches (a tray): on the side it came from, PerchRadius out from the middle.
+    // No perches (a tray): on the side it came from, or the nearest side with room, PerchRadius out from the middle.
     // Perches: it takes the free one nearest to it, and stands on the rod's end facing in, as far out as its beak needs
     // to just reach the feeding port (so a big bird sits further out than a small one).
     public Vector3? TakePerch(Bird bird)
     {
-        if (perched.Length == 0) return PerchSpot(bird.Position, bird.GroundY);
+        if (perched.Length == 0) return FreeSide(bird) is Vector2 side ? PerchSpot(side, bird.GroundY) : null;
 
         int slot = Array.IndexOf(perched, bird);
         if (slot < 0)
@@ -143,11 +143,35 @@ public class Feeder : Entity
         return spilled;
     }
 
-    // Where a bird stands to eat at a feeder without perches: on the side it came from, PerchRadius out from the middle.
-    private Vector3 PerchSpot(Vector3 birdPosition, float birdGroundY)
+    // At a feeder without perches: the side (a direction out from the middle) nearest to where the bird is coming from
+    // where it can stand facing in without standing inside a bird already eating there. Null when there is no room.
+    private Vector2? FreeSide(Bird bird)
     {
-        Vector2 away = new Vector2(birdPosition.X - Position.X, birdPosition.Z - Position.Z);
-        away = away.LengthSquared() > 0.0001f ? Vector2.Normalize(away) : new Vector2(0f, 1f);
+        Vector2 middle = MathEx.Flat(Position);
+        Vector2 away = MathEx.Flat(bird.Position) - middle;
+        float from = away.LengthSquared() > 0.0001f ? MathF.Atan2(away.X, away.Y) : 0f;
+        for (int i = 0; i < SidesTried; i++)
+        {
+            float angle = from + (i % 2 == 0 ? i / 2 : -(i + 1) / 2) * MathF.Tau / SidesTried;
+            Vector2 side = new(MathF.Sin(angle), MathF.Cos(angle));
+            bool free = true;
+            foreach (Bird other in World.Instance.GetAllEntities<Bird>())
+            {
+                if (other == bird || other.EatingAt is not Vector3 spot || other.TargetFood != Seed) continue;
+                Vector2 at = MathEx.Flat(spot), inward = middle - at;
+                if (BirdBody.Overlap(bird.Body, middle + side * Info.PerchRadius, angle + MathF.PI, other.Body, at, MathF.Atan2(inward.X, inward.Y), out _) <= 0f) continue;
+                free = false;
+                break;
+            }
+            if (free) return side;
+        }
+        return null;
+    }
+    private const int SidesTried = 24;
+
+    // Where a bird stands to eat on that side of a feeder without perches.
+    private Vector3 PerchSpot(Vector2 away, float birdGroundY)
+    {
         return new Vector3(
             Position.X + away.X * Info.PerchRadius,
             Position.Y + Info.PerchHeight + birdGroundY,

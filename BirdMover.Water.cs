@@ -105,7 +105,7 @@ public partial class BirdMover
                 Vector2 shore = pool!.MoveTo(MathEx.Flat(waterSpot), 0.35f);
                 land = new Vector3(shore.X, 0f, shore.Y);
             }
-            land = Rock.PushOut(land, RockRoom);
+            land = ClearOfBirds(Rock.PushOut(land, RockRoom));
             flightFrom = bird.Position;
             flightLanding = new Vector3(land.X, bird.StandY(land.X, land.Z), land.Z);
             waterFlight = true;
@@ -337,7 +337,7 @@ public partial class BirdMover
     // Walks straight for a spot, minding other birds and rocks (but not the water: it's going there).
     private void WalkTo(Vector3 spot, float dt)
     {
-        TurnToward(DirectionTo(spot) * 2f + SeparationForce() * 0.5f + RockForce(), dt);
+        TurnToward(DirectionTo(spot) * 2f + SeparationForce() * 0.5f + AroundBirds() + RockForce(), dt);
         StepForward(ParentBird.Speed, dt);
     }
 

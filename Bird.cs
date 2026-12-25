@@ -35,6 +35,7 @@ public partial class Bird : Entity
 
     // BODY
     public float Size { get; private set; }        // birb units to world units (its look's size times Build)
+    public BirdBody Body { get; private set; }     // the room it takes up on the ground, in world units (BirdMover.Bodies.cs)
     public float Speed { get; private set; }       // walking speed, units per second
     public float Heading { get; set; }             // radians, 0 = facing +Z
     public float HopPhase { get; set; }
@@ -75,6 +76,7 @@ public partial class Bird : Entity
     public BirdPose Pose { get; set; } = BirdPose.Idle;    // set by the mover, drawn by BirbAnimator
     public Gait Gait => Shape.Gait;
     public Food? TargetFood { get; set; }
+    public Vector3? EatingAt => State == BirdState.Eating ? perchSpot : null;    // its place at a feeder, taken as soon as it flies up to it
     private Vector3? perchSpot;                     // where it stands while eating at a feeder
     public Vector3 FlightTarget { get; set; }
     public bool ArrivingByAir { get; set; }
@@ -128,6 +130,7 @@ public partial class Bird : Entity
         Bounds = Shape.GetBounds();
         Size = look.Size * Build;
         GroundY = -Bounds.Min.Y * Size;
+        Body = BirdBody.Of(Shape, Bounds).Scaled(Size);
     }
 
     // After a design is saved again in the Designer: a bird wearing it switches to the new version.

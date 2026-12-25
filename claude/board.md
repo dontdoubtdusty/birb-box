@@ -22,6 +22,9 @@
   - [ ] Checks: nothing floats or sinks, clicks on slopes, nobody walks the deep middle, draw ms
 
 ## Needs testing
+- **Birds walk and eat through each other** `overlap` [Bug, Birds]: 5.87.1 (owner, 2026-12-25: "the issue of the birbs walking and eating through other birbs as in the clip"). Bodies are solid now (`BirdMover.Bodies.cs`, `BirdBody.cs`); measured by `--run crowd`. Tails, beaks and birds in the air can still brush through.
+  - [ ] Check: pour one big pile near several hungry birds and watch. Do they stay out of each other, and does the stepping aside look natural?
+  - [ ] Check: the same at a tray feeder.
 - **Living eyes** `eyes` [Look, Species]: 5.87.0 (owner, 2026-12-25: "all the birds seem to have cold, dead eyes"; picked "Wet and glossy" and "Smooth lid, livelier"). `eyeSurface` and `eyeGloss` in `hologram.fs`, `AddBlink` in `BirbAnimator.cs`. Before and after: `../birb-references/mockups/2026-12-25-eyes/`.
   - [ ] Check: dive in and look a bird in the eye, by day and at night. Does it look alive?
   - [ ] Check: watch one bird for a minute. Does it blink too much, too little, or about right?
@@ -81,8 +84,8 @@
   - [ ] Auto-updates before the first GitHub release (decided 2026-11-29): BirbEngine.Updater (../birb-engine/src/Updater.cs; Dotburg's Updates.cs is the worked example), a release bat through ../claude/kit/release/make-release.ps1, the app's own update prompt. Save and settings move out of the install folder first (they sit next to the exe today).
 
 ## Up next
-- **Birds walk and eat through each other** `overlap` [Bug, Birds]: owner, 2026-12-25, after watching the Tony Stark clip: "the issue of the birbs walking and eating through other birbs as in the clip". Not looked into yet beyond reading `BirdMover.cs`.
-  - [ ] Check: with a crowd at one pile and at a feeder, does any bird stand inside another?
+- **The wiki in the style of the Birb Engine manual** `wikistyle` [Look, Wiki]: owner, 2026-12-25: "make the Birb Cube wiki look like the Birb Engine manual, style wise". Brief: `next-session.md`.
+  - [ ] Built, with before and after pictures for the owner
 Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs testing) closes Core 1, 2 `tofunames` (built, 5.66.0, in Needs testing), 3 `trees`, then Core 2 (week-long lives) and the week of check-ins in the stop rule (`decisions.md`, 2026-12-12).
 - **The hands' sleeve** `sleeve` [Look, Hands]: owner, 2026-12-23: "We also need replace or improve that bronze sleeve", to do right after `hands`. Today a plain brass cylinder with a ball on the end (`Hands.DrawHand`). Same steps: photos by number, mockup, then the game.
   - [ ] Photos and a few directions for the owner to pick from
