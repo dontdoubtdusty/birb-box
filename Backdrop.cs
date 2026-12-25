@@ -26,12 +26,14 @@ public class Backdrop
     public const float FloorY = TableY - TableHeight;
 
     // ROOM
-    private const float BackWallZ = -12f;
+    public const float BackWallZ = -12f;
     private const float WindowLeft = -14f, WindowRight = 14f, WindowBottom = -1.5f, WindowTop = 13f;
 
     // WINDOW VIEW: the starfield picture (resources/starfield.png) behind the glass, with the painted planet in front
     private const float SkyPixelsPerUnit = 50f;     // how many of the picture's pixels one unit of glass shows
     private const double SkyDrift = 1.0 / 300.0;    // picture widths per second the stars slide by (one width in 5 minutes)
+    public const float CrestX = 21f, CrestY = 2.6f;  // the brass crest on the wall: its middle...
+    private const float CrestSize = 4.6f, CrestDepth = 0.36f, CrestBevel = 0.09f;    // ...and its shape
     private const float WindowDepth = 0.5f;         // how far away the stars look when the camera moves: 0 painted on the glass, 1 truly far
     private const float PlanetPixelsPerUnit = 40f;  // the painted planet's picture size
     private static readonly Color SkyTint = new Color(225, 225, 235, 255);    // a touch dimmer and cooler than the picture
@@ -48,7 +50,6 @@ public class Backdrop
     private static readonly Color Runner = new Color(110, 38, 34, 255);
     private static readonly Color RunnerGold = new Color(201, 160, 74, 255);
     private static readonly Color ChairColor = new Color(48, 54, 68, 255);
-    private static readonly Color CrestBlue = new Color(38, 62, 104, 255);
     private static readonly Color LampGlow = new Color(255, 200, 130, 255);
 
     // Everything in the room is lit by room.fs: a dim fixed light from above plus the two warm wall lamps.
@@ -60,6 +61,7 @@ public class Backdrop
     private int locScreenLight, locScreenFacing, locScreenLightColor;
     public UnitShapes Shapes { get; } = new UnitShapes();
     public TableProps Props { get; } = new TableProps();
+    private Model[] crest = null!;    // the ring and the bird
     private Texture2D starfield, planet;
     private Shader skyShader;    // sky.fs: the twinkle
     private int locSkyTime;
@@ -91,6 +93,7 @@ public class Backdrop
 
         Shapes.Load(roomShader);
         Props.Load();
+        crest = CrestShape.MakeRelief(CrestSize, CrestDepth, CrestBevel, roomShader);
         LoadWindowView();
     }
 
@@ -98,6 +101,7 @@ public class Backdrop
     {
         Shapes.Unload();
         Props.Unload();
+        foreach (Model piece in crest) Raylib.UnloadModel(piece);
         Raylib.UnloadTexture(starfield);
         Raylib.UnloadTexture(planet);
         Raylib.UnloadShader(skyShader);
@@ -246,24 +250,11 @@ public class Backdrop
         }
     }
 
-    // The Royal Guild of Fowlers' crest: a blue enamel shield with a gilt rim and a gilt bird.
-    // The shield's point is a square turned 45 degrees and half hidden behind the shield.
+    // The Royal Guild of Fowlers' crest: the bird in its ring (CrestShape), cast in brass and hung on the bare wall.
     private void DrawCrest()
     {
-        Vector3 c = new Vector3(21f, 3f, BackWallZ + 0.1f);
         SetMaterial(RoomMaterial.Brass);
-            Shapes.Box(c, new Vector3(3.4f, 3.2f, 0.1f), RunnerGold);
-            Shapes.Box(c + new Vector3(0, -1.6f, 0), new Vector3(2.4f, 2.4f, 0.1f), RunnerGold, Vector3.UnitZ, 45f);
-        SetMaterial(RoomMaterial.Glaze);
-            Shapes.Box(c + new Vector3(0, 0, 0.06f), new Vector3(3f, 2.8f, 0.1f), CrestBlue);
-            Shapes.Box(c + new Vector3(0, -1.5f, 0.06f), new Vector3(2.1f, 2.1f, 0.1f), CrestBlue, Vector3.UnitZ, 45f);
-        SetMaterial(RoomMaterial.Brass);
-
-        Vector3 bird = c + new Vector3(0, -0.3f, 0.15f);
-        Shapes.Ball(bird, new Vector3(0.75f, 0.5f, 0.08f), RunnerGold);                                // body
-        Shapes.Ball(bird + new Vector3(0.65f, 0.45f, 0), new Vector3(0.3f, 0.3f, 0.08f), RunnerGold);   // head
-        Shapes.Box(bird + new Vector3(1.0f, 0.45f, 0), new Vector3(0.25f, 0.12f, 0.08f), RunnerGold);   // beak
-        Shapes.Box(bird + new Vector3(-0.85f, 0.2f, 0), new Vector3(0.6f, 0.2f, 0.08f), RunnerGold, Vector3.UnitZ, 30f);  // tail
+            foreach (Model piece in crest) UnitShapes.ModelTurned(piece, new Vector3(CrestX, CrestY, BackWallZ + CrestDepth / 2f), CrestShape.Standing, RunnerGold);
         SetMaterial(RoomMaterial.Paint);
     }
 
@@ -484,7 +475,7 @@ public enum RoomMaterial
     Brass = 2,       // satin, lathe-turned, slightly tarnished brass (all brass in the room)
     Bakelite = 3,    // glossy phenolic plastic: switch housings, caps, the tablet
     Cloth = 4,       // woven cloth and felt: the runner, the radio's speaker cloth, book covers, the cord
-    Glaze = 5,       // glazed pottery, enamel and liquids: the mug, the coffee, the crest's field
+    Glaze = 5,       // glazed pottery, enamel and liquids: the mug, the coffee
     Wax = 6,         // candle wax
     Skin = 7,        // the hands
     Nail = 9,        // the hands' fingernails: skin with a soft gloss

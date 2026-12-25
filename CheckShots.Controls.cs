@@ -43,6 +43,9 @@ public static partial class CheckShots
                 Flip(BoxScene.Store); Set("shop"); Flip(BoxScene.Birds);
                 Hour(23f); Set("night"); Look("dial-night", ControlDeck.FacePoint(2.35f, 0f), new Vector3(-0.5f, 2.1f, 2.5f)); Hour(12f);
                 engine.Projector.Toggle(); Frames(300); Set("off"); engine.Projector.Toggle(); Frames(300);
+                Look("crest-wall", new Vector3(Backdrop.CrestX, Backdrop.CrestY, Backdrop.BackWallZ), new Vector3(-3f, 1f, 9f));
+                Look("crest-mug", TableProps.MugSpot + Vector3.UnitY * 0.65f, new Vector3(0.3f, 0.8f, 3f));
+                Look("crest-puck", new Vector3(0f, -1.9f, Pedestal.HalfSize), new Vector3(0.6f, 0.7f, 3f));
             });
             }
             finally { engine.Camera.ShotPose = null; Far(); }
@@ -240,6 +243,7 @@ public static partial class CheckShots
         });
 
         shots.Scene("reactions", ReactionScene);
+        shots.Scene("hawk-few", () => HawkOverFewBirds(run));
     }
 
     // The things birds do for a reason (Bird.Acts.cs), each brought about the way the game does: regulars flying in, the
@@ -339,6 +343,95 @@ public static partial class CheckShots
                 Must(eater.Pose == BirdPose.Delight, "the wiggle was cut short");
                 Take("reactions-delight-wag");
                 Until(() => eater.Pose != BirdPose.Delight, "the wiggle ending");
+            });
+        }
+        finally
+        {
+            engine.Paused = false;
+            ClearBirds();
+            engine.View.Zoom = 1f;
+            engine.View.JumpTo(home);
+            FairCover(cover);
+            Far();
+        }
+    }
+
+    // The Hawk's Shadow started the way the Tab button does it, over a nearly empty garden: two Faint-hearted birds, the kind
+    // that scatters. Fails when either shows no fright, gives no call where it stands, or when nobody stays to shake itself out.
+    private static void HawkOverFewBirds(ToolRun run)
+    {
+        Vector2 spot = ClearGround(3f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the birds");
+        float cover = engine.Weather.FairCover;
+        List<Bird> cast = new();
+        HashSet<int> frightened = new(), called = new(), shook = new(), left = new();
+        void Must(bool ok, string what) { if (!ok) throw new InvalidOperationException(what); }
+        void ClearBirds()
+        {
+            foreach (Bird bird in World.Instance.GetAllEntities<Bird>().ToList()) World.Instance.RemoveEntity(bird);
+            World.Instance.FlushChanges();
+        }
+        // Notes what each bird shows this frame
+        void Watch()
+        {
+            foreach (Bird bird in cast)
+            {
+                if (bird.Pose == BirdPose.Fright && frightened.Add(bird.EntityID) && Sounds.AlarmNearby(bird.Position)) called.Add(bird.EntityID);
+                if (bird.Pose == BirdPose.Relief) shook.Add(bird.EntityID);
+                if (bird.State == BirdState.Leaving) left.Add(bird.EntityID);
+            }
+        }
+
+        try
+        {
+            FairCover(0f);
+            Hour(12f);
+            engine.View.Zoom = 1f;    // wide enough that the birds are still in view when the shadow gets there
+            engine.View.JumpTo(spot);
+            Close();
+            Bare(() =>
+            {
+                Close();
+                ClearBirds();
+                foreach ((Species kind, float x) in new[] { (Species.Emberwing, -0.7f), (Species.DuskDove, 0.7f) })
+                {
+                    Bird first = new Bird(kind, $"Timid {kind.Name}");
+                    first.UseLook(kind.BuiltInLooks[0]);
+                    BirdSave save = first.ToSave();
+                    (save.Visits, save.Hunger, save.Thirst, save.Rest) = (1, 1f, 1f, 1f);
+                    save.Traits = new() { Trait.FaintHearted };
+                    Bird bird = Bird.FromSave(save);
+                    Must(bird.Personality.Contains(Trait.FaintHearted), "the bird is not Faint-hearted");
+                    bird.Position = new Vector3(spot.X + x, bird.StandY(spot.X + x, spot.Y), spot.Y);
+                    (bird.State, bird.Heading) = (BirdState.Wandering, 0.5f);
+                    World.Instance.AddEntity(bird);
+                    cast.Add(bird);
+                }
+                World.Instance.FlushChanges();
+
+                engine.Story.Fire("hawk");
+                Must(engine.Story.Running is HawkShadow, "the hawk would not fire");
+                bool pictured = false, overhead = false;
+                FramesUntil(() =>
+                {
+                    Watch();
+                    if (!overhead && HawkShadow.Active is HawkShadow h && Vector2.Distance(h.Position, engine.View.Center) < 1f)
+                    {
+                        overhead = true;
+                        engine.Paused = true; shots.Picture("hawk-few-overhead"); engine.Paused = false;
+                    }
+                    if (!pictured && frightened.Count == cast.Count)
+                    {
+                        pictured = true;
+                        engine.Paused = true; shots.Picture("hawk-few-fright"); engine.Paused = false;
+                    }
+                    return HawkShadow.Active == null && cast.All(b => !b.Frozen && b.Pose != BirdPose.Relief);
+                }, 2400, "the shadow passing");
+                run.Report.Line("Hawk over two timid birds", $"{frightened.Count} frightened, {called.Count} within a call, {shook.Count} shook, {left.Count} fled");
+                Must(frightened.Count == cast.Count, $"only {frightened.Count} of {cast.Count} birds looked frightened");
+                Must(called.Count == cast.Count, "a bird took fright without a call");
+                Must(shook.Count > 0, "no bird stayed to shake itself out");
+                Must(left.Count > 0, "a Faint-hearted bird did not scatter");
+                AdvanceUntil(() => engine.Story.Running == null, 300f, "the scattered bird coming back");
             });
         }
         finally

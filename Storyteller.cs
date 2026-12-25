@@ -78,7 +78,8 @@ public class Storyteller
     }
 
     // Tools panel: starts this event now, whatever its cooldown or conditions. Refused while another one runs.
-    // focus: where it centers; left out, a spot is picked as for any event. The picture runs pass one, so it is in view.
+    // focus: where it centers; left out, the middle of the view, so you see it (or, while you aren't watching, a spot as
+    // for any event).
     public void Fire(string key, Vector3? focus = null)
     {
         StoryEvent? ev = events.FirstOrDefault(e => e.Key == key);
@@ -89,6 +90,7 @@ public class Storyteller
             return;
         }
         StoryContext ctx = Snapshot();
+        if (focus == null && watching) focus = new Vector3(view.Center.X, 0f, view.Center.Y);
         if (focus is Vector3 spot) ctx.Focus = Terrain.OnGround(spot);
         Begin(ev, ctx);
     }

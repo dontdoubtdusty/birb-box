@@ -14,10 +14,11 @@ public static class InlayMesh
     // outline: the piece's edge as (across, up) points, in order, either way round, without crossing itself.
     // scale: room units per outline unit. angle: where the outline's (0, 0) sits around the up axis, in radians
     // (PI/2 is the front, +Z). height: its room height. radius: the surface's radius plus how far the piece stands proud.
-    public static Model Build(Vector2[] outline, float scale, float angle, float height, float radius, Shader shader)
+    // smooth: round the corners between the points; off for an outline that is already fine enough.
+    public static Model Build(Vector2[] outline, float scale, float angle, float height, float radius, Shader shader, bool smooth = true)
     {
         Vector2[] points = outline.Select(p => p * scale).ToArray();
-        for (int pass = 0; pass < SmoothPasses; pass++) points = Smooth(points);
+        for (int pass = 0; smooth && pass < SmoothPasses; pass++) points = Smooth(points);
         points = Polygon.CounterClockwise(points);    // so the faces point outward
 
         // Every triangle is split the same number of times, so a shared edge gets the same points on both sides

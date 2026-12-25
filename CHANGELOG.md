@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.88.0 (2026-12-25)
+- Off means off: with the cube switched off, the garden inside stands still and makes no sound. Birds, seed, weather and the time of day go on from the same moment when you switch it back on. The radio and TV still play.
+- A new crest: a crested cardinal in a ring, like the sign on a power button. It hangs on the cabin wall in brass, lights up on the power button, and is on the mug and the puck under the cube.
+- The game has a new icon: an Emberwing's head.
+
+## 5.87.3 (2026-12-25)
+- The Hawk's Shadow frightens birds you can see: it always passes over a bird, and the first bird it reaches freezes, calls and then shakes itself out, even when only a few birds are about.
+- A bird that scatters freezes and calls for a moment before it flies off. It used to just leave.
+- The hawk's shadow is more than twice as big and has a real hawk's outline: broad wings with spread finger feathers and a tail fan, tilting gently as it glides.
+
 ## 5.87.2 (2026-12-25)
 - The wiki has a new look: teal, mint and amber, clearer headings, a solid menu down the side and big pictures on the main page. Every page and link is where it was.
 

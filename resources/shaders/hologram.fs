@@ -109,6 +109,7 @@ uniform vec3 highGlow;
 uniform vec3 skySunDir;       // toward the sun, in box space
 uniform vec4 hawkShadow;     // the Hawk's Shadow (HawkShadow.cs): world X, world Z, wingspan in world units, strength 0 to 1 (0: no hawk)
 uniform vec2 hawkDir;        // which way the hawk flies, world X and Z (unit length)
+uniform sampler2D hawkMap;   // the hawk's outline from above, white on black
 
 out vec4 finalColor;
 
@@ -167,6 +168,8 @@ const float CloudMirror = 0.45;      // how strongly the drifting clouds show in
 // THE HAWK'S SHADOW (5.22)
 const float HawkDarkness = 0.4;      // how much of the sun the hawk's shadow takes away at its darkest
 const float HawkSkyShare = 0.23;     // and this share of the light from all around
+const float HawkCovers = 1.2;        // the outline's texture is this many wingspans across (HawkSilhouette.Covers)
+const float HawkSoft = 0.008;        // how far apart the soft edge's spots are, as a share of that texture
 
 float hash(vec2 p)
 {
@@ -196,21 +199,17 @@ float cloudField(vec2 world, float cover)
 }
 
 // ---------------- THE HAWK'S SHADOW ----------------
-// A soft bird shape by world position, 0 outside it, 1 inside: a slim body along the flight line, broad wings swept
-// back toward their tips, a small tail fan. Sizes are shares of the wingspan. Soft-edged, so it reads as a shadow
-// cast from high up, never a hard cutout.
+// How much of the hawk is over this world position, 0 to 1: its outline from above (HawkSilhouette.cs), read at nine spots
+// close together so the edge is soft, like a shadow cast from high up.
 float hawkShape(vec2 world)
 {
-    vec2 d = world - hawkShadow.xy;
-    vec2 side = vec2(hawkDir.y, -hawkDir.x);
-    float along = dot(d, hawkDir) / hawkShadow.z;
-    float across = dot(d, side) / hawkShadow.z;
-
-    float body = 1.0 - smoothstep(0.5, 1.0, length(vec2(along / 0.3, across / 0.08)));
-    float sweep = along + abs(across) * 0.35;
-    float wings = 1.0 - smoothstep(0.5, 1.0, length(vec2(sweep / 0.12, across / 0.5)));
-    float tail = 1.0 - smoothstep(0.5, 1.0, length(vec2((along + 0.3) / 0.1, across / 0.1)));
-    return max(max(body, wings), tail);
+    vec2 d = (world - hawkShadow.xy) / hawkShadow.z;
+    vec2 at = vec2(dot(d, vec2(-hawkDir.y, hawkDir.x)), dot(d, hawkDir)) / HawkCovers + 0.5;
+    if (min(at.x, at.y) < 0.0 || max(at.x, at.y) > 1.0) return 0.0;
+    float sum = 0.0;
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++)
+        sum += textureLod(hawkMap, at + vec2(x, y) * HawkSoft, 0.0).r * float((2 - abs(x)) * (2 - abs(y)));
+    return sum / 16.0;
 }
 
 // Bare dirt, with a few light seed specks scattered on it.

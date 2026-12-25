@@ -56,7 +56,7 @@ public class HologramRenderer
     private const float TwilightSkyShare = 0.85f;   // how far toward it the haze goes at the peak of golden hour or the blue hour
     private const float CloudShadowDepth = 0.75f;    // how much of the sun a drifting cloud's shadow takes away (5.05)
     private const float NightShadowFade = 0.85f;    // at full night the shadows fade by this share (moonlight casts faint ones)
-    private const float HawkWingspan = 3.5f;        // the Hawk's Shadow's size on the ground, world units (its shape: hawkShape in hologram.fs)
+    private const float HawkWingspan = 9f;          // the Hawk's Shadow's size on the ground, world units (its shape: HawkSilhouette.cs)
     // LIGHTNING (5.29): a strike's soft glow lifts the light all around and the fog (Weather.Flash; the sky's own glow is in horizon.fs)
     private static readonly Vector3 FlashColor = new Vector3(0.62f, 0.68f, 0.85f);    // a cool blue-white
     private const float FlashLight = 0.28f;         // at a full close strike, this much of it is added to the light from all around
@@ -67,6 +67,7 @@ public class HologramRenderer
     public Shader BirdShader { get; private set; }    // the storybook birds (bird.vs with hologram.fs); gets the same uniforms too
     private Shader postShader;
     private RenderTexture2D sceneTarget;
+    private readonly HawkSilhouette hawkSilhouette = new();
 
     // GARDEN CAMERA: a fixed camera looking down into the bird world, used while the box shows the store
     public const int FeedSize = 200;
@@ -138,6 +139,7 @@ public class HologramRenderer
         locScanlines = Raylib.GetShaderLocation(postShader, "scanlineStrength");
         locAlphaFix = Raylib.GetShaderLocation(postShader, "alphaFix");
 
+        hawkSilhouette.Load();
         fieldEdges.Load();
         sky.Load();
         skyOrbs.Load();
@@ -154,6 +156,7 @@ public class HologramRenderer
     public void Unload()
     {
         worldDrawer.Unload();
+        hawkSilhouette.Unload();
         fieldEdges.Unload();
         sky.Unload();
         skyOrbs.Unload();
@@ -225,6 +228,7 @@ public class HologramRenderer
         if (mode.InStore) storeRenderer.PrepareLettering(store.Keeper.Name);
         Phases.Mark("label textures");
         if (projector.Showing && !designer.IsOpen) worldDrawer.Shadows.Refresh(view, light, Weather.Instance.Cloud);
+        if (projector.Showing) hawkSilhouette.Refresh();
         Phases.Mark("ground shadows");
         if (mode.InStore && projector.Showing) DrawGardenCamera(view, selected);
         Phases.Mark("garden camera");
@@ -475,7 +479,7 @@ public class HologramRenderer
         private readonly int origin, boxYaw, halfWidth, fogStart, swallow, reveal, cubeHeight, viewCenter, viewZoom, viewPos, holoColor, rimGlow, time, isFloor;
         private readonly int lightDir, ambientLight, directLight, hazeColor, edgeWidth, edgeStrength, observer, worldHalf, lampColor, selfLit;
         private readonly int skyZenith, skyHorizon, sunGlow, highGlow, skySunDir;
-        private readonly int shadeColor, golden, nightLevel, cloudCover, cloudDrift, cloudShadow, hawkShadow, hawkDir;
+        private readonly int shadeColor, golden, nightLevel, cloudCover, cloudDrift, cloudShadow, hawkShadow, hawkDir, hawkMap;
 
         public HoloUniforms(Shader shader)
         {
@@ -517,6 +521,7 @@ public class HologramRenderer
             highGlow = Raylib.GetShaderLocation(shader, "highGlow");
             skySunDir = Raylib.GetShaderLocation(shader, "skySunDir");
             hawkDir = Raylib.GetShaderLocation(shader, "hawkDir");
+            hawkMap = Raylib.GetShaderLocation(shader, "hawkMap");
         }
 
         public void Set(Camera3D camera, ViewWindow view, float swallowAmount, float revealAmount, Vector3 color, float rimGlowAmount, float seconds,
@@ -560,6 +565,7 @@ public class HologramRenderer
             Raylib.SetShaderValue(shader, highGlow, v.Sky.HighGlow, ShaderUniformDataType.Vec3);
             Raylib.SetShaderValue(shader, skySunDir, v.Sky.SunDirection, ShaderUniformDataType.Vec3);
             Raylib.SetShaderValue(shader, hawkDir, v.HawkDir, ShaderUniformDataType.Vec2);
+            Raylib.SetShaderValue(shader, hawkMap, HawkSilhouette.Slot, ShaderUniformDataType.Int);
         }
     }
 

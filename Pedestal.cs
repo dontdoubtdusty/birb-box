@@ -5,7 +5,7 @@ using Raylib_cs;
 // and a satin brass compass ring floating above it at the rim height.
 //  - the puck: a brass foot band, a round walnut body with a softened top edge (one lathe mesh each)
 //  - the emitter on top: a short brass housing holding the projector lens, throwing the beams up to the cube (see FieldEdges)
-//  - a little bird inlaid flush in the walnut at the front: mother-of-pearl, with an abalone wing and a dark wood eye
+//  - the crest inlaid flush in the walnut at the front: a mother-of-pearl ring with an abalone bird
 //    (InlayMesh). Decoration only: the power button and the rocker are on the control deck (ControlDeck).
 //  - the ring floats on its own (nothing touches it): a faint glow under it while the box is on. Its size follows the
 //    cube's width, so the cube is never narrower than the ring. On it, turning with the hologram: notches around its
@@ -38,27 +38,11 @@ public class Pedestal
     private const float LensRadius = 0.26f;
     private const float LensRise = 0.35f;         // the lens's middle, above the puck top
 
-    // BIRD INLAY: a songbird facing right, as an outline about 1 across and 0.5 tall, centered on the front
-    private const float InlayWidth = 0.8f;        // room units across
-    private const float InlayY = -1.9f;           // its middle's height
+    // INLAY: the crest (CrestShape), centered on the front
+    private const float InlaySize = 0.72f;        // room units across and tall
+    private const float InlayY = -1.88f;          // its middle's height
     private static readonly Color Pearl = new Color(236, 230, 218, 255);
     private static readonly Color Abalone = new Color(104, 146, 156, 255);
-    private static readonly Color EyeWood = new Color(34, 21, 13, 255);
-    private static readonly Vector2[] BirdOutline =
-    {
-        new(0.50f, 0.17f), new(0.38f, 0.12f), new(0.34f, 0.07f), new(0.33f, 0.00f), new(0.28f, -0.10f),     // beak, throat, breast
-        new(0.18f, -0.18f), new(0.05f, -0.22f), new(-0.10f, -0.20f), new(-0.20f, -0.14f),                  // belly
-        new(-0.36f, -0.12f), new(-0.50f, -0.14f), new(-0.48f, -0.06f), new(-0.30f, -0.02f),                // tail
-        new(-0.18f, 0.06f), new(-0.05f, 0.13f), new(0.12f, 0.18f), new(0.20f, 0.25f), new(0.27f, 0.27f),   // back, nape, crown
-        new(0.34f, 0.24f), new(0.38f, 0.21f),                                                              // forehead
-    };
-    private static readonly Vector2[] WingOutline =
-    {
-        new(0.14f, 0.08f), new(0.02f, 0.10f), new(-0.12f, 0.06f), new(-0.25f, -0.03f),
-        new(-0.14f, -0.06f), new(0.00f, -0.09f), new(0.12f, -0.06f), new(0.17f, 0.02f),
-    };
-    private static readonly Vector2 EyeSpot = new(0.30f, 0.19f);
-    private const float EyeRadius = 0.022f;
 
     // Satin brass and walnut throughout (Palette.MetalBrass, Palette.Walnut); room.fs gives them their surfaces.
     private static readonly Color Seam = Palette.BrassDark;
@@ -68,7 +52,7 @@ public class Pedestal
     // The foot, body and ring are each one mesh, built once at load (see LatheMesh). The ring is built with an outer
     // radius of 1 and scaled when drawn, since its size follows the cube.
     private Model footModel, bodyModel, ringModel;
-    private Model inlayBody, inlayWing, inlayEye;    // the bird, bent onto the puck's front (see InlayMesh)
+    private Model[] inlay = null!;    // the crest's ring and bird, bent onto the puck's front (see InlayMesh)
 
     // Both strips wrap once around the ring: the notches around its side, the letters and name on its top.
     private const int BezelTextureWidth = 2048, BezelTextureHeight = 64;
@@ -98,19 +82,13 @@ public class Pedestal
         Raylib.UnloadModel(footModel);
         Raylib.UnloadModel(bodyModel);
         Raylib.UnloadModel(ringModel);
-        Raylib.UnloadModel(inlayBody);
-        Raylib.UnloadModel(inlayWing);
-        Raylib.UnloadModel(inlayEye);
+        foreach (Model piece in inlay) Raylib.UnloadModel(piece);
     }
 
-    // The inlaid bird: pearl body, abalone wing on it, dark wood eye on top, each a hair prouder than the last
-    // so they never flicker against each other.
+    // The inlaid crest: a ring of mother-of-pearl and a bird of abalone, a hair prouder than the wood.
     private void BuildInlay(Shader roomShader)
     {
-        float front = MathF.PI / 2f;
-        inlayBody = InlayMesh.Build(BirdOutline, InlayWidth, front, InlayY, HalfSize + 0.004f, roomShader);
-        inlayWing = InlayMesh.Build(WingOutline, InlayWidth, front, InlayY, HalfSize + 0.008f, roomShader);
-        inlayEye = InlayMesh.Build(InlayMesh.Circle(EyeSpot, EyeRadius), InlayWidth, front, InlayY, HalfSize + 0.012f, roomShader);
+        inlay = CrestShape.Outlines.Select(piece => InlayMesh.Build(piece, InlaySize, MathF.PI / 2f, InlayY, HalfSize + 0.004f, roomShader, smooth: false)).ToArray();
     }
 
     // The three pieces as side profiles (radius, height), spun into meshes.
@@ -229,18 +207,17 @@ public class Pedestal
         Vector3 lens = LensSpot();
         float power = projector.Lens;
 
-        // The walnut body, and the inlay's dark wood eye
+        // The walnut body
         backdrop.SetMaterial(RoomMaterial.Walnut);
             Raylib.DrawModel(bodyModel, Vector3.Zero, 1f, Palette.Walnut);
-            Raylib.DrawModel(inlayEye, Vector3.Zero, 1f, EyeWood);
             DrawStats.CountModel();
-            DrawStats.CountModel();
-        // The inlaid bird: mother-of-pearl with an abalone wing
+        // The inlaid crest: the ring in mother-of-pearl, the bird in abalone
         backdrop.SetMaterial(RoomMaterial.Pearl);
-            Raylib.DrawModel(inlayBody, Vector3.Zero, 1f, Pearl);
-            Raylib.DrawModel(inlayWing, Vector3.Zero, 1f, Abalone);
-            DrawStats.CountModel();
-            DrawStats.CountModel();
+            for (int i = 0; i < inlay.Length; i++)
+            {
+                Raylib.DrawModel(inlay[i], Vector3.Zero, 1f, i == 0 ? Pearl : Abalone);
+                DrawStats.CountModel();
+            }
         // The brass: the compass ring floating on its own (its model has an outer radius of 1), the foot band and the emitter
         backdrop.SetMaterial(RoomMaterial.Brass);
             Raylib.DrawModelEx(ringModel, Vector3.Zero, Vector3.UnitY, 0f, new Vector3(ringOuter, 1f, ringOuter), Palette.MetalBrass);

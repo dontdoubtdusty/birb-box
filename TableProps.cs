@@ -14,7 +14,7 @@ public class TableProps
     private const float T = Backdrop.TableY;
 
     // WHERE THINGS SIT (on the tabletop)
-    private static readonly Vector3 MugSpot = new Vector3(9.2f, T, 6.6f);
+    internal static readonly Vector3 MugSpot = new Vector3(9.2f, T, 6.6f);
     private static readonly Vector3 DrawingSpot = new Vector3(-11.8f, T, -4.8f);
     private static readonly Vector3 TabletSpot = new Vector3(-11.3f, T, -1.7f);
     private static readonly Vector3 BooksSpot = new Vector3(-11.4f, T, 2.8f);
@@ -36,9 +36,7 @@ public class TableProps
 
     public void Load()
     {
-        logo = Raylib.LoadTexture(Assets.PathTo("birbbox_logo_white.png"));
-        Raylib.GenTextureMipmaps(ref logo);
-        Raylib.SetTextureFilter(logo, TextureFilter.Trilinear);
+        logo = CrestShape.MakeTexture();
     }
 
     public void Unload()
@@ -73,7 +71,7 @@ public class TableProps
 
     // ---------------- MUG ----------------
 
-    // The #7B171B mug with the Birb Cube logo on the front, half full of coffee.
+    // The #7B171B mug with the crest (CrestShape) on the front, half full of coffee.
     private const float MugRadius = 0.55f, MugHeight = 1.3f;
 
     private void DrawMug(UnitShapes shapes)

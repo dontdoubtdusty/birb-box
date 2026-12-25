@@ -437,9 +437,9 @@ public partial class WorldDrawer
 
     private void DrawBirds(ViewWindow view, Bird? selected, Bird? hovered, Color ringColor)
     {
-        // Animation follows simulation time, so it freezes when paused and speeds up with the sim.
+        // Animation follows simulation time, so it freezes when paused or switched off and speeds up with the sim.
         GameEngine engine = GameEngine.Instance;
-        float animDt = engine.Paused ? 0f : Input.GetFrameTime() * engine.SimSpeed;
+        float animDt = engine.GardenPaused ? 0f : Input.GetFrameTime() * engine.SimSpeed;
 
         foreach (Bird bird in World.Instance.GetAllEntities<Bird>())
         {

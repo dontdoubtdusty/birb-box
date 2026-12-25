@@ -189,13 +189,14 @@ public static class Sounds
     }
 
     // Called every frame. Keeps the hum fed and eases its volume toward loud or quiet.
-    // birdsShowing: false while the store is up or the box is off, which fades the birds out.
+    // birdsShowing: false while the store is up, which fades the birds out. powerOn: false while the box is off, which
+    // also fades out calls and thunder already sounding, then stops them, so a switched-off box is silent.
     // power: how far the projector is on (0 to 1); the hum follows it. rain: how hard it's raining in the garden (0 to 1).
     // observer: how far into the Hologram View the player is (0 to 1).
     // daylight: 1 by day, fading to 0 through dusk (the forest's ambience is only heard by day).
     // radioHeard: how loud the radio is right now (0 to 1); the forest steps back behind it.
     // creekNear: how near the view is to the creek (0 to 1, from CreekSound.Nearness).
-    public static void Update(float dt, bool quiet, bool birdsShowing, float power, float rain, float observer,
+    public static void Update(float dt, bool quiet, bool birdsShowing, bool powerOn, float power, float rain, float observer,
                               float daylight, float radioHeard, float creekNear)
     {
         Raylib.SetMasterVolume(Master);
@@ -205,8 +206,10 @@ public static class Sounds
         Raylib.SetMusicVolume(holoHum, humVolume * HumLevel);
         Raylib.UpdateMusicStream(holoHum);
 
-        float birdTarget = birdsShowing ? 1f + (ObserverBirdBoost - 1f) * observer : 0f;
+        float birdTarget = birdsShowing && powerOn ? 1f + (ObserverBirdBoost - 1f) * observer : 0f;
         birdVolume += (birdTarget - birdVolume) * MathF.Min(1f, HumFadeRate * dt);
+
+        SoundPool.FadeAll(powerOn, dt);
 
         Ambience.Update(dt, observer, daylight, rain, quiet, birdVolume * BirdLevel, radioHeard);
         CreekSound.Update(dt, creekNear, quiet, birdVolume * BirdLevel, radioHeard);
@@ -225,6 +228,8 @@ public static class Sounds
             if (projectorWait < 0f) StartProjectorSound(projectorWaitingOn);
         }
     }
+
+    public static float GardenLevel => birdVolume;    // how loud the garden's own sounds are now, before the player's Birds volume
 
     // The bezel ring passing a notch (see Dial)
     public static void PlayDialClick()
@@ -406,8 +411,13 @@ public static class Sounds
 public class SoundPool
 {
     private const int DefaultVoices = 4;
+    private const float FadeRate = 3f;         // how quickly sounds already playing go when the box is switched off (as Sounds.HumFadeRate)
+    private const float SilentBelow = 0.02f;   // faded this far, they stop
+    private static readonly List<SoundPool> all = new();
+    private static float share = 1f;           // how much of their own volume the voices get: 1 while the box is on
     private readonly Sound source;
     private readonly Sound[] aliases;
+    private readonly float[] volumes;          // what each voice was last played at
     private int next = 0;
 
     public SoundPool(string file, int voices = DefaultVoices) : this(Raylib.LoadSound(Assets.PathTo(file)), voices) { }
@@ -417,20 +427,49 @@ public class SoundPool
     {
         source = loaded;
         aliases = new Sound[voices];
+        volumes = new float[voices];
+        all.Add(this);
         for (int i = 0; i < voices; i++) aliases[i] = Raylib.LoadSoundAlias(source);
     }
 
     public void Play(float volume, float pitch)
     {
         Sound voice = aliases[next];
+        volumes[next] = volume;
         next = (next + 1) % aliases.Length;
-        Raylib.SetSoundVolume(voice, volume);
+        Raylib.SetSoundVolume(voice, volume * share);
         Raylib.SetSoundPitch(voice, pitch);
         Raylib.PlaySound(voice);
     }
 
+    // Every garden sound still ringing (a call, a long roll of thunder) fades and stops with the power. Switched back on,
+    // new sounds play at full volume at once.
+    public static void FadeAll(bool powerOn, float dt)
+    {
+        if (powerOn)
+        {
+            share = 1f;
+            return;
+        }
+        if (share <= 0f) return;    // already silent
+        share -= share * MathF.Min(1f, FadeRate * dt);
+        bool stop = share < SilentBelow;
+        if (stop) share = 0f;
+        foreach (SoundPool pool in all) pool.ApplyShare(stop);
+    }
+
+    private void ApplyShare(bool stop)
+    {
+        for (int i = 0; i < aliases.Length; i++)
+        {
+            if (stop) Raylib.StopSound(aliases[i]);
+            else Raylib.SetSoundVolume(aliases[i], volumes[i] * share);
+        }
+    }
+
     public void Unload()
     {
+        all.Remove(this);
         foreach (Sound alias in aliases) Raylib.UnloadSoundAlias(alias);
         Raylib.UnloadSound(source);
     }

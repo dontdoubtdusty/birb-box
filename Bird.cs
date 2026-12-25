@@ -481,6 +481,7 @@ public partial class Bird : Entity
         Roosting = false;
         Napping = false;
         frozenTimer = 0f;
+        bolts = false;
         act = null;
         TargetFood = null;
         Mover.PickLeavingTarget();

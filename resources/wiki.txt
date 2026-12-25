@@ -79,7 +79,7 @@ Nothing in Birb Cube punishes you. Birds never die of neglect: a hungry bird lea
 @see controls, pouring, feathers
 > For every key and click, see [[controls]].
 ## Switch it on
-The box starts off. Click the red power button with the Birb Cube logo on the [[deck|control deck]] in front of the cube.
+The box starts off. Click the red power button with the bird in a ring on the [[deck|control deck]] in front of the cube.
 
 ## Scatter some seed
 Click a seed bag in the left column to put a scoop in the [[bucket|seed bucket]]. Then hold the right mouse button over the garden to pour where the bucket hangs. A tap pours a pinch; holding pours more. See [[pouring]].
@@ -198,7 +198,7 @@ If your save holds something the game no longer has, such as an old kind of feed
 
 Only one copy of the game runs at a time, so two windows can never save over each other. Starting it again while it is open brings the open one to the front.
 
-Time does not pass while the game is closed; you come back to the hour you left. While the game is running, the birds keep living even with the box switched off or the store showing.
+Time does not pass while the game is closed; you come back to the hour you left. The same goes for the box: switched off, the garden stands still and silent, and goes on from the same moment when you switch it back on. While the store is showing, the birds keep living.
 
 == cabin | The cabin | The cabin
 @image shot:room
@@ -233,7 +233,7 @@ The compass ring around the cube turns with it when you drag. Its letters (N, E,
 @cat The cabin, Hardware
 @see puck, granary, daynight
 The control deck is the black and wood console on the table in front of the cube. Left to right:
-- The power button: the red button with the Birb Cube logo. Switches the cube on or off.
+- The power button: the red button with the crest on it, a crested cardinal in a ring. Switches the cube on or off. Off, the garden stands still and makes no sound.
 - The BIRB / SHOP rocker: switches the cube between the garden and the [[granary]]. The side that is pressed in lights up and shows which one is on. It only works while the box is fully on.
 - The day dial: the time of day in the garden. Night is blue, dawn rose, day gold and dusk amber; the sun marks noon and the moon midnight.
 
@@ -781,7 +781,7 @@ Birds react to events by their [[traits]], and remember them in their [[records]
 @see storyteller, traits, records
 A hawk's shadow crosses the garden in a straight line. It is the only danger in the game, and nobody gets hurt. Each bird it comes near reacts once, by its nerve:
 - A Watchman sees it coming from farther off and calls the alarm, and after that every bird reacts from farther off.
-- Faint-hearted birds scatter into the fog, Wary ones sometimes, average ones now and then; the rest freeze for a moment, thin and tall with their feathers tight. No more than two birds scatter; after that the others only freeze.
+- Faint-hearted birds scatter into the fog, Wary ones sometimes, average ones now and then; the rest freeze for a moment, thin and tall with their feathers tight. A bird that scatters freezes for a moment too before it takes off. The first bird to notice stays where it is, unless it is bathing, and no more than two scatter; after that the others only freeze.
 - A Stout-hearted bird eating at a feeder holds its place; elsewhere it freezes only briefly.
 - Bathers burst out of the water and scatter; nappers wake up first. Sleeping Night Owls sleep through it.
 One of the birds close together gives a sharp call. When a frozen bird relaxes, it shakes itself and fluffs up.

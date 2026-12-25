@@ -11,7 +11,7 @@ public partial class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.87.2 Alpha";
+    public const string Version = "Birb Cube 5.88.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -57,7 +57,8 @@ public partial class GameEngine
     public SkyEvents Sky { get; private set; }    // thunder, close claps and the rainbow's log line
 
     // SIMULATION STATE
-    public bool Paused = false;
+    public bool Paused = false;                                         // the player's own pause
+    public bool GardenPaused => Paused || !Projector.GardenRuns;        // standing still for any reason: paused, or the box is off
     public float SimSpeed = 1f;
     public float SimTime { get; set; }    // set directly only when loading a save
 
@@ -478,13 +479,14 @@ public partial class GameEngine
 
     // What keeps going no matter what: sounds, the radio, the projector and the autosave.
     // The hum runs even while paused; it just ducks quieter behind the menu or the Designer, and follows the power.
-    // Bird sounds fade out while the store is showing or the box is off.
+    // Bird sounds fade out while the store is showing. With the box off everything of the garden fades to silence;
+    // the radio and the TV are their own devices on the table, so they play on.
     private void UpdateBackground(float dt)
     {
         float radioHeard = MathF.Max(Radio.Heard, Tv.Heard);    // how loud the radio or TV is now
         float creekNear = CreekSound.Nearness(Pool.Current?.CreekDistance(View.Center) ?? float.MaxValue);    // how near the view is to the creek
         phases.Mark("start of update");
-        Sounds.Update(dt, Menu.IsOpen || Designer.IsOpen, Mode.Showing == BoxScene.Birds && Projector.IsOn, Projector.Lens, Weather.Rain,
+        Sounds.Update(dt, Menu.IsOpen || Designer.IsOpen, Mode.Showing == BoxScene.Birds, Projector.IsOn, Projector.Lens, Weather.Rain,
                       Camera.Immersion, 1f - Clock.Light.Darkness, radioHeard, creekNear);
         SeedSounds.Update(Pour, Bucket.Bucket, Menu.IsOpen || Designer.IsOpen);
         phases.Mark("Sounds");
@@ -626,11 +628,12 @@ public partial class GameEngine
     private const float MaxSimFrame = 0.1f;
     private const float MaxSimStep = 1f / 30f;
 
-    // The bird world, its clock, its weather and the Storyteller's events move on (unless paused), then birds that left
+    // The bird world, its clock, its weather and the Storyteller's events move on (unless paused or the box is off; they
+    // go on behind the store), then birds that left
     // are forgotten by the selection. birdsShowing: you're watching the garden, so events may center on the view.
     private void UpdateSimulation(float dt, bool birdsShowing)
     {
-        if (!Paused)
+        if (!GardenPaused)
         {
             float simDt = MathF.Min(dt, MaxSimFrame) * SimSpeed;
             int steps = Math.Max(1, (int)MathF.Ceiling(simDt / MaxSimStep));
@@ -675,7 +678,7 @@ public partial class GameEngine
         Hud.Update(this, panelMouseTaken);
         Map.Update(this, panelMouseTaken);
         foreach ((string text, Vector3 spot) in Story.TakeAnnouncements()) Renderer.ChatMessages.Announce(text, spot);
-        Renderer.ChatMessages.Update(View, dt, Paused ? 0f : dt);    // the sleeping z's hold still while paused
+        Renderer.ChatMessages.Update(View, dt, GardenPaused ? 0f : dt);    // the sleeping z's hold still while the garden does
         ClickNotes.Update(dt);
         Bucket.Update(dt, panelMouseTaken);
 

@@ -1,7 +1,8 @@
 // The Birb Cube's power: off, starting up, on, or shutting down. Pressing the power button on the control deck flips it (see GameEngine).
 // Like a real projector it takes a moment to start: the lens behind the logo lights first, then the beams
 // sputter on, then the cube rises up out of its floor. Shutting down runs the same steps backward, faster.
-// The world keeps simulating either way; only what's shown and clickable changes.
+// Off means off: the garden inside only lives while GardenRuns, from the moment the cube starts to rise until the
+// button is pressed again. Off, it stands still and is silent (GameEngine.GardenPaused, Sounds.Update).
 // This holds state only. Pedestal, FieldEdges, HologramRenderer and Sounds read the levels.
 public class Projector
 {
@@ -33,6 +34,7 @@ public class Projector
     public float ButtonPush { get; private set; }    // how far the power button is pushed in: 0 at rest, 1 all the way
 
     public bool Showing => Cube > 0f;            // anything of the hologram to draw
+    public bool GardenRuns => IsOn && Cube > 0f; // the birds, the clock and the weather only move on while this is true
     public bool Ready => IsOn && Cube >= 1f;     // fully up, so the box takes clicks
 
     // soundDelay: seconds before the whir starts, so a button click can be heard first.

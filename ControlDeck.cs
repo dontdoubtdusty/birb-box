@@ -9,8 +9,8 @@ using Raylib_cs;
 //  - a black cheek at each end, standing a little proud of all of it
 // Shaped after photos of late-1970s consoles (birb-references/control-deck, numbers 1 and 2); parts built by DeckMesh.
 // The control panel holds the box's controls, left to right:
-//  - the power button: a chunky red domed push button in a black collar (like an arcade fire button), the Birb Cube
-//    logo on its top, lit in the hologram color while the box is on
+//  - the power button: a chunky red domed push button in a black collar (like an arcade fire button), the crest
+//    (CrestShape) on its top, lit in the hologram color while the box is on
 //  - the BIRB / SHOP rocker (its own file, Rocker, which reads this panel for where to stand)
 //  - the day dial (DayDial)
 // It sits past the cube's front edge so it is in view at any angle, and near the hands.
@@ -58,7 +58,8 @@ public class ControlDeck
         new(0.12f, 0.148f), new(0.2f, 0.156f), new(CapRadius, CapLength + DomeHeight),
     };
     private const float HitHalf = 0.42f;
-    private const float LogoHalfHeight = 0.16f;        // the logo on the cap (it is a little taller than wide)
+    private const float LogoHalfHeight = 0.19f;        // the crest on the cap
+    private const float GlowStrength = 0.6f;           // the soft glow round it, against the crest's own light
     private static readonly Color DimLogo = new Color(236, 214, 196, 255);    // printed cream on the red while off
 
     // COLORS (room.fs adds the surfaces: satin plastic body, Bakelite collar, veneer front, brass line, glazed red cap, cloth cord)
@@ -78,6 +79,7 @@ public class ControlDeck
     private static readonly float PanelLength = MathF.Sqrt(MathF.Pow(PanelFrontZ - PanelBackZ, 2f) + MathF.Pow(PanelBackY - PanelFrontY, 2f));
 
     private Model body, wood, leftCheek, rightCheek, rim, line, collar, cap;
+    private Texture2D glowTexture;    // the crest blurred, its glow on the cap
     private Texture2D logoTexture;    // white; tinted cream while the box is off and the hologram color while it is on
 
     // A spot on the control panel: x across, v up the panel. Controls sit on it with their own z pointing along FaceNormal.
@@ -98,15 +100,15 @@ public class ControlDeck
         line = DeckMesh.Rim(halfX - LineInset, halfV - LineInset, 0.02f, LineProfile, roomShader);
         collar = DeckMesh.Rim(CollarRadius, CollarRadius, CollarRadius, CollarProfile, roomShader);
         cap = DeckMesh.Rim(CapRadius, CapRadius, CapRadius, CapProfile, roomShader);
-        logoTexture = Raylib.LoadTexture(Assets.PathTo("birbbox_logo_white.png"));
-        Raylib.GenTextureMipmaps(ref logoTexture);
-        Raylib.SetTextureFilter(logoTexture, TextureFilter.Trilinear);
+        logoTexture = CrestShape.MakeTexture();
+        glowTexture = CrestShape.MakeGlow();
     }
 
     public void Unload()
     {
         foreach (Model part in new[] { body, wood, leftCheek, rightCheek, rim, line, collar, cap }) Raylib.UnloadModel(part);
         Raylib.UnloadTexture(logoTexture);
+        Raylib.UnloadTexture(glowTexture);
     }
 
     // The body's side profile as (z, height) points: the plain part behind the wood front, back along the ribbed top
@@ -190,15 +192,15 @@ public class ControlDeck
 
         // The Birb Cube logo on the dome: printed cream while off, then the hologram color
         Vector3 domeTop = capTop + FaceNormal * DomeHeight;
-        DrawLogo(domeTop + FaceNormal * 0.003f, Palette.Mix(DimLogo, glowColor, projector.Lens));
+        DrawLogo(logoTexture, domeTop + FaceNormal * 0.003f, Palette.Mix(DimLogo, glowColor, projector.Lens));
 
         // Its glow, lit with the box and a little on hover so it reads as a button
         float glow = MathF.Min(1f, projector.Lens + (projector.LogoHovered ? 0.35f : 0f));
         if (glow > 0f)
         {
             HologramRenderer.BeginGlowDrawing();
-                DrawLogo(domeTop + FaceNormal * 0.007f, Raylib.Fade(glowColor, glow));
-                DrawLogo(domeTop + FaceNormal * 0.010f, Raylib.Fade(glowColor, glow * 0.25f), grow: 1.2f);
+                DrawLogo(logoTexture, domeTop + FaceNormal * 0.007f, Raylib.Fade(glowColor, glow));
+                DrawLogo(glowTexture, domeTop + FaceNormal * 0.010f, Raylib.Fade(glowColor, glow * GlowStrength), grow: CrestShape.GlowGrow);
             HologramRenderer.EndGlowDrawing();
         }
     }
@@ -235,13 +237,13 @@ public class ControlDeck
 
     // The logo as a textured square on the cap, keeping the image's shape and standing in face space.
     // center: where its middle floats, just off the cap. grow: 1 is its normal size.
-    private void DrawLogo(Vector3 center, Color tint, float grow = 1f)
+    private static void DrawLogo(Texture2D picture, Vector3 center, Color tint, float grow = 1f)
     {
         float halfHeight = LogoHalfHeight * grow;
-        Vector3 right = Vector3.UnitX * (halfHeight * logoTexture.Width / logoTexture.Height);
+        Vector3 right = Vector3.UnitX * (halfHeight * picture.Width / picture.Height);
         Vector3 up = FaceUp * halfHeight;
 
-        Rlgl.SetTexture(logoTexture.Id);
+        Rlgl.SetTexture(picture.Id);
         Rlgl.Begin(DrawMode.Quads);
             Rlgl.Color4ub(tint.R, tint.G, tint.B, tint.A);
             Rlgl.Normal3f(FaceNormal.X, FaceNormal.Y, FaceNormal.Z);

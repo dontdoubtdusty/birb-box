@@ -72,7 +72,29 @@ public static class SmokeTest
 
         foreach (string line in WorldLines(engine, run.SimSeconds)) report.Line("World", line);
         CheckLurePrice(report);
+        CheckPowerOff(engine, run, Step);
         CheckKeeper(engine, run, keeper, Step);    // last: it jumps to the next season
+    }
+
+    // Off means off: a minute with the box switched off moves nothing in the garden and no time passes there; switched
+    // on again, it goes on from the same moment.
+    private static void CheckPowerOff(GameEngine engine, ToolRun run, Action<float> step)
+    {
+        const float OffSeconds = 60f;
+        string Garden() => string.Join(";", World.Instance.Entities.Select(e => $"{e.EntityID} {e.Position} {(e as Bird)?.Heading}"));
+        engine.Projector.Toggle();
+        float stopped = engine.SimTime;
+        double hour = engine.Clock.Days;
+        string garden = Garden();
+        run.Advance(OffSeconds, step);
+        bool still = engine.SimTime == stopped && engine.Clock.Days == hour && Garden() == garden;
+        run.Report.Check("the garden stands still while the box is off", still, $"{engine.SimTime - stopped:0.0} s of garden time passed in {OffSeconds:0} s");
+        run.Report.Check("the garden is silent while the box is off", Sounds.GardenLevel < 0.001f, $"level {Sounds.GardenLevel:0.000}");
+
+        engine.Projector.TurnOn();
+        run.AdvanceUntil(() => engine.Projector.Ready, PowerOnLimit, step);
+        run.Advance(5f, step);
+        run.Report.Check("it goes on when switched on again", engine.SimTime > stopped && engine.SimTime < stopped + OffSeconds, $"{engine.SimTime - stopped:0.0} s later");
     }
 
     // The lure's price can't be beaten at the ledger, and paying it takes exactly what it costs, change included.

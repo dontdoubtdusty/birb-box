@@ -1,14 +1,17 @@
 using System.Numerics;
 
-// The Hawk's Shadow (a Big event): a hawk's soft shadow glides across the garden in a straight line through the focus.
+// The Hawk's Shadow (a Big event): a hawk's soft shadow glides across the garden in a straight line through the focus
+// and the bird nearest to it, so it always has someone to frighten.
 // The only tension in the game, and nobody gets hurt. Each bird the shadow comes near reacts once, by its nerve:
 //  - a Watchman sees it coming from farther off and calls the alarm, and every bird reacts from farther off after that;
 //  - Faint-hearted birds scatter into the fog, Wary ones a third of the time, average ones now and then; the rest freeze for a moment;
 //  - a Stout-hearted bird eating at a feeder holds its place; elsewhere it freezes only briefly;
 //  - bathers burst out of the water and scatter; nappers wake up first. Sleeping Night Owls sleep through it.
+// A bird that scatters freezes for a beat first, with its call, then bolts. The first bird to react never scatters (unless it
+// is bathing), so even a nearly empty garden shows the fright and the shake after it (5.87.3).
 // Only the first couple scatter (MaxFled): after that even the timid freeze, so the garden never empties (5.66.0).
 // Birds that scattered come back by air near their homes half a minute or so after the shadow has passed, one by one.
-// Each bird that reacted gets a line in its record. State only: the shadow is drawn from Active (HologramRenderer, hologram.fs).
+// Each bird that reacted gets a line in its record. State only: the shadow is drawn from Active (HawkSilhouette, HologramRenderer, hologram.fs).
 public class HawkShadow : StoryEvent
 {
     public override string Key => "hawk";
@@ -24,6 +27,7 @@ public class HawkShadow : StoryEvent
     private const float AlarmReach = 1.25f;         // once the alarm is up, every bird reacts from this many times Reach
     private const float FreezeMin = 2f, FreezeMax = 5f;           // seconds a frozen bird keeps still
     private const float BriefFreezeMin = 1f, BriefFreezeMax = 2f; // a Stout-hearted bird's
+    private const float BoltMin = 0.7f, BoltMax = 1.2f;           // a scattering bird's, before it takes off
     private const float WaryScatter = 0.35f;        // chance a Wary bird scatters (the rest freeze)
     private const float AverageScatter = 0.15f;     // chance an average bird scatters
     private const float ReturnDelayMin = 15f, ReturnDelayMax = 25f;    // after the shadow has gone, before the first bird comes back
@@ -39,6 +43,7 @@ public class HawkShadow : StoryEvent
     public Vector2 Position { get; private set; }   // world X, Z
     public Vector2 Direction { get; private set; }  // which way it flies (unit length)
     public float Strength { get; private set; }     // 0 to 1: fades in and out at the world's edge
+    public float Bank => MathF.Sin(travelled * 0.13f) * 16f;    // degrees it leans to one side, gently back and forth as it glides
 
     private Vector2 start;
     private float? lastSeen;                        // GameEngine.SimTime when the last one came, or null
@@ -68,6 +73,8 @@ public class HawkShadow : StoryEvent
         float angle = Rng.Range(0f, MathF.PI * 2f);
         Direction = new Vector2(MathF.Sin(angle), MathF.Cos(angle));
         Vector2 focus = MathEx.Flat(ctx.Focus);
+        Bird? nearest = World.Instance.GetAllEntities<Bird>().Where(CanReact).MinBy(bird => MathEx.FlatDistance(bird.Position, ctx.Focus));
+        if (nearest != null && MathEx.Flat(nearest.Position) - focus is var toBird && toBird.Length() > 0.5f) Direction = Vector2.Normalize(toBird);
 
         // From past the world's edge on one side, through the focus, to past the edge on the other
         float before = EdgeDistance(focus, -Direction) + Overshoot;
@@ -229,14 +236,20 @@ public class HawkShadow : StoryEvent
             return;
         }
         else scatter = Rng.Chance(AverageScatter);
-        if (Fled >= MaxFled) scatter = false;
+        bool firstToReact = froze == 0 && alarmName == null;
+        if (Fled >= MaxFled || (firstToReact && !bird.Mover.IsBathTrip)) scatter = false;
 
         if (scatter)
         {
             bird.AddRecord("Fled the Hawk's Shadow");    // before it leaves, so the record goes with it to the regulars
             bird.Quiet = true;
             bird.Startle();
-            bird.StartLeaving(null);
+            if (bird.Mover.IsBathTrip)
+            {
+                if (!Sounds.AlarmNearby(bird.Position)) bird.CryOut();
+                bird.StartLeaving(null);
+            }
+            else bird.Bolt(Rng.Range(BoltMin, BoltMax));
             scattered.Add((bird.Name, bird.Species.Key));
             Fled++;
         }

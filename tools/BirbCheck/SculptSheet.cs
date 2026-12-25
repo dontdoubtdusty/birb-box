@@ -74,6 +74,7 @@ void main()
     float shine = pow(max(dot(n, normalize(normalize(vec3(0.45, 0.9, 0.5)) + eye)), 0.0), 30.0);
     finalColor = vec4(birdMain * (0.30 + 0.25 * sky + 0.50 * sun) + 0.10 * shine, 1.0);
 }";
+    private static readonly Color IconTile = new(17, 24, 28, 255);
     private static readonly Color Clay = new(196, 184, 172, 255);
 
     public static void Render(string outDir)
@@ -94,7 +95,8 @@ void main()
         SetLight(shader, Environment.GetEnvironmentVariable("BIRB_LIGHT") ?? "day");
 
         BirdSculptDrawing.Load(shader);
-        if (only == "") Overview(outDir, looks, shader);
+        if (sheets == "icon") IconHead(outDir, looks[0].Look, shader);
+        else if (only == "") Overview(outDir, looks, shader);
         else
             foreach (var (name, look) in looks)
             {
@@ -104,7 +106,7 @@ void main()
                 if (Wants("photos")) Photos(outDir, name, look, shader);
             }
         BirdSculptDrawing.Unload();
-        if (only == "" || !Wants("clay")) return;
+        if (only == "" || sheets == "icon" || !Wants("clay")) return;
 
         Shader clay = Raylib.LoadShaderFromMemory(birdCode, ClayCode);
         BirdSculptDrawing.Load(clay);
@@ -137,6 +139,14 @@ void main()
             Place(ref sheet, ref picture, i, i == 0 ? $"{name}, {view.Name}" : view.Name);
         }
         Save(sheet, outDir, $"sculpt-{name}{kind}.png");
+    }
+
+    // The head for the app's icon (BIRB_SCULPT=EmberwingCock, BIRB_SHEETS=icon), on the icon tile's dark color.
+    // tools/make_icon.py puts it in the frame and writes the icon files.
+    private static void IconHead(string outDir, BirdSculpt look, Shader shader)
+    {
+        Image head = Picture(1024, 1024, new(0f, 0.78f, 0.62f), new(-0.85f, 0.10f, 0.62f), 5.0f, camera => DrawBird(look, shader, camera, new BirbMotion()), IconTile);
+        Save(head, outDir, "icon-head.png");
     }
 
     // Each approved photo with the model beside it, seen from the same side in the same pose.
@@ -190,12 +200,12 @@ void main()
 
     // One picture from this direction, drawn twice as large and shrunk for smooth edges. (ModelSheet can't do these sheets:
     // it has one row per model, one distance for all its views, and no room for photos.)
-    private static Image Picture(int width, int height, Vector3 target, Vector3 from, float distance, Action<Camera3D> draw)
+    private static Image Picture(int width, int height, Vector3 target, Vector3 from, float distance, Action<Camera3D> draw, Color? behind = null)
     {
         Camera3D camera = new(target + Vector3.Normalize(from) * distance, target, Vector3.UnitY, FieldOfView, CameraProjection.Perspective);
         RenderTexture2D canvas = Raylib.LoadRenderTexture(width * 2, height * 2);
         Raylib.BeginTextureMode(canvas);
-        Raylib.ClearBackground(Background);
+        Raylib.ClearBackground(behind ?? Background);
         Raylib.BeginMode3D(camera);
         draw(camera);
         Raylib.EndMode3D();

@@ -2,7 +2,7 @@
 // in a pose of its own (BirbAnimator draws it from PosePhase) and may come with a call:
 // - Greet: a regular is back. Once it has come in, a wing stretch, a tail flick and two notes; a heart over an old friend.
 // - Fright: the hawk's shadow or close thunder. Thin, tall and dead still with one sharp call for as long as it is frozen,
-//   then Relief: a big shake, and its feathers puff up and settle.
+//   then Relief: a big shake, and its feathers puff up and settle. One that bolts flies off instead of shaking.
 // - Delight: the first bite of your seed when it is its favorite. Two happy hops and a tail wag under the heart, and a chirp.
 public partial class Bird
 {
@@ -13,6 +13,7 @@ public partial class Bird
 
     private BirdPose? act;                         // the one it is in the middle of (not Fright, which lasts as long as frozenTimer)
     private float actAge;
+    private bool bolts;                            // it flies off when its fright ends
     private bool greetsOnLanding;                  // a regular on its way in (not saved: one loaded in mid-air doesn't greet)
 
     // What the animator times the pose by: how far through its act it is (0 to 1), or its hop and peck rhythm.
@@ -71,17 +72,28 @@ public partial class Bird
         frozenTimer = MathF.Max(frozenTimer, seconds);
     }
 
+    // Frozen with fright for a beat, then it flies off.
+    public void Bolt(float seconds)
+    {
+        Freeze(seconds);
+        bolts = true;
+    }
+
     // One sharp alarm call.
     public void CryOut() => Sounds.PlayCall(this, BirdCall.Alarm);
 
     // Frozen with fright: thin, tall and still where it is. Once that is over it shakes itself out, then carries on with
-    // what it was doing. False when it isn't frozen (or is in the air: it freezes once it is down).
+    // what it was doing, or flies off if it bolts. False when it isn't frozen (or is in the air: it freezes once it is down).
     private bool UpdateFright(float dt)
     {
         if (frozenTimer <= 0f || Mover.Flitting || State is BirdState.Arriving or BirdState.Leaving) return false;
         frozenTimer -= dt;
         Pose = BirdPose.Fright;
-        if (frozenTimer <= 0f) StartAct(BirdPose.Relief);
+        if (frozenTimer <= 0f)
+        {
+            if (bolts) StartLeaving(null);
+            else StartAct(BirdPose.Relief);
+        }
         return true;
     }
 }

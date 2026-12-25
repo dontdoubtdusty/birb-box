@@ -94,7 +94,8 @@ public static class DeckMesh
     }
 
     // A side outline, (z, y) points, given a width along x, its two ends beveled.
-    public static Model Slab(Vector2[] outline, Vector3 middle, float halfWidth, float bevel, Shader shader)
+    // tidy: for a finely curved outline, whose beveled edge would cross itself in tight corners (see TidyInset).
+    public static Model Slab(Vector2[] outline, Vector3 middle, float halfWidth, float bevel, Shader shader, bool tidy = false)
     {
         Vector2[] p = Polygon.CounterClockwise(outline);
         int n = p.Length;
@@ -110,6 +111,7 @@ public static class DeckMesh
             Vector2 a = outs[(i + n - 1) % n], c = outs[i];
             inner[i] = p[i] - (a + c) * (bevel / MathF.Max(1f + Vector2.Dot(a, c), 0.4f));
         }
+        if (tidy) TidyInset(p, inner, bevel);
         var facings = Facings(outs, closed: true);
         Vector3 At(Vector2 q, float x) => middle + new Vector3(x, q.Y, q.X);
         Vector3 Out(Vector2 f) => new Vector3(0f, f.Y, f.X);
@@ -128,6 +130,7 @@ public static class DeckMesh
             }
         }
         Vector2[] cap = bevel > 0f ? inner : p;
+        if (tidy) cap = cap.Where((q, i) => q != cap[(i + 1) % cap.Length]).ToArray();
         foreach ((int x, int y, int z) in Polygon.Triangulate(cap))
             foreach (float side in new[] { -1f, 1f })
             {
@@ -135,6 +138,33 @@ public static class DeckMesh
                 b.Tri(At(cap[x], side * halfWidth), At(cap[y], side * halfWidth), At(cap[z], side * halfWidth), f, f, f);
             }
         return b.Finish(shader);
+    }
+
+    // Mends an inset edge: a point that ended up closer to the outline than the bevel is past where two bevels meet, so it
+    // moves onto the nearest point along the edge that did not. The bevels then meet there and the edge no longer crosses.
+    private static void TidyInset(Vector2[] outline, Vector2[] inner, float bevel)
+    {
+        int n = outline.Length;
+        float Away(Vector2 q)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = outline[i], along = outline[(i + 1) % n] - a;
+                float t = Math.Clamp(Vector2.Dot(q - a, along) / MathF.Max(along.LengthSquared(), 1e-12f), 0f, 1f);
+                best = MathF.Min(best, Vector2.Distance(q, a + along * t));
+            }
+            return best;
+        }
+        bool[] good = inner.Select(q => Away(q) > bevel * 0.97f).ToArray();
+        if (!good.Any(g => g)) return;
+        Vector2[] before = (Vector2[])inner.Clone();
+        for (int i = 0; i < n; i++)
+        {
+            int step = 0;
+            while (!good[(i + step) % n] && !good[(i - step % n + n) % n]) step++;
+            inner[i] = good[(i + step) % n] ? before[(i + step) % n] : before[(i - step % n + n) % n];
+        }
     }
 
     // The rocker's paddle: one block whose top follows a curve across x, its top edges rounded off, with straight sides below.

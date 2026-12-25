@@ -18,6 +18,7 @@ that apply to any project go in `../claude/lessons.md` instead. Seeded on 2026-1
 - 5.70.0 to 5.85.0: a blue eyelid on a white face, a glint floating beside the head and square wing tips reached the game, because each bird was only about 150 px tall on the sheet Claude judged. Rule: judge a model on the close-up sheets (`claude/making-a-bird.md`), at 400 px or more, asleep and pecking too.
 - 2026-12-24: trimming a stray black bit at the jay's nape by its distance from the middle also cut the necklace open at the throat, and every automatic check passed. Rule: a passed check doesn't replace looking; after changing a marking, look at the whole bird.
 - 2026-12-25: rerunning `make-wiki-images.ps1` for the birds' new eyes also swapped every garden picture for another random world, and the seed picture came out dark. Rule: after a run, look at the pictures and keep only those the change shows in; put the rest back.
+- 5.83.0 to 5.87.3: the hawk's fright passed its shots scene, which froze three birds directly, but in the owner's nearly empty garden the one bird reached flew off with no fright, call or shake. Rule: a scene for an event starts it the way the player does, in the thinnest garden it can happen in, and checks what each bird shows.
 
 ## Looks
 - 5.62.0: the creek's surface sheared into thin swirls the longer the game was open: the flow direction, which varies from place to place, was multiplied by the running time. Dark water hid it for months. Rule: never multiply a direction or speed that varies across a surface by an ever-growing clock in a shader; carry it for a few seconds, start over, and blend two offset copies (`waterHeight`).
@@ -31,6 +32,7 @@ that apply to any project go in `../claude/lessons.md` instead. Seeded on 2026-1
 - 5.77.0: the hover highlight, a mix of 30% toward white, turned the new dark wood feeders nearly white; it was set on the old pale ones. Rule: after changing how dark a thing is, look at it hovered, selected and see-through too.
 - 5.78.0 hands: bumps for joints and pads looked right in the reference photos, but the owner saw "wobbly looking... lines are all wavy"; the next round went too thick. Rule: a storybook shape gets one straight taper per finger and clear gaps; put realism in the color and light, not in the outline.
 - 5.78.0 hands: the reach to the power button took three tries (hanging over it, from the side, cuff end-on). Rule: judge a hand's pose from the game's own camera, on every control that uses it; for a control that faces up, aim away from the player and keep the slope shallow.
+- 5.88.0 crest: the brass crest's front face had holes. A bevel pushed in from a finely curved outline crosses itself in tight corners, and `Polygon.Triangulate` then gives up partway without an error. Rule: use `DeckMesh.Slab(..., tidy: true)` for curved outlines, and look at every new mesh up close.
 
 ## Behavior
 - 5.31: birds caught between two rocks: small rocks were placed closer than a bird can pass, so `Rock.PushOut` flip-flopped and the push forces cancelled. Rule: anything placed near an obstacle keeps either touching it or at least a bird's width (`Rock.PassableGap`) away.
