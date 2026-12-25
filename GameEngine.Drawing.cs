@@ -40,6 +40,7 @@ public partial class GameEngine
             ColorFilter.Apply();    // the colorblind aid, over everything drawn (Esc > Accessibility)
             UiSpace.Begin();    // grows with the player's text size, like the side panels
             Tofu.Draw();        // its tag, the note box, and the picture of the last tofu frame
+            if (!HideUi && !Tofu.IsOpen && !bugs.IsOpen) Checks.Draw();    // the checklist, or its corner card
             UiSpace.End();
             bugs.Draw();        // the F8 note box; takes its picture first, so nothing covers the frame
             drawPhases.Mark("colorblind aid");
@@ -52,6 +53,7 @@ public partial class GameEngine
             DrawStats.EndFrame();
 
             Window.TakeRequestedScreenshot();
+            Clips.Draw();    // last: takes this frame for a clip, then shows its red dot, which is not in the clip
         Raylib.EndDrawing();
     }
 
@@ -99,8 +101,9 @@ public partial class GameEngine
         drawPhases.Mark("panels");
 
         ImGuiHost.Begin();    // fed from Birb Engine Input, so a replay drives the ImGui windows too
-            if (!Menu.IsOpen && !Designer.IsOpen) UI.Draw(this);
-            if (!Menu.IsOpen && !Designer.IsOpen && OnTable == TableSetKind.Radio) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
+            // Not under the checklist either: ImGui reads the mouse itself, so its windows would take the list's clicks
+            if (!Menu.IsOpen && !Designer.IsOpen && !Checks.IsOpen) UI.Draw(this);
+            if (!Menu.IsOpen && !Designer.IsOpen && !Checks.IsOpen && OnTable == TableSetKind.Radio) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
             if (!Menu.IsOpen) Designer.DrawWindow(this);
         ImGuiHost.End();
         drawPhases.Mark("ImGui");

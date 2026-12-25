@@ -14,7 +14,6 @@ public static class BirdSculptDrawing
     private const float FullSpread = 80f;      // the spread an open wing is modeled at
     private const float WingTilt = 13f;        // degrees an open wing's front edge is tipped down
     private const int LeaveOutFronts = 0, LeaveOutBacks = 1;    // rlgl's numbers for SetCullFace (Raylib-cs has no names for them)
-    private const float LidShutsAt = 0.5f;     // how far through a blink the eyelid shows
 
     private static readonly Color EyeBlack = new Color(20, 16, 20, 255);
     private static readonly Color RingBlue = new Color(120, 140, 150, 255);
@@ -49,12 +48,12 @@ public static class BirdSculptDrawing
     private static readonly BirbPart rightLeg = Joint(PartRole.Leg, new Vector3(-0.23f, -0.45f, -0.05f));
 
     private static readonly Dictionary<string, Sculpted> birds = new();
-    private static Model ball, wingOpen, leg;
+    private static Model ball, eyeball, wingOpen, leg;    // eyeball: the ball again with finer sides, round even up close
     private static float feet;    // how far below the origin the feet reach
     private static bool loaded;
 
     private static Shader shader;
-    private static int locMain, locMark, locPale, locCap, locVent, locNeck, locAxis, locAngle, locMove;
+    private static int locMain, locMark, locPale, locCap, locVent, locNeck, locAxis, locAngle, locMove, locEye, locEyeShine;
 
     // A bird with a file missing is left out, and Shows then says no, so its part bird is drawn instead.
     public static void Load(Shader birdShader)
@@ -71,8 +70,12 @@ public static class BirdSculptDrawing
         locAxis = Raylib.GetShaderLocation(shader, "headAxis");
         locAngle = Raylib.GetShaderLocation(shader, "headAngle");
         locMove = Raylib.GetShaderLocation(shader, "headMove");
+        locEye = Raylib.GetShaderLocation(shader, "eye");
+        locEyeShine = Raylib.GetShaderLocation(shader, "eyeShine");
 
         ball = LoadPart("ball");
+        eyeball = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(1f, 20, 28));
+        Raylib.SetMaterialShader(ref eyeball, 0, ref shader);
         wingOpen = LoadPart("wing_open");
         leg = LoadPart("leg");
         feet = Raylib.GetModelBoundingBox(leg).Min.Y;
@@ -103,7 +106,7 @@ public static class BirdSculptDrawing
             if (b.WingOpen is Model open) Raylib.UnloadModel(open);
         }
         birds.Clear();
-        foreach (Model part in new[] { ball, wingOpen, leg }) Raylib.UnloadModel(part);
+        foreach (Model part in new[] { ball, eyeball, wingOpen, leg }) Raylib.UnloadModel(part);
         loaded = false;
     }
 
@@ -160,52 +163,27 @@ public static class BirdSculptDrawing
         Rlgl.EnableBackfaceCulling();
     }
 
-    // An open eye is a dark ball with a small white glint; a shut one is a lid (the body's color, unless the bird has its own) with a dark line.
+    // An eye is one ball. hologram.fs paints the lids over it as far as they are shut, and the shine on what shows of it.
     private static void DrawEye(BirdSculpt look, Sculpted b, float side, Matrix4x4 onHead, Color tint, float close)
     {
-        // size and offset are in eye sizes; the offset is out, up and forward
-        void Ball(Color color, float size, float tall, Vector3 offset, Color ballTint)
-        {
-            Vector3 at = b.Eye + offset * b.EyeSize;
-            float r = b.EyeSize * size;
-            SetColors(color);
-            DrawPart(ball, Then(Then(Raymath.MatrixScale(r, r * tall, r), Raymath.MatrixTranslate(at.X * side, at.Y, at.Z)), onHead), ballTint);
-        }
+        Color lid = look.Lid ?? look.Main;
+        if (b.EyeRing) DrawEyeRing(b, side, onHead, tint, Raylib.ColorLerp(RingBlue, lid, close));    // the ring goes with the open eye
 
-        if (close > LidShutsAt)
-        {
-            Ball(look.Lid ?? look.Main, 1.02f, 1f, Vector3.Zero, tint);
-            Ball(EyeBlack, 1.07f, 0.1f, new Vector3(0f, -0.25f, 0f), tint);
-            return;
-        }
-        if (b.EyeRing) DrawEyeRing(b, side, onHead, tint);
-        Ball(EyeBlack, 1f, 1f, Vector3.Zero, tint);
-        DrawGlint(b, side, onHead);
-    }
-
-    // The white glint: a flat lens lying on the eyeball. It shrinks away as the eye turns from the camera, so the far eye's
-    // never shows as a white speck on the edge of the head.
-    private static void DrawGlint(Sculpted b, float side, Matrix4x4 onHead)
-    {
-        const float Wide = 0.30f, Thick = 0.07f, Out = 0.96f;    // in eye sizes; Out is from the eye's middle
-        const float GoneAt = 0.15f, FullAt = 0.45f;              // how squarely it must face the camera: 0 edge on, 1 straight at it
-
-        // Seen from the camera: where the eye is and which way the glint faces
-        Matrix4x4 seen = Then(Then(Mirror(side), onHead), Rlgl.GetMatrixModelview());
-        Vector3 at = Raymath.Vector3Transform(b.Eye, seen);
-        Vector3 faces = Raymath.Vector3Transform(b.Eye + GlintAt, seen) - at;
-        float shows = Math.Clamp((Vector3.Dot(Vector3.Normalize(faces), Vector3.Normalize(-at)) - GoneAt) / (FullAt - GoneAt), 0f, 1f);
-        if (shows <= 0f) return;
-
-        SetColors(Color.White);
-        DrawPart(ball, Then(Then(LieOn(b, GlintAt, Out, Wide * shows, Thick), Mirror(side)), onHead), Color.White);
+        // The glint's spot on the ball, turned the way the head is
+        Matrix4x4 turn = Then(Mirror(side), onHead);
+        Vector3 shine = Raymath.Vector3Transform(b.Eye + GlintAt, turn) - Raymath.Vector3Transform(b.Eye, turn);
+        Raylib.SetShaderValue(shader, locEyeShine, Vector3.Normalize(shine), ShaderUniformDataType.Vec3);
+        Raylib.SetShaderValue(shader, locEye, new Vector2(1f, Math.Clamp(close, 0f, 1f)), ShaderUniformDataType.Vec2);
+        SetColors(EyeBlack, lid, EyeBlack);
+        DrawPart(eyeball, Then(Then(Raymath.MatrixScale(b.EyeSize, b.EyeSize, b.EyeSize), Raymath.MatrixTranslate(b.Eye.X * side, b.Eye.Y, b.Eye.Z)), onHead), tint);
+        Raylib.SetShaderValue(shader, locEye, Vector2.Zero, ShaderUniformDataType.Vec2);
     }
 
     // A thin disc lying on the skin, just wider than the part of the eye that shows.
-    private static void DrawEyeRing(Sculpted b, float side, Matrix4x4 onHead, Color tint)
+    private static void DrawEyeRing(Sculpted b, float side, Matrix4x4 onHead, Color tint, Color color)
     {
         const float Wide = 0.94f, Thick = 0.20f, Out = 0.62f;    // in eye sizes; Out is from the eye's middle to the skin
-        SetColors(RingBlue);
+        SetColors(color);
         DrawPart(ball, Then(Then(LieOn(b, b.EyeOut, Out, Wide, Thick), Mirror(side)), onHead), tint);
     }
 

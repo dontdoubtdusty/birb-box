@@ -17,6 +17,7 @@ that apply to any project go in `../claude/lessons.md` instead. Seeded on 2026-1
 - 2026-12-24: shots scene `reactions` waited 30 s for a first bite that never came: the bird was hungry while the poured seed was still falling, so it set off for an older pile. Rule: in a scene, let seed land before a bird gets hungry.
 - 5.70.0 to 5.85.0: a blue eyelid on a white face, a glint floating beside the head and square wing tips reached the game, because each bird was only about 150 px tall on the sheet Claude judged. Rule: judge a model on the close-up sheets (`claude/making-a-bird.md`), at 400 px or more, asleep and pecking too.
 - 2026-12-24: trimming a stray black bit at the jay's nape by its distance from the middle also cut the necklace open at the throat, and every automatic check passed. Rule: a passed check doesn't replace looking; after changing a marking, look at the whole bird.
+- 2026-12-25: rerunning `make-wiki-images.ps1` for the birds' new eyes also swapped every garden picture for another random world, and the seed picture came out dark. Rule: after a run, look at the pictures and keep only those the change shows in; put the rest back.
 
 ## Looks
 - 5.62.0: the creek's surface sheared into thin swirls the longer the game was open: the flow direction, which varies from place to place, was multiplied by the running time. Dark water hid it for months. Rule: never multiply a direction or speed that varies across a surface by an ever-growing clock in a shader; carry it for a few seconds, start over, and blend two offset copies (`waterHeight`).

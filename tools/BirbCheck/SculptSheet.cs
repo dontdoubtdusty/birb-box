@@ -7,9 +7,11 @@ using Raylib_cs;
 // Picture sheets of the storybook birds, drawn by the game's own BirdSculptDrawing, bird.vs and hologram.fs.
 // Plain "sculpt" makes the overview, out/sculpt.png: every BirdSculpt in BirdSculpt.cs, one row each (Birb Engine's ModelSheet).
 // It is for comparing the birds; each is too small there to judge. With BIRB_SCULPT (part of a look's name, or all) it makes
-// close-ups instead, four sheets per bird:
+// close-ups instead, five sheets per bird:
 //   sculpt-<look>.png          the eight views, large        sculpt-<look>-clay.png     the same in plain clay, to judge the shape
 //   sculpt-<look>-details.png  the spots where flaws hid     sculpt-<look>-photos.png   approved photos beside the model (PhotoPairs.cs)
+//   sculpt-<look>-eyes.png     the eyes up close: looked at from around, by the way the head turns, and partway through a blink
+// BIRB_SHEETS picks some of them (views, details, eyes, photos, clay; a comma between), which is much quicker.
 // The sheet from the run before is kept as <name>-before.png. The light is set here and there is no glow pass, so colors
 // come out a little calmer than in the game: check those there.
 public static class SculptSheet
@@ -48,6 +50,19 @@ public static class SculptSheet
         new("tail end, from below", new(0.6f, -0.45f, -0.6f), default, new(0f, -0.1f, -2.0f), 3.4f),
     };
 
+    private static readonly Vector3 HeadMiddle = new(0f, 0.92f, 0.95f), EyeSpot = new(0.27f, 0.91f, 1f);
+    private static readonly View[] eyes =
+    {
+        new("side", new(1f, 0.1f, 0.25f), default, EyeSpot, 1.5f),
+        new("three-quarter", new(0.9f, 0.15f, 1f), default, EyeSpot, 1.5f),
+        new("front", new(0f, 0.1f, 1f), default, HeadMiddle, 3.2f),
+        new("head turned to you", new(1f, 0.12f, 0.3f), new() { HeadYaw = 35f, HeadTilt = 10f }, HeadMiddle, 3.2f),
+        new("head turned away", new(1f, 0.12f, 0.3f), new() { HeadYaw = -30f }, HeadMiddle, 3.2f),
+        new("a third shut", new(1f, 0.1f, 0.5f), new() { EyeClose = 0.35f }, EyeSpot, 1.5f),
+        new("nearly shut", new(1f, 0.1f, 0.5f), new() { EyeClose = 0.7f }, EyeSpot, 1.5f),
+        new("shut", new(1f, 0.1f, 0.5f), new() { EyeClose = 1f }, EyeSpot, 1.5f),
+    };
+
     // Everything one color but the eyes, lit softly from above with no hologram, so only the shape shows.
     private const string ClayCode = @"#version 330
 in vec3 fragPosition; in vec3 fragNormal; uniform vec3 viewPos; uniform vec3 birdMain; out vec4 finalColor;
@@ -70,6 +85,9 @@ void main()
             .Select(f => (f.Name, Look: (BirdSculpt)f.GetValue(null)!)).ToList();
         if (looks.Count == 0) { Console.WriteLine($"No storybook bird called {only}"); return; }
 
+        string sheets = Environment.GetEnvironmentVariable("BIRB_SHEETS") ?? "";
+        bool Wants(string sheet) => sheets == "" || sheets.Split(',').Contains(sheet);
+
         string birdCode = File.ReadAllText(Assets.PathTo("shaders/bird.vs"));
         string code = File.ReadAllText(Assets.PathTo("shaders/hologram.fs")).Replace("#version 330", "#version 330\n#define STORYBOOK");
         Shader shader = Raylib.LoadShaderFromMemory(birdCode, code);
@@ -80,12 +98,13 @@ void main()
         else
             foreach (var (name, look) in looks)
             {
-                CloseUp(outDir, name, "", look, shader, views);
-                CloseUp(outDir, name, "-details", look, shader, details);
-                Photos(outDir, name, look, shader);
+                if (Wants("views")) CloseUp(outDir, name, "", look, shader, views);
+                if (Wants("details")) CloseUp(outDir, name, "-details", look, shader, details);
+                if (Wants("eyes")) CloseUp(outDir, name, "-eyes", look, shader, eyes);
+                if (Wants("photos")) Photos(outDir, name, look, shader);
             }
         BirdSculptDrawing.Unload();
-        if (only == "") return;
+        if (only == "" || !Wants("clay")) return;
 
         Shader clay = Raylib.LoadShaderFromMemory(birdCode, ClayCode);
         BirdSculptDrawing.Load(clay);
@@ -240,6 +259,8 @@ void main()
         Set(shader, "lightDir", sunset ? new(0.9f, 0.35f, 0.4f) : new(0.45f, 0.9f, 0.5f));
         Set(shader, "ambientLight", night ? new(0.13f, 0.16f, 0.27f) : new(0.45f));
         Set(shader, "directLight", night ? new(0.12f, 0.15f, 0.22f) : sunset ? new(0.85f, 0.55f, 0.30f) : new(0.65f));
+        Set(shader, "skyZenith", night ? new(0.02f, 0.04f, 0.12f) : sunset ? new(0.35f, 0.32f, 0.55f) : new(0.25f, 0.5f, 0.8f));
+        Set(shader, "skyHorizon", night ? new(0.06f, 0.09f, 0.2f) : sunset ? new(1f, 0.55f, 0.35f) : new(0.7f, 0.85f, 0.92f));
         Set(shader, "shadeColor", sunset ? new(0.75f, 0.68f, 1f) : Vector3.One);
     }
 

@@ -1,3 +1,4 @@
+using BirbEngine;
 using Raylib_cs;
 
 // Draw side only: turns a bird's Pose (set by BirdMover) into part motions. Nothing here changes the simulation.
@@ -15,8 +16,14 @@ public partial class BirbAnimator
     private const float LandSquash = 0.2f;        // flatter for a moment after a flight lands
 
     // BLINKS
-    private const float BlinkTime = 0.15f;
-    private const float BlinkGapMin = 2f, BlinkGapMax = 6f;
+    private const float BlinkTime = 0.2f;         // shuts quickly, opens a little slower
+    private const float BlinkGapMin = 1.5f, BlinkGapMax = 4.5f;
+    private const float DoubleBlink = 0.2f, DoubleGap = 0.12f;    // the chance of a second blink right after one, and the pause between
+    private const float TurnBlink = 0.5f;         // the chance of blinking as the head starts a quick turn...
+    private const float TurnSpeed = 90f;          // ...of at least this many degrees a second...
+    private const float TurnRest = 0.6f;          // ...unless it blinked this recently (seconds)
+    private const float SleepyBlink = 0.18f;      // the chance that a bird standing calmly blinks slowly, the eyes only partly shut
+    private const float SleepyTime = 0.9f, SleepyDepth = 0.62f;
 
     // IDLE ACTS: now and then a standing bird fluffs up, stretches a wing, preens or scratches
     private const float IdleGapMin = 4f, IdleGapMax = 10f;
@@ -59,8 +66,14 @@ public partial class BirbAnimator
         public float Blend = 1f;      // 0 = just changed pose, 1 = fully in it
         public float Clock;           // this bird's own animation time
         public float FlickTimer;      // also times the squash after a flight lands
+        public GameRandom Chance = null!;    // its own rolls for blinking, so blinks never change what happens in the garden
         public float BlinkTimer;      // > 0 while blinking
+        public float BlinkLength;     // how long this blink takes
+        public float BlinkDepth;      // how far it shuts the eyes: 1 all the way
         public float NextBlink;       // seconds until the next blink
+        public float SinceBlink;
+        public float LastYaw;         // where the head pointed last frame, to notice a quick turn
+        public bool Turning;
         public IdleAct Act;           // the idle act playing, if any
         public float ActTimer;        // > 0 while it plays
         public float NextAct;         // seconds of standing about until the next one
@@ -81,9 +94,11 @@ public partial class BirbAnimator
             {
                 Pose = bird.Pose,
                 Clock = Rng.Range(0f, 10f),
-                NextBlink = Rng.Range(0f, BlinkGapMax),
+                Chance = new GameRandom(bird.EntityID),
+                LastYaw = PoseMotion(bird.Pose, 0f, bird.PosePhase, bird.Shape.Style).HeadYaw,
                 NextAct = Rng.Range(IdleGapMin, IdleGapMax),
             };
+            a.NextBlink = a.Chance.Range(0f, BlinkGapMax);
             anims[bird.EntityID] = a;
         }
         a.Seen = true;
@@ -131,20 +146,39 @@ public partial class BirbAnimator
         m.TailPitch -= RainTailDown * a.Hunch;
     }
 
-    // Every few seconds the eyes shut for a moment, each bird on its own rhythm.
+    // Every few seconds the eyes shut for a moment, each bird on its own rhythm: sometimes twice in a row, often as the
+    // head turns, and now and then slowly and only partway when it is standing calmly.
     private static void AddBlink(BirdAnim a, ref BirbMotion m, float dt)
     {
-        if (a.BlinkTimer > 0f)
+        if (dt <= 0f)    // paused: hold the lids where they are
         {
-            a.BlinkTimer -= dt;
-            m.EyeClose = MathF.Sin(MathF.Max(0f, a.BlinkTimer) / BlinkTime * MathF.PI);
+            if (a.BlinkTimer > 0f) m.EyeClose = MathF.Max(m.EyeClose, Lids(1f - a.BlinkTimer / a.BlinkLength) * a.BlinkDepth);
             return;
         }
+        bool turning = MathF.Abs(m.HeadYaw - a.LastYaw) > TurnSpeed * dt;
+        if (turning && !a.Turning && a.SinceBlink > TurnRest && a.Chance.Chance(TurnBlink)) a.NextBlink = 0f;
+        a.Turning = turning;
+        a.LastYaw = m.HeadYaw;
+
+        if (a.BlinkTimer > 0f)
+        {
+            a.BlinkTimer = MathF.Max(0f, a.BlinkTimer - dt);
+            m.EyeClose = MathF.Max(m.EyeClose, Lids(1f - a.BlinkTimer / a.BlinkLength) * a.BlinkDepth);
+            return;
+        }
+        a.SinceBlink += dt;
         a.NextBlink -= dt;
         if (a.NextBlink > 0f) return;
-        a.BlinkTimer = BlinkTime;
-        a.NextBlink = Rng.Range(BlinkGapMin, BlinkGapMax);
+
+        bool sleepy = a.Pose == BirdPose.Idle && !turning && a.Chance.Chance(SleepyBlink);
+        a.BlinkLength = a.BlinkTimer = sleepy ? SleepyTime : BlinkTime;
+        a.BlinkDepth = sleepy ? SleepyDepth : 1f;
+        a.NextBlink = !sleepy && a.Chance.Chance(DoubleBlink) ? DoubleGap : a.Chance.Range(BlinkGapMin, BlinkGapMax);
+        a.SinceBlink = 0f;
     }
+
+    // How far shut the lids are partway through a blink (done from 0 to 1): down fast, a moment's rest, back up slower.
+    private static float Lids(float done) => done < 0.35f ? MathEx.Smooth(done / 0.35f) : done < 0.48f ? 1f : 1f - MathEx.Smooth((done - 0.48f) / 0.52f);
 
     // While standing about (idle or looking around), a bird now and then fluffs its feathers, stretches a wing,
     // preens or scratches its head. Any other pose cuts the act short; the pose blend smooths that over.

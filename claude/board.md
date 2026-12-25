@@ -22,6 +22,16 @@
   - [ ] Checks: nothing floats or sinks, clicks on slopes, nobody walks the deep middle, draw ms
 
 ## Needs testing
+- **Living eyes** `eyes` [Look, Species]: 5.87.0 (owner, 2026-12-25: "all the birds seem to have cold, dead eyes"; picked "Wet and glossy" and "Smooth lid, livelier"). `eyeSurface` and `eyeGloss` in `hologram.fs`, `AddBlink` in `BirbAnimator.cs`. Before and after: `../birb-references/mockups/2026-12-25-eyes/`.
+  - [ ] Check: dive in and look a bird in the eye, by day and at night. Does it look alive?
+  - [ ] Check: watch one bird for a minute. Does it blink too much, too little, or about right?
+- **Video clips** `clips` [Tools]: 5.87.0, Birb Engine `ClipRecorder`; planned clips `--run film` (`FilmRun.cs`).
+  - [ ] Check: press Shift+F10, play a little, press F10. Are both files in Videos, Birb Cube, and did the game stay smooth?
+  - [ ] Check: watch "Tony Stark move" in the same folder. Is that the one?
+- **The checklist itself** `checklist` [Tools]: 5.86.0 (owner, 2026-12-25: "Then I could check it off in-game without having to keep alt-tabbing"). F4; Birb Engine `Checklist`. Shots scene `checklist`.
+  - [x] (owner, in game, 2026-12-25) Is the corner card readable from your chair, and does it cover anything you need?
+  - [ ] Are the checks clear enough to act on without opening the board?
+  - [ ] Scroll the list: do the bigger buttons stay at the top, and is the text the right size from your chair?
 - **Safe save loading** `safesaves` [Saves]: 5.85.2 (owner's yes, 2026-12-24). A save in use, damaged or with unknown names no longer ends in a new garden (`SafeFile.cs`, `KnownNames.cs`). Checked with `--run load-check` on copies of the real saves and by starting a copy with its save locked.
   - [ ] Check: start the game and play past an autosave (2 minutes). Is your garden as you left it, and does nothing hitch?
 - **Bird flaw fixes** `birdflaws` [Look, Species]: 5.85.1, on the owner's yes to the before and after of 2026-12-24 (`../birb-references/mockups/2026-12-24-flaw-fixes/`). The Bramble Jay's eyelid, the far eye's glint, wing tips, the wing shoulder, tail ends, loose black bits on the jay, insides no longer drawn (`BirdSculptDrawing.cs`, `make_storybook_birds.py`). New close-up sheets and fit checks: `claude/making-a-bird.md`.
@@ -71,6 +81,8 @@
   - [ ] Auto-updates before the first GitHub release (decided 2026-11-29): BirbEngine.Updater (../birb-engine/src/Updater.cs; Dotburg's Updates.cs is the worked example), a release bat through ../claude/kit/release/make-release.ps1, the app's own update prompt. Save and settings move out of the install folder first (they sit next to the exe today).
 
 ## Up next
+- **Birds walk and eat through each other** `overlap` [Bug, Birds]: owner, 2026-12-25, after watching the Tony Stark clip: "the issue of the birbs walking and eating through other birbs as in the clip". Not looked into yet beyond reading `BirdMover.cs`.
+  - [ ] Check: with a crowd at one pile and at a feeder, does any bird stand inside another?
 Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs testing) closes Core 1, 2 `tofunames` (built, 5.66.0, in Needs testing), 3 `trees`, then Core 2 (week-long lives) and the week of check-ins in the stop rule (`decisions.md`, 2026-12-12).
 - **The hands' sleeve** `sleeve` [Look, Hands]: owner, 2026-12-23: "We also need replace or improve that bronze sleeve", to do right after `hands`. Today a plain brass cylinder with a ball on the end (`Hands.DrawHand`). Same steps: photos by number, mockup, then the game.
   - [ ] Photos and a few directions for the owner to pick from

@@ -11,7 +11,7 @@ public partial class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.85.4 Alpha";
+    public const string Version = "Birb Cube 5.87.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -47,6 +47,8 @@ public partial class GameEngine
     public FramePacing Pacing { get; private set; }
     public GameWindow Window { get; private set; }
     private readonly BugReport bugs;    // F8 (BugKey)
+    internal Checklist Checks;          // F4 (MakeChecklist); the shots run puts one with a sample board here
+    internal ClipRecorder Clips { get; } = new(new ClipOptions { App = "Birb Cube" });    // F10 records an .mp4 to share, into Videos; FilmRun films with it
     public MousePicking Mouse { get; private set; }
     public Pouring Pour { get; private set; }
     public WorldClock Clock { get; private set; }
@@ -163,6 +165,7 @@ public partial class GameEngine
         Pacing = new FramePacing();
         Window = new GameWindow();
         bugs = BugKey.Make(this);
+        Checks = MakeChecklist();
         Mouse = new MousePicking(Camera, View, World);
         Pour = new Pouring();
         Clock = new WorldClock();
@@ -191,6 +194,7 @@ public partial class GameEngine
             Draw();
         }
 
+        Clips.Close();       // saves a clip still being recorded, before the window goes
         Saves.Save(this);    // closing the window or quitting from the menu both end up here
         Settings.Save(this);
         Shutdown();
@@ -360,12 +364,26 @@ public partial class GameEngine
         });
     }
 
+    // The in-game checklist (Birb Engine Checklist): F4 shows the checks waiting on the project's board, to mark without
+    // leaving the game. Marks go to checks.json beside the save. Without the project folder (anyone else's copy) F4 does
+    // nothing.
+    private static Checklist MakeChecklist() => new(new ChecklistOptions
+    {
+        Folder = Path.GetDirectoryName(SaveGame.FilePath) ?? AppContext.BaseDirectory,
+        Version = Version.Replace("Birb Cube ", ""),
+        Boards = new[] { CheckBoard.Find("birb-box"), CheckBoard.Find("birb-engine", onlyAbout: "Birb Cube") },
+        Style = ChecklistOptions.Large(UIHandler.TofuLook()),
+    });
+
     // The frame in phases, in order. The menu or the Designer, while open, stop it partway.
     private void UpdateSystems(float dt)
     {
         UpdateBackground(dt);
-        if (!Tofu.IsOpen) bugs.Update();    // F8; not while the tofu note box has the keys
+        Clips.Update();                     // F10, whatever else is open
+        if (!Tofu.IsOpen && !Checks.IsOpen) bugs.Update();    // F8; not while the tofu note box or the checklist has the keys
         if (bugs.IsOpen) return;            // the same as the tofu box: it takes the keys, and the garden waits
+        if (!Tofu.IsOpen) Checks.Update();  // F4
+        if (Checks.IsOpen) return;          // the same again
         Tofu.Update();
         if (Tofu.IsOpen) return;    // the note box takes the keys, and the garden waits
         FrameInput input = ReadInput();

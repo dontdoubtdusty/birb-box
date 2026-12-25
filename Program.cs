@@ -13,6 +13,7 @@ public class Program
     //                         playtest [--minutes <n>] (PlaytestBot.cs, a bot plays; default 60 sim minutes),
     //                         record [--seconds <n>] and replay [--in <file>] (InputRuns.cs),
     //                         chaos [--minutes <n>] [--plant] (ChaosRun.cs, random input; finds go to Reports\chaos\found\),
+    //                         film [--scenes tony-stark] (FilmRun.cs, planned video clips into --out),
     //                         colors (ColorsRun.cs, text and background pairs for contrast-check.js; Contrast.bat),
     //                         load-check [--save <file>] (LoadCheck.cs: locked, broken and partly unknown saves; run after any save change)
     //   --wiki-shots <folder> the same as --run wiki-shots --out <folder> (tools/make-wiki-images.ps1 uses it)
@@ -62,6 +63,7 @@ public class Program
             ["smoke"] = run => new GameEngine().RunTool(run, r => SmokeTest.Run(GameEngine.Instance, r)),
             ["wiki-shots"] = run => new GameEngine().RunTool(run, r => WikiShots.Run(GameEngine.Instance, r)),
             ["shots"] = run => new GameEngine().RunTool(run, r => CheckShots.Run(GameEngine.Instance, r)),
+            ["film"] = run => { run.Step = 1f / FilmRun.Fps; new GameEngine().RunTool(run, r => FilmRun.Run(GameEngine.Instance, r)); },
             ["bench"] = run => new GameEngine().RunTool(run, r => BenchRun.Run(GameEngine.Instance, r)),
             ["playtest"] = run => new GameEngine().RunTool(run, r => PlaytestBot.Run(GameEngine.Instance, r)),
             ["record"] = run => Sandboxed(run).RunTool(run, r => InputRuns.Record(GameEngine.Instance, r, seconds)),

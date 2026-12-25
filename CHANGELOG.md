@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.87.0 (2026-12-25)
+- The birds' eyes look wet and awake: they mirror the sky, glow warmly at the bottom, and their glint slides across as they turn their heads.
+- Birds blink more, with lids that slide shut instead of snapping. They sometimes blink twice in a row, often blink as they turn their heads, and a calm bird now and then half closes its eyes.
+- Press F10 to record a video clip and F10 again to save it in your Videos folder, under Birb Cube. Shift+F10 also saves a small copy for sending to people. Clips have no sound.
+
+## 5.86.2 (2026-12-25)
+- The F4 checklist's buttons are bigger and stay at the top while the list scrolls, and its text is larger and bolder.
+
+## 5.86.1 (2026-12-25)
+- The F4 checklist and its corner card have much larger text.
+
+## 5.86.0 (2026-12-25)
+- For testing: F4 opens a checklist of what is waiting to be checked, with the garden paused. Mark each one Pass or Fail, add a note, and the one you are on stays in the corner while you play. It only works on the PC where the game is made; everywhere else F4 does nothing.
+
 ## 5.85.4 (2026-12-24)
 - Your own radio stations are as safe as your garden now. If another program has the list open or the list is damaged, your stations are no longer replaced by the starting ones, and the list from before is kept as a spare.
 

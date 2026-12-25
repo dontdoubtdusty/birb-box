@@ -68,6 +68,10 @@ uniform vec3 birdMark;
 uniform vec3 birdPale;
 uniform vec3 birdCap;         // two more zones, from fragTexCoord: cap, crest tip or shoulder (x)
 uniform vec3 birdVent;        // and vent, lower belly or pale feather edges (y)
+#ifdef STORYBOOK
+uniform vec2 eye;             // x 1 while drawing an eyeball, y how far its lids are shut (birdMain is the eye's color, birdMark the lid's)
+uniform vec3 eyeShine;        // which way the eye's glint sits on the ball, in scene space: it goes along as the head turns
+#endif
 uniform vec3 lightDir;       // toward the sun (or the moon at night), in scene space
 uniform vec3 ambientLight;   // light from all around: 0.45 at midday, dim blue at night
 uniform vec3 directLight;    // light from the sun or moon: 0.65 at midday, golden when low, faint at night
@@ -437,6 +441,51 @@ float feathers()
 #endif
 }
 
+#ifdef STORYBOOK
+// EYES. Two lids close over the ball, the upper one coming most of the way, and meet in a line that curves up at its ends.
+const float LidsMeet = -0.28;        // where, from the ball's middle (0) to its bottom (-1)
+const float LidCurve = 0.38;         // how much the line curves...
+const float LidMiddle = 0.45;        // ...around here on the ball, which looks out and forward from the head
+const vec3 EyeWarmth = vec3(0.62, 0.30, 0.10);    // light that went in at the top and glows low in the eye
+const float EyeSky = 0.55;           // how strongly the sky is mirrored in it
+
+// The eyeball's color here, before any light: the eye, a lid, or the dark edge of a lid. open: 1 where the eye shows.
+vec3 eyeSurface(out float open)
+{
+    float line = LidsMeet + LidCurve * (restPos.z - LidMiddle) * (restPos.z - LidMiddle);
+    float upper = mix(1.15, line, eye.y), lower = mix(-1.15, line, smoothstep(0.35, 1.0, eye.y));
+    float aa = max(fwidth(restPos.y), 0.004);
+    float gap = min(upper - restPos.y, restPos.y - lower);    // above 0 between the lids
+    open = smoothstep(-aa, aa, gap);
+    float lash = smoothstep(-0.055 - aa, -0.055 + aa, gap) * step(0.01, eye.y);
+    return mix(mix(birdMark, birdMark * 0.22, lash), birdMain, open);
+}
+
+// What makes an eye look wet and awake, added to its lit color: the sky mirrored on its upper half, a warm glow low in
+// it, one soft glint and a tiny second one across from it. All of it follows the light, so eyes dim at night but keep a spark.
+vec3 eyeGloss(vec3 normal, vec3 toCamera, vec3 sky, vec3 horizon, float light)
+{
+    vec3 mirrored = reflect(-toCamera, normal);
+    float side = 1.0 - max(dot(normal, toCamera), 0.0);
+    vec3 up = normalize(vec3(0.0, 1.0, 0.0) - toCamera * toCamera.y);
+    float high = dot(normal, up);    // -1 at the bottom of the ball as you see it, 1 at the top
+
+    float window = smoothstep(0.10, 0.85, mirrored.y) * smoothstep(0.05, 0.6, high);
+    vec3 gloss = mix(horizon, sky, smoothstep(0.2, 1.0, mirrored.y)) * window * (0.35 + 0.65 * side) * EyeSky;
+    gloss += horizon * pow(side, 4.0) * 0.22;
+    gloss += EyeWarmth * light * smoothstep(0.05, -0.75, high) * smoothstep(0.12, 0.55, side) * (1.0 - smoothstep(0.62, 0.95, side));
+
+    // The glint leans toward you a little, so it slides over the eye when the head or you move, and fades as the eye turns away
+    vec3 at = normalize(eyeShine + toCamera * 0.45 + up * 0.15);
+    float shows = smoothstep(0.10, 0.45, dot(eyeShine, toCamera));
+    float spark = mix(0.6, 1.0, light);
+    gloss += vec3(1.0, 0.99, 0.95) * smoothstep(0.945, 0.970, dot(normal, at)) * shows * spark;
+    vec3 across = normalize(toCamera * 1.75 * dot(at, toCamera) - at);
+    gloss += vec3(0.80, 0.90, 1.0) * smoothstep(0.980, 0.998, dot(normal, across)) * shows * spark * 0.45;
+    return gloss;
+}
+#endif
+
 #ifdef ROCKS
 // Noise all over a solid thing: the flat noise read from three sides, so it never smears down a steep face.
 float solidNoise(vec3 p)
@@ -600,6 +649,11 @@ void main()
         vec3 zones = mix(soft, birdMark, smoothstep(0.5 - aa, 0.5 + aa, fragColor.r));
         base = vec4(zones * fragColor.b * colDiffuse.rgb * feathers(), colDiffuse.a);
     }
+
+#ifdef STORYBOOK
+    float eyeOpen = 0.0;
+    if (eye.x > 0.5) base = vec4(eyeSurface(eyeOpen) * colDiffuse.rgb, colDiffuse.a);
+#endif
 
     // Guard against a zero-length normal, which would turn into NaN
     vec3 normal = length(fragNormal) > 0.0001 ? normalize(fragNormal) : vec3(0.0, 1.0, 0.0);
@@ -841,8 +895,19 @@ void main()
             float neck = smoothstep(0.0, 0.1, fragColor.a);
             rim *= mix(1.0, 1.0 - smoothstep(0.25, 0.6, faces), neck);
         }
+#ifdef STORYBOOK
+        rim *= 1.0 - eyeOpen;    // an eye has its own shine
+#endif
         color += holoColor * rim * rimGlow * (1.0 + NightRim * nightLevel);
     }
+
+#ifdef STORYBOOK
+    if (eyeOpen > 0.0)
+    {
+        vec3 light = ambient + directLight * diffuse;
+        color += eyeGloss(normal, normalize(viewPos - fragPosition), skyZenith, skyHorizon, clamp(dot(light, vec3(0.33)) * 1.1, 0.0, 1.0)) * eyeOpen;
+    }
+#endif
 
     // Edge look: things nearing a wall turn into plain hologram, like a projected figure (not the floor).
     // 'holo' is 0 more than edgeWidth from every wall and edgeStrength right at a wall.

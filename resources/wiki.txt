@@ -125,6 +125,8 @@ When a click can't do what you asked, a small card beside the pointer says why f
 | F1 | This wiki, in your browser |
 | F8 | Report a bug: type what went wrong and press Enter. The report goes in the bugs folder beside your save |
 | F9 | Save a screenshot |
+| F10 | Start recording a video clip; F10 again stops and saves it in your Videos folder, under Birb Cube. Clips have no sound |
+| Shift + F10 | The same, plus a small copy that is easier to send |
 | F7 | Tofu test: the garden as plain blocks with no sound; F7 again to stop and leave a note (typed, or pasted with Ctrl+V) |
 | Esc | The [[menu]] |
 | Arrow keys, Enter | Move round the [[menu]] and pick |

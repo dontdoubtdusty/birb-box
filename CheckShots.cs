@@ -608,6 +608,68 @@ public static partial class CheckShots
             Frames(2);
         });
 
+        // The checklist (F4) with a sample board, never the real one: as it opens, marked with a click and the keys, a
+        // failed check's note, its corner card in the room, and the list at the largest text size with the tools behind it.
+        shots.Scene("checklist", () =>
+        {
+            string folder = Path.Combine(Path.GetTempPath(), $"birb-cube-checklist-{Environment.ProcessId}"), board = Path.Combine(folder, "board.md");
+            Directory.CreateDirectory(folder);
+            File.WriteAllLines(board, new[]
+            {
+                "## Needs testing",
+                "- **Greeting and fright** `birdacts` [Birds]: sample.",
+                "  - [ ] Listen: the greeting (two notes), the alarm (one sharp note) and the seed chirp, for each kind of bird. Too loud, too sharp, too cute?",
+                "  - [ ] A regular comes back: do you notice the greeting?",
+                "- **Real seed in the store** `storeseed` [Store]: sample.",
+                "  - [ ] Check: by day and at night, does each shelf still read as its seed at a glance? Hover and buy a jar and a sack",
+                "  - [ ] Check: from your chair, can you read the price cards?",
+            });
+            Checklist real = engine.Checks;
+            ScriptedInput script = Input.Source as ScriptedInput ?? throw new InvalidOperationException("the shots run has no scripted input");
+            void Press(KeyboardKey key) { script.Hold(key); Frames(1); script.Release(key); Frames(2); }
+            engine.Checks = new Checklist(new ChecklistOptions { Folder = folder, Boards = new[] { new CheckBoard("sample", board) }, Style = ChecklistOptions.Large(UIHandler.TofuLook()) });
+            try
+            {
+                Far();
+                engine.UI.ShowTools = true;
+                ParkMouse();
+                engine.Checks.Show();
+                shots.Picture("checklist-open");
+
+                // Picks the second check with the mouse, then presses Pass with it.
+                Vector2 second = engine.Checks.WhereIs(engine.Checks.Items[1]), pass = engine.Checks.WhereIs("Pass");
+                Input.SetMousePosition((int)second.X, (int)second.Y); Click();
+                if (engine.Checks.Selected != engine.Checks.Items[1]) throw new InvalidOperationException("a click did not pick the check under it");
+                Input.SetMousePosition((int)pass.X, (int)pass.Y); Click();
+                if (engine.Checks.MarkOf(engine.Checks.Items[1]) is not { Passed: true }) throw new InvalidOperationException("a click on Pass did not mark the check");
+                Press(KeyboardKey.F);
+                script.Type("the thistle jar looks empty at night");
+                Frames(1);
+                ParkMouse();
+                shots.Picture("checklist-note");
+                Press(KeyboardKey.Enter);
+                shots.Picture("checklist-marked");
+                engine.UI.ShowTools = false;
+                Press(KeyboardKey.Escape);
+                if (engine.Checks.IsOpen) throw new InvalidOperationException("Esc did not close the checklist");
+                shots.Picture("checklist-card");
+                TextSize.Set(TextSize.Steps[^1]);
+                Frames(2);
+                shots.Picture("checklist-card-large");
+                engine.Checks.Show();
+                shots.Picture("checklist-large");
+                engine.Checks.Hide();
+            }
+            finally
+            {
+                TextSize.Set(1f);
+                engine.UI.ShowTools = false;
+                engine.Checks = real;
+                Frames(2);
+                Directory.Delete(folder, true);
+            }
+        });
+
         // Pouring at a feeder by pointing at its upper part, not its foot (5.63): the seed must land in it. Then a pour on
         // bare ground, and both again from inside the garden. Last, as it moves everything after it.
         shots.Scene("feeder-pour", () =>
