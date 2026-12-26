@@ -11,8 +11,8 @@
   "eyebrow": "Birb Cube design page",
   "accent": { "light": "#1f8f86", "dark": "#5fe0d2" },
   "about": "Mechanic Intersectionality Tool data. Hand-kept: add a mechanic, link or idea here, then reopen the local page (claude/mechanics-page.html; not published). A link means the player can SEE mechanic 'from' change mechanic 'to' (code links with no visible effect do not count). Direct effects only: pouring feeds birds through ground seed, so pour->seed and seed->needs are links; pour->needs counts only what the pour itself does (since 5.43, birds noticing your seed land), not the feeding. Levels: 1 flavor (a cosmetic touch), 2 nudge (changes odds or choices), 3 drives (B depends on A). Ideas are proposed links, not built. Checked against the code Nov 11 (5.43); pour links updated Nov 25 (5.47.0). Keep current: when a version adds or removes a visible link, edit this file and republish the page (rule in session-log.md).",
-  "updated": "2026-12-25",
-  "version": "5.87.3",
+  "updated": "2026-12-26",
+  "version": "5.96.0",
   "levels": [
     { "level": 0, "name": "None", "percent": 0 },
     { "level": 1, "name": "Flavor", "percent": 33 },
@@ -54,8 +54,7 @@
     { "id": "story", "name": "Storyteller events", "group": "events", "summary": "Paced events: Hawk's Shadow, Windfall." },
     { "id": "watching", "name": "Watching", "group": "room", "summary": "Zoom, pan, follow a bird, the Hologram View dive, the minimap." },
     { "id": "radio", "name": "Radio", "group": "room", "summary": "Music folders and web stations on the cathedral radio." },
-    { "id": "tv", "name": "TV", "group": "room", "summary": "Mini CRT with archive channels and your own video folders." },
-    { "id": "designer", "name": "Birb Designer", "group": "room", "summary": "Design birbs and species, recipes, release a bird into the cube." }
+    { "id": "tv", "name": "TV", "group": "room", "summary": "Mini CRT with archive channels and your own video folders." }
   ],
   "links": [
     { "from": "pour", "to": "seed", "level": 3, "why": "Every pour makes or grows a pile; pouring in one spot grows one layered heap." },
@@ -172,9 +171,7 @@
     { "from": "feathers", "to": "watching", "level": 2, "why": "A feather out of view shows as a diamond on the map, so you pan over to fetch it." },
     { "from": "watching", "to": "regulars", "level": 1, "why": "Naming a bird from its card gives it a tag and more feathers." },
     { "from": "watching", "to": "radio", "level": 1, "why": "The radio steps back in the Hologram View." },
-    { "from": "radio", "to": "creek", "level": 1, "why": "A loud radio covers the trickle and the forest ambience." },
-    { "from": "designer", "to": "species", "level": 3, "why": "Designer and recipe species become real species with their own data." },
-    { "from": "designer", "to": "arrivals", "level": 2, "why": "Release into the Cube sends a bird in." }
+    { "from": "radio", "to": "creek", "level": 1, "why": "A loud radio covers the trickle and the forest ambience." }
   ],
   "ideas": [
     { "from": "pour", "to": "sprouts", "level": 2, "fits": "Core 1, 5.45", "idea": "Sowing: seed scattered thin (flick to scatter) on damp ground sprouts far more often than a heap. A deliberate way to grow a seedhead patch, so plants become something you make, not a side effect of waste." },
@@ -201,8 +198,7 @@
     { "from": "rocks", "to": "sprouts", "level": 1, "fits": "Core 1, 5.45", "idea": "Sprouts in a rock's lee live longer; the lush ring is where they take best." },
     { "from": "terrain", "to": "sprouts", "level": 1, "fits": "Core 1, 5.45", "idea": "Damp hollows sprout more than rises." },
     { "from": "radio", "to": "calls", "level": 1, "fits": "DJ party card", "idea": "Birds sing back now and then when music plays, and Town Criers join in. The DJ party is the bigger version." },
-    { "from": "watching", "to": "arrivals", "level": 1, "fits": "Core 2", "idea": "A bird you follow for a while starts to recognize the cube and returns as a regular more often (the vision's memory of the player's attention)." },
-    { "from": "designer", "to": "records", "level": 1, "fits": "Core 6", "idea": "A released bird gets a first record: 'Made by your hand, day N'." }
+    { "from": "watching", "to": "arrivals", "level": 1, "fits": "Core 2", "idea": "A bird you follow for a while starts to recognize the cube and returns as a regular more often (the vision's memory of the player's attention)." }
   ],
   "onPurpose": [
     { "id": "tv", "why": "The TV is the last extra (vision, Core pass FOCUS). It stays apart from the garden on purpose." },
@@ -213,8 +209,8 @@
   "areas": [
     { "area": "core-loop", "status": "rough", "source": "docs", "focus": true, "notes": "The Core pass (Nov 11) exists because a session felt flat. Step 1 (feeding comes alive) is under way: bucket, learned spots and good pours in 5.47.0. Steps 2 to 6 are not built." },
     { "area": "game-feel", "status": "rough", "source": "docs", "focus": true, "notes": "Hands, the chunky rocker, the dive into the Hologram View, birds that blink and preen. The 5.45 feel pass is picked; `--check-shots` (needed to judge it) is not built yet." },
-    { "area": "agency", "status": "rough", "source": "docs", "notes": "Pouring, feeders, the store and the Designer. Shaping the garden (nest boxes, perches, plants) and gifts are planned in the Core pass." },
-    { "area": "progression", "status": "rough", "source": "docs", "notes": "Regulars who return, feathers, Designer species. Bird lives (week-long lives, pairs, nests, chicks, the chronicle) are steps 2 to 6." },
+    { "area": "agency", "status": "rough", "source": "docs", "notes": "Pouring, feeders and the store. Shaping the garden (nest boxes, perches, plants) and gifts are planned in the Core pass." },
+    { "area": "progression", "status": "rough", "source": "docs", "notes": "Regulars who return, feathers. Bird lives (week-long lives, pairs, nests, chicks, the chronicle) are steps 2 to 6." },
     { "area": "balance", "status": "deliberately minimal", "source": "docs", "notes": "Cozy rule: nothing punishes, nothing dies of neglect. The feeding numbers (`code-rules.md`) and store prices are first guesses, tuned by play." },
     { "area": "rewards", "status": "rough", "source": "docs", "notes": "Feathers per tier buy seeds and feeders. Store pricing by tier is not settled (Species section), and garden pieces and gifts are not built." },
     { "area": "world", "status": "good", "source": "docs", "notes": "The hearthsickness company, the medieval-future flavor, the readability rule. The company's name and species heraldry are undecided." },

@@ -1,7 +1,7 @@
 @echo off
 rem Chaos mode (ChaosRun.cs): random keys, clicks, drags and typing hammer a fresh build of this folder for a few
 rem game minutes, with a new seed each time. A game window opens for about a minute; leave it be. It never touches
-rem your save, settings or Designer files (everything goes to a sandbox folder). The last line says CHAOS PASS, or
+rem your save, settings or species files (everything goes to a sandbox folder). The last line says CHAOS PASS, or
 rem CHAOS FAIL when an error was thrown or a rule broke; each new problem is saved as a recording you can replay.
 rem Every run is kept in bin\Release\net10.0\Reports\chaos\ (reports; recordings of problems in found\).
 rem   Chaos.bat              5 game minutes, a new seed

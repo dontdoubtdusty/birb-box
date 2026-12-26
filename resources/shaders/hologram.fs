@@ -60,8 +60,6 @@ uniform float paler;         // how far toward white (the mouse is over it)
 uniform int isFloor;
 const int storybook = 0;
 #endif
-uniform int plainFloor;      // 1 in the Birb Designer: the floor is a bare dark grid (see the end of the floor block)
-uniform int flatShade;       // 1 while drawing birbs: each triangle gets one flat shade (the faceted look)
 uniform int useVertexColor;  // 1 only in the grain shader (grain.vs), which hands each grain's color over in fragColor
 uniform vec3 birdMain;        // a storybook bird part's colors: main, marking (mask, wing tips) and pale belly
 uniform vec3 birdMark;
@@ -657,14 +655,6 @@ void main()
     // Guard against a zero-length normal, which would turn into NaN
     vec3 normal = length(fragNormal) > 0.0001 ? normalize(fragNormal) : vec3(0.0, 1.0, 0.0);
 
-    // How fragPosition changes across neighboring pixels gives two lines lying flat on this triangle;
-    // their cross product points straight out of it. Flipped if needed so it faces the camera.
-    if (flatShade == 1)
-    {
-        normal = normalize(cross(dFdx(fragPosition), dFdy(fragPosition)));
-        if (dot(normal, viewPos - fragPosition) < 0.0) normal = -normal;
-    }
-
 #ifdef ROCKS
     base = vec4(rockSurface(vec3(boxPos.x / viewZoom + viewCenter.x, boxPos.y / viewZoom, boxPos.z / viewZoom + viewCenter.y)), 1.0);
 #endif
@@ -742,19 +732,6 @@ void main()
             rippleShine = clamp(length(slope) * 4.0, 0.0, 1.0) * wet;
         }
         base = vec4(ground, 1.0);
-
-        // The Designer's floor: no grass, water or puddles, just a dark level grid, so the birb stands out
-        if (plainFloor == 1)
-        {
-            wet = 0.0;
-            waterline = 0.0;
-            rippleShine = 0.0;
-            normal = vec3(0.0, 1.0, 0.0);
-            vec2 gridPos = boxPos.xz / 0.5;
-            vec2 gridDist = abs(fract(gridPos - 0.5) - 0.5) / max(fwidth(gridPos), vec2(0.0001));
-            float gridLine = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
-            base = vec4(mix(vec3(0.07, 0.10, 0.12), holoColor * 0.55, gridLine * 0.7), 1.0);
-        }
     }
 
     // Light from all around, plus the sun (or moon) from its side. Faces turned away from it get their fill light

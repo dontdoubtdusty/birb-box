@@ -200,10 +200,10 @@ public class StoreRenderer
             Cylinder(spot + SeedStore.At(angle, 0.09f, 0f), 0.015f, stool - 0.04f, WoodTrim);
         }
 
-        // BirbBuilder places the shape's origin, so lift it by how far the shape reaches below its origin
+        // A bird is placed by its middle, so lift it by how far its feet reach below that
         float lift = -keeper.Bounds.Min.Y * keeper.Size + keeper.Motion.Bounce;
         Vector3 feet = store.ToScene(spot + new Vector3(0, stool, 0)) + new Vector3(0, lift, 0);
-        BirbBuilder.Draw(keeper.Shape, feet, store.Yaw + keeper.Turn, keeper.Size, Color.White, keeper.Motion);
+        BirdSculptDrawing.Draw(keeper.Sculpt, feet, store.Yaw + keeper.Turn, keeper.Size, Color.White, keeper.Motion);
     }
 
     // Hands the shader the lamp's light: where the bulb hangs, and how bright it is right now.

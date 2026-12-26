@@ -154,17 +154,6 @@ public static partial class CheckShots
             Bare(() => { Close(); Rain(1f); Advance(8f); shots.Picture("rain"); ClearSky(); });
         });
 
-        // The Birb Designer with its window.
-        shots.Scene("designer", () =>
-        {
-            engine.Designer.Open(engine);
-            Frames(60);    // the camera leans in
-            ParkMouse();
-            shots.Picture("designer");
-            engine.Designer.Close(engine);
-            Frames(60);
-        });
-
         // The colorblind aid (Esc > Accessibility) for each kind, and what each kind of eye sees without it.
         shots.Scene("colorblind", () =>
         {
@@ -181,7 +170,7 @@ public static partial class CheckShots
             ColorFilter.Vision = ColorVision.Normal;
         });
 
-        // The largest text size: the room with every panel, a bird's card, the Tab tools panel and the Designer (ImGui),
+        // The largest text size: the room with every panel, a bird's card, the Tab tools panel (ImGui)
         // and the Esc menu's tallest pages, the
         // Settings page also in the game's starting window size (1280 x 720), where it is tightest.
         shots.Scene("text-size", () =>
@@ -200,12 +189,6 @@ public static partial class CheckShots
                 Frames(5);
                 shots.Picture("text-large-tools");
                 engine.UI.ShowTools = false;
-                engine.Designer.Open(engine);
-                Frames(60);
-                ParkMouse();
-                shots.Picture("text-large-designer");
-                engine.Designer.Close(engine);
-                Frames(60);
                 foreach (string page in new[] { "Main", "Settings", "Accessibility", "Controls" })
                 {
                     engine.Menu.ShowPageForShot(engine, page);

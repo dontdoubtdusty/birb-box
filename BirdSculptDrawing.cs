@@ -3,12 +3,10 @@ using System.Text.Json;
 using Raylib_cs;
 
 // Loads the storybook birds' models (resources/birds) and draws a BirdSculpt posed by a BirbMotion.
-// The movements are the part birds' own: BirbAnimator.PartMotion turns a few stand-in parts that only mark joints.
+// BirbAnimator.PartMotion says how each part turns around its joint.
 // Draws with its own shader pair, bird.vs (bends the neck) and hologram.fs (built with STORYBOOK: flat light and colors).
 public static class BirdSculptDrawing
 {
-    public static bool Enabled = true;    // Tab panel, Hologram, "Storybook birds": off shows the old part birds, to compare
-
     private const string Folder = "birds";
     private const float OpenAt = 14f;          // degrees of wing spread where the folded wing is swapped for the open one
     private const float FullSpread = 80f;      // the spread an open wing is modeled at
@@ -38,14 +36,14 @@ public static class BirdSculptDrawing
         public Vector3 Eye, EyeOut, Shoulder;
         public float EyeSize;
         public bool EyeRing;
-        public BirbPart Head = null!;
+        public BirdJoint Head;
     }
 
-    // Joints every model shares (they are only data for PartMotion; nothing draws them)
-    private static readonly BirbPart body = Joint(PartRole.Body, new Vector3(0f, -0.72f, 0f));
-    private static readonly BirbPart tail = Joint(PartRole.Tail, new Vector3(0f, 0.02f, -0.82f));
-    private static readonly BirbPart leftLeg = Joint(PartRole.Leg, new Vector3(0.23f, -0.45f, -0.05f));
-    private static readonly BirbPart rightLeg = Joint(PartRole.Leg, new Vector3(-0.23f, -0.45f, -0.05f));
+    // Joints every model shares
+    private static readonly BirdJoint body = new(BirdPart.Body, new Vector3(0f, -0.72f, 0f));
+    private static readonly BirdJoint tail = new(BirdPart.Tail, new Vector3(0f, 0.02f, -0.82f));
+    private static readonly BirdJoint leftLeg = new(BirdPart.Leg, new Vector3(0.23f, -0.45f, -0.05f));
+    private static readonly BirdJoint rightLeg = new(BirdPart.Leg, new Vector3(-0.23f, -0.45f, -0.05f));
 
     private static readonly Dictionary<string, Sculpted> birds = new();
     private static Model ball, eyeball, wingOpen, leg;    // eyeball: the ball again with finer sides, round even up close
@@ -55,7 +53,7 @@ public static class BirdSculptDrawing
     private static Shader shader;
     private static int locMain, locMark, locPale, locCap, locVent, locNeck, locAxis, locAngle, locMove, locEye, locEyeShine;
 
-    // A bird with a file missing is left out, and Shows then says no, so its part bird is drawn instead.
+    // A bird with a file missing is left out: it can't be seen, and the log says which file to put back.
     public static void Load(Shader birdShader)
     {
         if (!HasParts("the storybook birds", "ball", "wing_open", "leg")) return;
@@ -91,7 +89,7 @@ public static class BirdSculptDrawing
                 WingFolded = LoadPart(name + "_wing_folded"), Tail = LoadPart(name + "_tail"),
                 WingOpen = HasPart(name + "_wing_open") ? LoadPart(name + "_wing_open") : null,
                 Eye = At(spots.Eye), EyeOut = At(spots.EyeOut), Shoulder = At(spots.Shoulder), EyeSize = spots.EyeSize, EyeRing = spots.EyeRing,
-                Head = Joint(PartRole.Head, At(spots.Neck)),
+                Head = new BirdJoint(BirdPart.Head, At(spots.Neck)),
             };
         }
         loaded = true;
@@ -110,22 +108,27 @@ public static class BirdSculptDrawing
         loaded = false;
     }
 
-    // Whether this shape is drawn as its storybook bird right now.
-    public static bool Shows(BirbShape shape) => Enabled && shape.Sculpt != null && birds.ContainsKey(shape.Sculpt.Model);
+    // Draws a bird in the scene. position: where its middle goes. yaw: radians, 0 = facing +Z. scale: birb units to scene
+    // units (the bird's Size times the view's Zoom). tint is multiplied onto every color (plumage and the selection highlight).
+    public static void Draw(BirdSculpt look, Vector3 position, float yaw, float scale, Color tint, BirbMotion motion)
+    {
+        Matrix4x4 placeBird = Then(Then(Raymath.MatrixScale(scale, scale, scale), Raymath.MatrixRotateY(yaw)),
+                                   Raymath.MatrixTranslate(position.X, position.Y, position.Z));
+        Draw(look, placeBird, look.Frame.Box.Min.Y, tint, motion);
+    }
 
-    // placeBird: birb units into the scene, as BirbBuilder places the part birds. bottom: how low the part bird's feet
-    // reach, so both stand on the same ground. tint is multiplied onto every color (plumage and the selection highlight).
+    // placeBird: birb units into the scene. bottom: how far below the bird's middle its feet stand.
     public static void Draw(BirdSculpt look, Matrix4x4 placeBird, float bottom, Color tint, BirbMotion motion)
     {
-        Sculpted b = birds[look.Model];
+        if (!birds.TryGetValue(look.Model, out Sculpted? b)) return;
         Matrix4x4 place = Then(Raymath.MatrixTranslate(0f, bottom - feet, 0f), placeBird);
         Matrix4x4 onBody = Then(BirbAnimator.PartMotion(body, motion), place);
         Matrix4x4 onHead = Then(BirbAnimator.PartMotion(b.Head, motion), onBody);
 
-        BendNeck(b.Head.Offset, motion);
+        BendNeck(b.Head.At, motion);
         SetColors(look.Main, look.Mark, look.Pale, look.Cap, look.Vent);
         DrawPart(b.Torso, onBody, tint);
-        BendNeck(b.Head.Offset, default);    // every other part is moved whole
+        BendNeck(b.Head.At, default);    // every other part is moved whole
 
         SetColors(look.Beak);
         DrawPart(b.Beak, onHead, tint);
@@ -247,7 +250,7 @@ public static class BirdSculptDrawing
     private static bool HasParts(string what, params string[] names)
     {
         string? missing = names.FirstOrDefault(name => !HasPart(name));
-        if (missing != null) EventLog.Add($"{missing}.glb is missing from resources/{Folder}; {what} can't be drawn, so the old part birds are used.");
+        if (missing != null) EventLog.Add($"{missing}.glb is missing from resources/{Folder}; {what} can't be drawn.");
         return missing == null;
     }
 
@@ -258,7 +261,6 @@ public static class BirdSculptDrawing
         return model;
     }
 
-    private static BirbPart Joint(PartRole role, Vector3 at) => new BirbPart(role.ToString(), "", at, Vector3.One, Vector3.Zero, Color.White) { Role = role };
     private static Matrix4x4 Mirror(float side) => Raymath.MatrixScale(side, 1f, 1f);
     private static Matrix4x4 Then(Matrix4x4 first, Matrix4x4 second) => Raymath.MatrixMultiply(first, second);
     private static Vector3 At(float[] p) => new Vector3(p[0], p[1], p[2]);

@@ -11,7 +11,7 @@ public partial class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.95.0 Alpha";
+    public const string Version = "Birb Cube 5.96.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -34,7 +34,6 @@ public partial class GameEngine
     public BoxMode Mode { get; private set; }
     public SeedStore Store { get; private set; }
     public PriceTag Tag { get; private set; }
-    public BirbDesigner Designer { get; private set; }
     public FeederPlacer Placer { get; private set; }
     public Radio Radio { get; private set; }
     public Projector Projector { get; private set; }
@@ -151,7 +150,6 @@ public partial class GameEngine
         Mode = new BoxMode();
         Store = new SeedStore();
         Tag = new PriceTag();
-        Designer = new BirbDesigner();
         Placer = new FeederPlacer();
         Radio = new Radio();
         Projector = new Projector();
@@ -240,9 +238,9 @@ public partial class GameEngine
         Hands.Load(Renderer.Backdrop);
         Rocker.Load(Renderer.Backdrop.RoomShader);    // after the Renderer, whose room shader it uses
         Radio.Load(Renderer.Backdrop.RoomShader);     // the same
-        BirbBuilder.Load(Renderer.HoloShader, Renderer.BirdShader);
+        BirdSculptDrawing.Load(Renderer.BirdShader);
         LoadingScreen.Show();
-        Birds.LoadAll();    // Designer species and saves join the list before the world (and its birds) loads
+        Birds.LoadAll();    // the species files join the list before the world (and its birds) loads
 
         // Fonts added between Begin and End come before ImGui's built-in one, so the first becomes the default.
         rlImGui.BeginInitImGui();
@@ -267,7 +265,7 @@ public partial class GameEngine
         SkinTones.Unload();
         Renderer.Unload();
         Rocker.Unload();
-        BirbBuilder.Unload();
+        BirdSculptDrawing.Unload();
         UiText.Unload();
         ColorFilter.Unload();
         Radio.Unload();
@@ -383,7 +381,7 @@ public partial class GameEngine
         Style = ChecklistOptions.Large(UIHandler.TofuLook()),
     });
 
-    // The frame in phases, in order. The menu or the Designer, while open, stop it partway.
+    // The frame in phases, in order. The menu, while open, stops it partway.
     private void UpdateSystems(float dt)
     {
         UpdateBackground(dt);
@@ -407,20 +405,6 @@ public partial class GameEngine
         }
 
         UpdateRoomControls(ref input);
-
-        // The Birb Designer takes over the hologram while it's open (see BirbDesigner.cs).
-        if (!BirbDesigner.Shelved && !input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.B))
-        {
-            Designer.Toggle(this);
-            if (Designer.IsOpen) Camera.LeaveHologramView();    // the Designer works from the room view
-        }
-        if (Designer.IsOpen)
-        {
-            Pour.Hide();
-            UpdateDesigning(dt, input.MouseBlocked);
-            return;
-        }
-        designerLeanedIn = false;
 
         if (!input.KeyboardBlocked) UpdateTimeKeys();
         if (!input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.Tab))
@@ -485,16 +469,16 @@ public partial class GameEngine
     }
 
     // What keeps going no matter what: sounds, the radio, the projector and the autosave.
-    // The hum runs even while paused; it just ducks quieter behind the menu or the Designer, and follows the power.
+    // The hum runs even while paused; it just ducks quieter behind the menu, and follows the power.
     // Bird sounds fade out while the store is showing. With the box off everything of the garden fades to silence;
     // the radio is its own device on the table, so it plays on.
     private void UpdateBackground(float dt)
     {
         float creekNear = CreekSound.Nearness(Pool.Current?.CreekDistance(View.Center) ?? float.MaxValue);    // how near the view is to the creek
         phases.Mark("start of update");
-        Sounds.Update(dt, Menu.IsOpen || Designer.IsOpen, Mode.Showing == BoxScene.Birds, Projector.IsOn, Projector.Lens, Weather.Rain,
+        Sounds.Update(dt, Menu.IsOpen, Mode.Showing == BoxScene.Birds, Projector.IsOn, Projector.Lens, Weather.Rain,
                       Camera.Immersion, 1f - Clock.Light.Darkness, Radio.Heard, creekNear);
-        SeedSounds.Update(Pour, Bucket.Bucket, Menu.IsOpen || Designer.IsOpen);
+        SeedSounds.Update(Pour, Bucket.Bucket, Menu.IsOpen);
         phases.Mark("Sounds");
         Radio.Update(dt, ducked: Menu.IsOpen, Camera.Immersion);    // keeps playing, quieter, behind the Esc menu and in the Hologram View
         phases.Mark("Radio");
@@ -726,29 +710,6 @@ public partial class GameEngine
         if (!Radio.HandTarget(out Vector3 point, out Vector3 facing, out bool isKnob, out bool holding, out float twist)) return;
         if (isKnob) Hands.GripKnob(HandSide.Right, point, facing, holding, twist);
         else Hands.Press(HandSide.Right, point, facing, holding);
-    }
-
-    // While designing, the box stays on and shows the birds (fogging back from the store if the Designer was
-    // opened there), and the rocker follows it back. Dragging still turns and tilts the hologram and the wheel
-    // moves the camera. Nothing else in the box reacts: no panning, clicking, pouring or simulation.
-    private bool designerLeanedIn;    // the camera has been eased in for this opening of the Designer
-
-    private void UpdateDesigning(float dt, bool mouseBlocked)
-    {
-        if (!designerLeanedIn)
-        {
-            Camera.LeanIn();    // once per opening, so the birb is easy to see; the wheel still zooms back out
-            designerLeanedIn = true;
-        }
-        Projector.TurnOn();
-        Mode.SwitchTo(BoxScene.Birds);
-        if (Mode.Update(dt)) OnSceneSwapped();
-        Rocker.Update(dt, Mode.Heading, hovered: null, holding: false);
-
-        Camera.Update(mouseBlocked, wheelUsedElsewhere: false);
-        Dial.Turn(ref View.Yaw, dt, Camera.TurnThisFrame, Camera.IsHolding);
-        if (Camera.IsTurning) Hands.HoldRing(RingHand(), View, Camera.TurnThisFrame);
-        Designer.Update(dt);
     }
 
     // Birds far outside the view take turns: each one updates every OffscreenStep frames

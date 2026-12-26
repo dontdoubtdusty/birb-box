@@ -7,7 +7,7 @@ using BirbEngine;
 // Ground and water as blocky tiles at their true heights (so hills and the creek still matter), rocks as gray blocks,
 // feeders as blocks with their seed level, seed heaps in their seed's color, feathers in their species' color, birds
 // as blocks in their species' color with a nose for facing, the hawk's shadow in red, the selection ring and where
-// the bucket's seed will land; name tags are laid over it (HologramRenderer.DrawTofu). The store and the Designer keep their normal look (they are menus).
+// the bucket's seed will land; name tags are laid over it (HologramRenderer.DrawTofu). The store keeps its normal look (it is a menu).
 public partial class WorldDrawer
 {
     private const float TofuTile = 1f;           // ground tile size, world units

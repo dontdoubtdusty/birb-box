@@ -14,7 +14,7 @@ public struct DayLight
     public Vector3 Shade;        // what faces turned away from the sun or moon tint their fill light by (1, 1, 1 at midday; blue-purple at golden hour)
     public float Golden;         // 0 to 1: how near golden hour (low warm sun). Warms the ground and eases the hologram's teal tint
 
-    // Plain midday, as the hologram looked before days existed. The Birb Designer always uses it.
+    // Plain midday, as the hologram looked before days existed.
     public static readonly DayLight Noon = new()
     {
         Ambient = new Vector3(0.45f),

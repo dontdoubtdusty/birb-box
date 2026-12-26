@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.96.0 (2026-12-26)
+- The old bird builder is put away: the parts that birds used to be made of, saved designs, and the "Storybook birds" switch in the tools panel that brought the old look back. The birds themselves look, move and visit exactly as before.
+- The birds' portraits in the wiki are now taken in the garden.
+
 ## 5.95.0 (2026-12-26)
 - The ledger is gone from the store's counter, so feathers are no longer traded from one kind to another. The lure crate still takes any mix.
 - The Murmuration no longer comes: no more passing flocks eating the seed you put out.

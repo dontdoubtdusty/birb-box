@@ -7,7 +7,7 @@ using BirbEngine;
 // sim minutes left to run on its own, checked every sim second. It is a quick "does the game still run" check
 // after a change, not a test of any one feature. The report (Reports\smoke\last.txt beside the exe) lists the
 // checks, what the world looked like at the end, and any errors; the same seed gives the same report apart from
-// its second line, as long as the same species are in the cube (Designer species are the player's own, so the
+// its second line, as long as the same species are in the cube (species files are the player's own, so the
 // installed copy and the dev build can differ). Never saved, no sound. The window shows while it runs; its input is
 // scripted (Birb Engine Input), so touching the mouse or keyboard does not change the run.
 public static class SmokeTest
@@ -30,7 +30,7 @@ public static class SmokeTest
 
         Input.SetMousePosition(Raylib.GetScreenWidth() / 2, 4);    // over the cabin wall, away from every control
         Report report = run.Report;
-        // Designer species count too: the same seed gives the same run only with the same species in the cube.
+        // Species files count too: the same seed gives the same run only with the same species in the cube.
         report.Line("World", $"species in the cube: {string.Join(", ", Birds.All.Select(s => s.Key))}");
         report.Line("World", $"terrain seed {Terrain.Seed}, {World.Instance.GetAllEntities<Food>().Count} piles of wild seed at the start");
 

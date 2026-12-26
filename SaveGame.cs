@@ -76,12 +76,12 @@ public class SaveGame
     public string SaveText(GameEngine engine) => JsonSerializer.Serialize(Capture(engine), Options);
 
     // A file the garden needs that another program has open, or null. Asked before the game starts (Program.Main), since a
-    // garden that can't be opened must not turn into a new one. Birds whose species or look is missing leave for good, so
+    // garden that can't be opened must not turn into a new one. Birds whose species is missing leave for good, so
     // those files count too.
     public static (string File, string Why)? InUse()
     {
         IEnumerable<string> files = new[] { FilePath };
-        foreach (string folder in new[] { SpeciesFiles.Folder, BirbFiles.Folder })
+        foreach (string folder in new[] { SpeciesFiles.Folder })
         {
             if (Directory.Exists(folder)) files = files.Concat(Directory.GetFiles(folder, "*.json"));
         }
@@ -402,8 +402,7 @@ public class BirdSave
 {
     public string Type { get; set; } = "Emberwing";    // its species key ("Emberwing", "DuskDove"...); missing in very old saves
     public string Name { get; set; } = "";
-    public int ShapeIndex { get; set; }              // which built-in look (used when ShapeFile is null)
-    public string? ShapeFile { get; set; }           // the Birb Designer save it wears; null for a built-in look
+    public int ShapeIndex { get; set; }              // which of its species' looks
     public Vector3 Position { get; set; }
     public float Speed { get; set; }
     public float Heading { get; set; }

@@ -301,26 +301,6 @@ public class BirdSpawner
         bird.ArrivingByAir = true;
     }
 
-    // The Birb Designer's Release button: a new bird wearing a saved design flies down near a spot (the middle of the view).
-    // Always a new bird, never a regular coming back. At night it comes as a Night Owl, like every night arrival.
-    public Bird Release(Species type, BirdLook look, Vector3 spot)
-    {
-        Bird bird = CreateBird(type);
-        bird.UseLook(look);
-        // So it doesn't fly off to sleep the moment it lands
-        if (IsNightArrival()) bird.BecomeNightOwl();
-        else bird.BecomeDayBird();
-        bird.State = BirdState.Arriving;
-        bird.ArriveHungry();
-
-        Vector3 landing = spot + new Vector3(Rng.Range(-1f, 1f), 0, Rng.Range(-1f, 1f));
-        FlyDownTo(bird, World.Instance.PullInside(landing));
-        EventLog.Add($"{bird.Name} was released into the cube.");
-
-        World.Instance.AddEntity(bird);
-        return bird;
-    }
-
     // Names count up per type and never repeat, even after birds leave.
     private Bird CreateBird(Species type)
     {
@@ -529,7 +509,7 @@ public class BirdSpawner
         foreach ((string key, int count) in counters) nameCounters[key] = count;
     }
 
-    // Can return a Designer species only once it has a design to wear (Birds.Common checks).
+    // Can return a species file's bird only if it has a model (Birds.Common checks).
     public static Species GetRandomBirdType()
     {
         List<Species> common = Birds.Common;

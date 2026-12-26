@@ -95,7 +95,7 @@ public partial class BirbAnimator
                 Pose = bird.Pose,
                 Clock = Rng.Range(0f, 10f),
                 Chance = new GameRandom(bird.EntityID),
-                LastYaw = PoseMotion(bird.Pose, 0f, bird.PosePhase, bird.Shape.Style).HeadYaw,
+                LastYaw = PoseMotion(bird.Pose, 0f, bird.PosePhase, bird.Frame.Style).HeadYaw,
                 NextAct = Rng.Range(IdleGapMin, IdleGapMax),
             };
             a.NextBlink = a.Chance.Range(0f, BlinkGapMax);
@@ -113,7 +113,7 @@ public partial class BirbAnimator
         }
         a.Blend = MathF.Min(1f, a.Blend + dt / BlendTime);
 
-        MotionStyle style = bird.Shape.Style;
+        MotionStyle style = bird.Frame.Style;
         BirbMotion target = PoseMotion(a.Pose, a.Clock, bird.PosePhase, style);
         a.Shown = BirbMotion.Lerp(a.From, target, MathEx.Smooth(a.Blend));
 
@@ -307,11 +307,11 @@ public partial class BirbAnimator
 
     // The motion a pose aims for, with no blending. time: seconds; phase: the bird's PosePhase (its hop and peck rhythm, or
     // how far through a greeting, relief or delight it is, 0 to 1).
-    // Static so the Birb Designer can preview a pose without a real bird.
+    // Static so the shopkeeper can use it without being a real bird.
     public static BirbMotion PoseMotion(BirdPose pose, float time, float phase, MotionStyle style)
     {
         BirbMotion m = new BirbMotion();
-        if (pose is BirdPose.Greet or BirdPose.Relief or BirdPose.Delight) phase -= MathF.Floor(phase);    // the Designer runs them over and over
+        if (pose is BirdPose.Greet or BirdPose.Relief or BirdPose.Delight) phase -= MathF.Floor(phase);
         float peck = MathF.Abs(MathF.Sin(phase));    // 0 to 1 and back for each peck
 
         switch (pose)

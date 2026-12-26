@@ -42,7 +42,7 @@ public static class Sounds
     // The hum is streamed as Music, so it loops on its own without a gap
     private static Music holoHum;
     private const float HumVolume = 0.22f;
-    private const float HumQuietVolume = 0.08f;    // while the Esc menu or the Designer is open
+    private const float HumQuietVolume = 0.08f;    // while the Esc menu is open
     private const float HumFadeRate = 3f;          // how quickly it eases between the two
 
     // THE HOLOGRAM VIEW: standing in the garden, the birds and the rain come forward and the box's hum steps back
@@ -55,7 +55,7 @@ public static class Sounds
     private static Music rainLoop;
     private static bool hasRain;
     private const float RainVolume = 0.3f;
-    private const float RainQuietShare = 0.4f;     // while the Esc menu or the Designer is open
+    private const float RainQuietShare = 0.4f;     // while the Esc menu is open
     private const float StormRainLouder = 0.35f;   // a full thunderstorm's rain is this much louder
 
     // THUNDER (thunder_far_1.wav, thunder_near_1.wav... any count; placeholders from tools/make_thunder.py).
@@ -67,7 +67,7 @@ public static class Sounds
 
     // BIRDS. Each species has one or more calls; see tools/make_sounds.py for how they're made.
     // By file name without its number: call_emberwing, greet_emberwing... (CallName). The short calls that go with
-    // reactions are made by tools/make_reaction_calls.py. A Designer species' are loaded the first time one of its birds calls (CallsFor).
+    // reactions are made by tools/make_reaction_calls.py. A file species' are loaded the first time one of its birds calls (CallsFor).
     private static readonly Dictionary<string, SoundPool[]> calls = new();
     private static SoundPool flapTakeoff = null!;
     private static SoundPool flapLand = null!;
@@ -145,7 +145,7 @@ public static class Sounds
     }
 
     // Every file named <prefix>_1.wav, <prefix>_2.wav, ... until a number is missing.
-    // quiet: no log line when there are none (a Designer species borrowing a voice usually has no files of its own).
+    // quiet: no log line when there are none (a file species borrowing a voice usually has no files of its own).
     private static SoundPool[] LoadNumbered(string prefix, bool quiet = false)
     {
         var found = new List<SoundPool>();

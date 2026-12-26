@@ -22,16 +22,13 @@
   - [ ] F. Reeds, lily pads, stepping stones
   - [ ] Checks: nothing floats or sinks, clicks on slopes, nobody walks the deep middle, draw ms
 
-- **Retire the old bird builder** `oldbuilder` [Upkeep, Species, Designer]: owner's pick, 2026-12-26 (`decisions.md`). The shelved Designer, the recipes and the part-built birds go to `shelved/`, like the TV. Also the next step of card `storybook`.
-  - [ ] Move the sculpted birds' sizes out of the old parts first (`BirdBody`, `BirbShape.GetBounds`, `StarterBirbs`): same sizes to the digit before and after, crowd and load checks pass
-  - [ ] Bramble Jay and Verdewing keep visiting (their species files stay; their looks come from `BirdSculpt.ForSpecies`)
-  - [ ] Then shelve `BirbDesigner`, `RecipeGallery`, `Recipes`, `BirbRecipe`, what is left of `PartKit`, the "Storybook birds" switch, `resources/recipes`; look for other users first (`tools/BirbCheck`, wiki pictures use the Designer's preview for bird portraits)
-  - [ ] The wiki page "Your own species" and the owner's old designs (Emberwing Cock, Emberwing Square, Swiftling): keep the files in `shelved/`
-- **Better modeling tools** `modeltools` [Tools, Look]: owner picked all four, 2026-12-26. Reports: `../birb-references/mockups/2026-12-25-blender-workflow/`. Done: the prop step list (`making-a-prop.md`), the Gemini tool fixes (kit 1.2.0).
-  - [ ] One tool for props: `dotnet run -- prop <name>` in `tools/BirbCheck` (the room's shaders and lights, 8 sides, from the seat, beside a photo) plus Blender flaw pictures (normal colors, rim, clay, silhouette, each join) as a script in `../claude/kit/models/`. The lights come from `Backdrop.cs`, not typed again
-  - [ ] Trial: melted joins (`openvdb` in Blender 5.3) on the Gildfinch's chin; the owner sees smoothed and unsmoothed side by side (card `birdflaws`) and picks
+- **The Gildfinch's chin** `modeltools` [Tools, Look]: the last of the modeling tools (the prop and flaw picture tools are done). Smoothed and unsmoothed are side by side in `../birb-references/mockups/2026-12-26-chin-melt/index.html`; nothing is in the game.
+  - [ ] Owner picks A (now), B (lightly melted) or C (fully melted, Claude's pick), and says whether the other birds follow. Then: `melt_chin` from `source/make_trial.py` into `make_storybook_birds.py`, `check_birds.py`, shots
 
 ## Needs testing
+- **The old bird builder is gone** `oldbuilder` [Upkeep, Species]: 5.96.0 (2026-12-26). In `shelved/bird-builder/`; every bird's size and body is written down in `BirdFrame.cs`, the same to the digit. Reasons in `decisions.md`.
+  - [ ] Play for a while with your own save. Do the Bramble Jay and Verdewing still visit, at the size you're used to?
+  - [ ] Look at the bird pages in the wiki (F1). Do you like the new portraits, taken in the garden?
 - **No ledger, no Murmuration** `dropped` [Store, Events]: 5.95.0 (2026-12-26). Put away in `shelved/`; reasons in `decisions.md`.
   - [ ] Go to the store. Does the counter look right without the book, and do you miss trading feathers?
 - **The DDD radio, the new mug, no TV** `radiomug` [Look, Room, Sound]: 5.93.0 and 5.94.0 (2026-12-26). Picks and the owner's words: `decisions.md`, 2026-12-26. Shots scenes `radio` and `deck`. The shelved TV: `shelved/README.md`.
@@ -85,7 +82,7 @@ Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs tes
   - [ ] Speed test first, with other heavy programs closed
   - [ ] Mockup in a separate copy, the owner approves it, then the game
   - Photo sites: Openverse and Wikimedia Commons both refused more downloads on 2026-12-23; start slowly and stop at a refusal
-- **Storybook birds** `storybook` [Look, Species]: 5.64.0, all five built-in looks since 5.65.0: Emberwing cock and hen, Dusk Dove, Gildfinch, Frostcrest (`BirdSculpt.cs`, `BirdSculptDrawing.cs`, `BirbMotion.cs`, `bird.vs`, the STORYBOOK parts of `hologram.fs`, `tools/blender/make_storybook_birds.py`). Shots scene `storybook`. Compare with Tab, Hologram, "Storybook birds".
+- **Storybook birds** `storybook` [Look, Species]: 5.64.0, all five built-in looks since 5.65.0: Emberwing cock and hen, Dusk Dove, Gildfinch, Frostcrest (`BirdSculpt.cs`, `BirdSculptDrawing.cs`, `BirbMotion.cs`, `bird.vs`, the STORYBOOK parts of `hologram.fs`, `tools/blender/make_storybook_birds.py`). Shots scene `storybook`.
   - [x] Owner plays with them: day, sunset, night, flying, pecking; does the folded wing pop when it opens (`OpenAt`: swapped in one frame)
   - [x] 5.70.0: Bramble Jay storybook model from the owner's approved blue jay photos (`BirdSculpt.ForSpecies` gives it to the owner's own species)
   - [x] Watch the Bramble Jay move: flying, pecking, asleep
@@ -174,6 +171,7 @@ Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs tes
   - [ ] Decide per page, may not suit one: Main page (has its own pictures), Controls, Saving and time away, Needs, Regulars, Feeding spots, Calls, Seed, The Storyteller
 - **Wiki: Version history page** `wikihistory` [Wiki]: wiki kit 1.1.0 (`../claude/kit/wiki/README.md`, Version history): add the skeleton's last page with `{{changelog}}` (Birb Engine 0.15.0 fills it from `CHANGELOG.md`), copy `CHANGELOG.md` to the output in the csproj, link it from the main page. Do it with the next wiki update. Dotburg 0.99.4 is the example.
 ## Ideas
+- **The mug's handle joins** `mughandle` [Look, Room]: found by the flaw pictures, 2026-12-26: where the handle meets the mug, the corners are ragged up close. Too small to see from the seat. A few more segments at the handle's ends, or a melted join.
 - **More nested tips** `moretips` [UI, Tips]: tips on event log lines and store items, left over from the finished card `nestedtips` (5.60.0).
 - **Better bird modeling, the rest** `birdshapes` [Look, Animation]: steps 3 to 5 of the modeling research of 2026-12-24 (`../birb-references/mockups/2026-12-24-modeling-research/index.html`): wings that fold, a smoother chin and crest, crest moods and fluffing. Not approved yet. The chin fold may stay if the owner likes it as a little smile (asked, no answer yet).
 - **More bird reactions** `reactions` [Birds, Animation]: From research on other pet games, 2026-12-24; the owner picked the first three (built in 5.83.0, card `birdacts`) and kept these for later. The idea behind all of them: tie the birds' body language to a cause instead of adding icons, so hearts stay rare; body first, icon second; strong reactions rarer than mild ones; never nag or guilt the player. Related cards: `anim` (look-at targets), `s12c`, `bonds`.
@@ -187,8 +185,7 @@ Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs tes
 - **Anchor the ImGui windows** `anchorui` [UI]: follows the owner's 2026-12-23 decision that ImGui is the real UI. Fixed places beside the side columns, no moving, resizing or collapsing; at 150% text the tools window covers the seed bucket, so they need room in the layout. Not picked for a version yet.
 - **Sunflower seeds** `sunflower` [Feeders, Species]: models are made (`resources/seeds/sunflower_*`), but it is a new seed: needs tastes, a price and a wiki row. Owner has not picked.
 - **Rare recolors of the Dusk Dove and Gildfinch** `recolors` [Species, Look]: more rare species like the Frostcrest (decisions.md 2026-12-22). Each needs its own lure seed, feather, name and place in the store, so after the core pass.
-- **Birb Designer overhaul: edit the bird models** `designershelf` [Designer]: Owner, 2026-12-23: the Designer "needs to be overhauled to simply edit the existing bird models". Shelved since 2026-12-22 (`BirbDesigner.Shelved`); do not bring the old part editor back. Replaces the parts approach of card `builder`. Open: what can be edited (colors, sizes, proportions), and whether an edit makes a new look or changes the bird.
-- **Recipe birbs, shelved** `recipes` [Designer, Species]: Owner, 2026-12-23: "The whole idea of bird recipes is not working for me. Shelve it." Code and the nine drafts stay, nothing loads them (`Recipes.Shelved`). Do not build on them.
+- **Birb Designer overhaul: edit the bird models** `designershelf` [Designer]: Owner, 2026-12-23: the Designer "needs to be overhauled to simply edit the existing bird models". The old part editor is in `shelved/bird-builder/`; do not bring it back. Open: what can be edited (colors, sizes, proportions), and whether an edit makes a new look or changes the bird.
 - **Sky polish, second batch** `skypolish2` [Weather, Look]: Offered 2026-12-21, not picked yet: rain curtains in the distance under a shower moving off (`Weather.RainAway`), low morning mist after rain, a faint Milky Way with colored stars and a ring around the moon.
 - **The opening: unbox and assemble the cube** `unboxing` [Onboarding, Room, Hands]: Owner, 2026-12-12: eventually a new game begins with the Birb Cube package arriving; you unbox and assemble it with your hands until a final satisfying click and the hum. Design: `vision.md`, The cabin; design page C7. Open: pieces and steps, skippable on later new worlds, how long.
 - **Plumage palette, 32 colors** `plumage` [Designer, Species, Look]: Proposed 2026-12-12 in `claude/plumage-palette.md` (8 families x 4 shades). Not decided. Check it on BirbCheck sheets and in-game light first; then the Designer's default swatches and chick blending would use it.

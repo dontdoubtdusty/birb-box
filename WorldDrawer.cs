@@ -9,9 +9,8 @@ using Raylib_cs;
 public partial class WorldDrawer
 {
     private Shader holoShader;
-    private int locIsFloor, locPlainFloor;
+    private int locIsFloor;
     private int locWorldHalfSize;
-    private int locFlatShade;
     private int locPoolLobeCount, locPoolLobes, locRippleCount, locRipples, locRippleLife;    // the pool, drawn by the floor (see DrawFloor)
     private readonly Vector3[] poolLobes = new Vector3[Pool.MaxLobes];
     private readonly Vector3[] streamPoints = new Vector3[Pool.MaxStreamPoints];
@@ -51,9 +50,7 @@ public partial class WorldDrawer
         feeders = feederModel;
         holoShader = holo;
         locIsFloor = Raylib.GetShaderLocation(holoShader, "isFloor");
-        locPlainFloor = Raylib.GetShaderLocation(holoShader, "plainFloor");
         locWorldHalfSize = Raylib.GetShaderLocation(holoShader, "worldHalfSize");
-        locFlatShade = Raylib.GetShaderLocation(holoShader, "flatShade");
         locPoolLobeCount = Raylib.GetShaderLocation(holoShader, "poolLobeCount");
         locPoolLobes = Raylib.GetShaderLocation(holoShader, "poolLobes");
         locStreamCount = Raylib.GetShaderLocation(holoShader, "streamCount");
@@ -198,8 +195,7 @@ public partial class WorldDrawer
         return model;
     }
 
-    // plain: the Birb Designer's floor, level and bare (a dark grid) so the birb being made stands out from grass and water.
-    public void DrawFloor(ViewWindow view, bool plain = false)
+    public void DrawFloor(ViewWindow view)
     {
         if (floorVersion != Terrain.Version) BuildFloor();
         RefreshWearTexture(GameEngine.Instance.Wear);
@@ -207,14 +203,13 @@ public partial class WorldDrawer
         SetWeatherUniforms();
         Raylib.SetShaderValue(holoShader, locWorldHalfSize, World.Instance.HalfSize, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(holoShader, locIsFloor, 1, ShaderUniformDataType.Int);
-        Raylib.SetShaderValue(holoShader, locPlainFloor, plain ? 1 : 0, ShaderUniformDataType.Int);
         Texture2D shade = Shadows.Texture;
         Raylib.SetMaterialTexture(ref floorModel, 0, MaterialMapIndex.Normal, ref shade);    // the shader's texture2
         Raylib.SetMaterialTexture(ref apronModel, 0, MaterialMapIndex.Normal, ref shade);
-        Raylib.SetShaderValue(holoShader, locShadowSpan, plain ? 0f : Shadows.Span, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(holoShader, locShadowSpan, Shadows.Span, ShaderUniformDataType.Float);
         // The mesh is in world units: shrunk by the zoom, then moved and turned the same way everything else is (ToLocal, BoxToScene).
         Vector3 floorAt = view.BoxToScene(view.ToLocal(Vector3.Zero));
-        Raylib.DrawModelEx(floorModel, floorAt, Vector3.UnitY, view.YawDegrees, new Vector3(view.Zoom, plain ? 0.001f : view.Zoom, view.Zoom), Color.White);    // plain: squashed flat
+        Raylib.DrawModelEx(floorModel, floorAt, Vector3.UnitY, view.YawDegrees, new Vector3(view.Zoom), Color.White);
         DrawStats.CountModel();
 
         // The ground past the world's edge, only while standing in the garden (the room view's walls cut it off anyway)
@@ -451,7 +446,7 @@ public partial class WorldDrawer
             if (bird == selected) tint = Palette.Multiply(tint, new Color(150, 200, 255, 255));
             else if (bird == hovered) tint = Palette.Multiply(tint, new Color(200, 230, 255, 255));
 
-            BirbBuilder.Draw(bird.Shape, scenePos, bird.Heading + view.Yaw, bird.Size * view.Zoom, tint, motion);
+            BirdSculptDrawing.Draw(bird.Look.Sculpt, scenePos, bird.Heading + view.Yaw, bird.Size * view.Zoom, tint, motion);
 
             if (bird == selected)
             {

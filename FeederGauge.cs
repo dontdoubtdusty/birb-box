@@ -21,7 +21,7 @@ public static class FeederGauge
     public static void Draw(GameEngine engine, Color accent)
     {
         Shown = null;
-        if (engine.Menu.IsOpen || engine.Designer.IsOpen || engine.Mode.InStore) return;
+        if (engine.Menu.IsOpen || engine.Mode.InStore) return;
         Pouring pour = engine.Pour;
         Feeder? feeder = pour.IsPouring ? pour.Target : engine.Renderer.HoveredFeeder;
         if (feeder == null || !feeder.InWorld) return;

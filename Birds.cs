@@ -6,7 +6,7 @@ using Raylib_cs;
 public partial class Species
 {
     public static readonly Species Emberwing = new(
-        "Emberwing", "Emberwing", new[] { StarterBirbs.EmberwingCock, StarterBirbs.EmberwingHen },
+        "Emberwing", "Emberwing", new[] { BirdSculpt.EmberwingCock, BirdSculpt.EmberwingHen },
         0.33f, new Color(227, 74, 74, 255), tier: 0,
         tastes: new() { [SeedType.Corn] = 1.0f, [SeedType.Wild] = 0.4f },
         feeders: new() { [FeederStyle.Tray] = 0.8f, [FeederStyle.Tube] = 0.8f },
@@ -14,7 +14,7 @@ public partial class Species
         featherName: "Ember Plume");
 
     public static readonly Species DuskDove = new(
-        "DuskDove", "Dusk Dove", new[] { StarterBirbs.DuskDove },
+        "DuskDove", "Dusk Dove", new[] { BirdSculpt.DuskDove },
         0.4f, new Color(212, 209, 199, 255), tier: 0,
         tastes: new() { [SeedType.Millet] = 1.0f, [SeedType.Wild] = 0.4f },
         feeders: new() { [FeederStyle.Tray] = 1.0f },
@@ -22,7 +22,7 @@ public partial class Species
         featherName: "Dusk Down");
 
     public static readonly Species Gildfinch = new(
-        "Gildfinch", "Gildfinch", new[] { StarterBirbs.Gildfinch },
+        "Gildfinch", "Gildfinch", new[] { BirdSculpt.Gildfinch },
         0.2f, new Color(240, 158, 38, 255), tier: 1,
         tastes: new() { [SeedType.Millet] = 0.3f, [SeedType.Thistle] = 1.0f, [SeedType.Wild] = 0.4f },
         feeders: new() { [FeederStyle.Tray] = 0.4f, [FeederStyle.Tube] = 1.0f },
@@ -31,7 +31,7 @@ public partial class Species
 
     // Rare: only Blue Barley draws it until the first one has been seen (Birds.IsDiscovered).
     public static readonly Species Frostcrest = new(
-        "Frostcrest", "Frostcrest", new[] { StarterBirbs.Frostcrest },
+        "Frostcrest", "Frostcrest", new[] { BirdSculpt.Frostcrest },
         0.33f, new Color(80, 130, 240, 255), tier: 2,
         tastes: new() { [SeedType.Corn] = 0.05f, [SeedType.BlueBarley] = 1.0f },
         feeders: new() { [FeederStyle.Tray] = 0.6f, [FeederStyle.Tube] = 0.6f },
@@ -39,25 +39,23 @@ public partial class Species
         lure: SeedType.BlueBarley, featherName: "Rime Feather");
 }
 
-// Every species in the game (built-in, then the Designer's from resources/species and the recipes), finding one by its key,
-// which rare species have been seen, and adding Designer saves to their species' looks.
+// Every species in the game (built-in, then the files in resources/species), finding one by its key,
+// and which rare species have been seen.
 public static class Birds
 {
     private static readonly Species[] builtIn = { Species.Emberwing, Species.DuskDove, Species.Gildfinch, Species.Frostcrest };
 
-    // In this order everywhere a list of species is shown (the Designer's dropdown, the pedestal LEDs):
-    // the built-in ones first, then the Designer's in A-Z order of their names.
+    // In this order everywhere a list of species is shown (the pedestal LEDs, the tips):
+    // the built-in ones first, then the files' in A-Z order of their names.
     private static readonly List<Species> all = new(builtIn);
 
     public static IReadOnlyList<Species> All => all;
 
-    // Goes up whenever the list, a species' details or the seen set changes, so cached lists know to refresh.
+    // Goes up whenever the list or the seen set changes, so cached lists know to refresh.
     public static int Version { get; private set; }
 
-    // Common species that have a look to wear (a Designer species with no design yet can't show up).
+    // Common species that have a look to wear (a species file with no model can't show up).
     public static List<Species> Common => all.Where(species => species.Common && species.CanAppear).ToList();
-
-    private const float MinDesignSize = 0.05f;    // a hand-edited file with a size of 0 still gets a visible bird
 
     // The species with this key (capital letters ignored), or null if there's none.
     public static Species? Find(string? key) =>
@@ -90,10 +88,9 @@ public static class Birds
         Version++;
     }
 
-    // ---------------- DESIGNER SPECIES ----------------
+    // ---------------- SPECIES FILES ----------------
 
-    // Reads every species file, then the recipes (Recipes.cs, unless shelved), then every Birb Designer save. Called once at start,
-    // before the world loads.
+    // Reads every species file. Called once at start, before the world loads.
     public static void LoadAll()
     {
         foreach (string key in SpeciesFiles.List())
@@ -106,71 +103,19 @@ public static class Birds
                 continue;
             }
             file.Clean();
-            Add(new Species(file));
+            Species species = new(file);
+            if (!species.CanAppear) EventLog.Add($"There's no model for the {species.Name}, so it stays out of the cube.");
+            all.Add(species);
         }
-        if (!Recipes.Shelved) Recipes.LoadAll();
-        LoadDesigns();
-    }
-
-    // Adds a Designer species to the list, in its place by name.
-    public static void Add(Species species)
-    {
-        all.Add(species);
         Sort();
     }
 
-    // After a Designer species was edited: its details are already changed, so only the order and caches need to follow.
-    public static void Changed() => Sort();
-
     private static void Sort()
     {
-        List<Species> designed = all.Where(species => !species.BuiltIn).OrderBy(species => species.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        List<Species> fromFiles = all.Where(species => !species.BuiltIn).OrderBy(species => species.Name, StringComparer.OrdinalIgnoreCase).ToList();
         all.Clear();
         all.AddRange(builtIn);
-        all.AddRange(designed);
+        all.AddRange(fromFiles);
         Version++;
     }
-
-    // ---------------- DESIGNER SAVES ----------------
-
-    private static void LoadDesigns()
-    {
-        foreach (string file in BirbFiles.List())
-        {
-            BirbFile? design = BirbFiles.Load(file);
-            if (design == null) continue;
-            // While the Designer is shelved, designs for built-in species stay out of the garden (their files are kept).
-            // A species made in the Designer keeps its designs: it has no other looks.
-            if (BirbDesigner.Shelved && builtIn.Any(species => SameKey(species.Key, design.Species))) continue;
-            AddDesign(design, file);
-        }
-    }
-
-    // Puts a saved design among its species' looks, replacing the look from the same file (in whichever species had it).
-    // The look gets its own copy of the shape, so further editing in the Designer leaves the world alone until saved again.
-    // Null (and a line in the log) if the design names a species that isn't there.
-    public static BirdLook? AddDesign(BirbFile design, string file)
-    {
-        foreach (Species species in all)
-        {
-            species.Looks.RemoveAll(look => SameFile(look.File, file));
-        }
-
-        Species? kind = Find(design.Species);
-        if (kind == null)
-        {
-            EventLog.Add($"{file}.json is a {design.Species}, but there's no such species file, so it stays out of the cube.");
-            return null;
-        }
-
-        BirdLook added = new BirdLook(design.Shape.Copy(), MathF.Max(MinDesignSize, design.Size), file);
-        added.Shape.Sculpt = BirdSculpt.ForSpecies(kind.Key);
-        kind.Looks.Add(added);
-        Version++;
-        return added;
-    }
-
-    // File names ignore capital letters, like Windows does.
-    public static bool SameFile(string? a, string? b) =>
-        a != null && b != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 }

@@ -6,8 +6,7 @@ using BirbEngine;
 // A throwaway world from the seed (never saved, no sound) played for a long stretch of sim time by a simple player:
 // it powers the box on, keeps the bucket filled from the bags, pours runs of seed near the birds and tops up low
 // feeders (a lure seed it bought goes in the bucket first), picks up feathers it can see and now and then jumps the view to one the world map shows, shops every two minutes (a feeder while it has fewer than three, else
-// seed for its emptiest bag once one runs low, so it saves feathers otherwise), sets bought feeders down, looks around or follows a bird at 2x for a while, and opens
-// the Designer now and then. It calls the game's own methods rather than moving the mouse (chaos mode, Phase 4,
+// seed for its emptiest bag once one runs low, so it saves feathers otherwise), sets bought feeders down, and looks around or follows a bird at 2x for a while. It calls the game's own methods rather than moving the mouse (chaos mode, Phase 4,
 // covers the mouse), so it shops without walking to the store, and a 60-minute run takes well under a minute.
 // Birb Engine Bot does the bookkeeping: the rules below are checked after every step, and the report lists milestones,
 // walls, resources every five minutes and what the bot did. The same seed and species give the same report apart
@@ -19,8 +18,6 @@ public static class PlaytestBot
     private const float ShopEvery = 120f;                    // sim seconds between trips to the store
     private const float LookEvery = 60f;                     // between looking around or following a bird
     private const float FollowFor = 40f;
-    private const float DesignerEvery = 900f;
-    private const int DesignerSteps = 60;                    // steps the Designer stays open
     private const int WantFeeders = 3;
     private const float BagLow = 20f;                        // it buys seed only for a bag under this (a lure jar it has none of counts)
     private const float RefillBelow = 3f;                    // bucket seed under which it scoops from a bag
@@ -36,7 +33,7 @@ public static class PlaytestBot
     private static readonly Queue<Vector3> pourLeft = new(); // piles still to drop in the pour under way
     private static readonly Dictionary<SeedType, float> runSeed = new();
     private static Vector3 runWeighted;
-    private static double nextShop, nextLook, nextPour, nextDesigner, nextMapCheck, followUntil;
+    private static double nextShop, nextLook, nextPour, nextMapCheck, followUntil;
     private static readonly HashSet<Feather> feathersKnown = new();    // feathers seen falling, to count the ones that fade unpicked
     private static int feathersFell, feathersPicked, feathersFaded;
     private static int logSeen;
@@ -76,7 +73,6 @@ public static class PlaytestBot
         double start = engine.SimTime;
         nextShop = start + ShopEvery;
         nextLook = start + LookEvery;
-        nextDesigner = start + DesignerEvery;
         nextMapCheck = start + MapCheckEvery;
         nextPour = start;
         logSeen = EventLog.Version;
@@ -103,7 +99,6 @@ public static class PlaytestBot
         if (pourLeft.Count > 0) { DropPile(); return; }
         if (engine.Placer.Carried != null) { SetFeederDown(); return; }
         if (bot.Now >= nextShop) { Shop(); nextShop = bot.Now + ShopEvery; return; }
-        if (!BirbDesigner.Shelved && bot.Now >= nextDesigner) { VisitDesigner(); nextDesigner = bot.Now + DesignerEvery; return; }
         if (bot.Now >= nextMapCheck) { nextMapCheck = bot.Now + MapCheckEvery; if (GoToFeather()) return; }
         if (engine.FollowedBird != null && bot.Now >= followUntil) StopFollowing();
         if (bot.Now >= nextLook) { LookAround(); nextLook = bot.Now + LookEvery; return; }
@@ -304,15 +299,6 @@ public static class PlaytestBot
         engine.FollowedBird = null;
         engine.SetSpeed(RunSpeed);
         bot.Count("change speed");
-    }
-
-    // Opens the Designer (which pauses the garden), leaves it open a moment, and closes it.
-    private static void VisitDesigner()
-    {
-        engine.Designer.Open(engine);
-        bot.Steps(DesignerSteps);
-        engine.Designer.Close(engine);
-        bot.Count("open the Designer");
     }
 
     // A spot within reach of the middle with no water within the margin and no rock under it, or null.

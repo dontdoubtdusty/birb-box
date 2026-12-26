@@ -5,7 +5,7 @@
 # Afterward run: py tools/blender/check_birds.py   (and look at them: tools/BirbCheck, dotnet run -- sculpt)
 # To add a bird: a dict of measurements under THE BIRDS, its marking functions under MARKINGS, and a make() line at the end.
 #
-# Directions and units are the game's (BirbShape.cs): +Z forward, +Y up, +X the bird's left. Nothing is mirrored here;
+# Directions and units are the game's (BirdSculptDrawing.cs): +Z forward, +Y up, +X the bird's left. Nothing is mirrored here;
 # the game flips the left wing, leg and eye for the right side.
 # Colors are not baked in. Each corner carries four numbers in its vertex color instead, read by hologram.fs and bird.vs:
 #   r  the marking (face mask, wing tips, spots): 0.5 is its border, so the shader can draw a crisp edge at any size

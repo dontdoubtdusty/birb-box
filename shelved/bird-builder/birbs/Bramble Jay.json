@@ -1,0 +1,505 @@
+{
+  "FormatVersion": 1,
+  "Species": "BrambleJay",
+  "Size": 0.33,
+  "Shape": {
+    "Name": "Bramble Jay",
+    "Parts": [
+      {
+        "Name": "Body",
+        "Mesh": "sphere",
+        "Offset": {
+          "X": 0,
+          "Y": -0.6,
+          "Z": 0
+        },
+        "Scale": {
+          "X": 0.64,
+          "Y": 0.6,
+          "Z": 1.4
+        },
+        "Rotation": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Color": {
+          "R": 108,
+          "G": 140,
+          "B": 200,
+          "A": 255
+        },
+        "Role": "Body"
+      },
+      {
+        "Name": "Head",
+        "Mesh": "sphere",
+        "Offset": {
+          "X": 0,
+          "Y": 0.008000076,
+          "Z": 0.84000003
+        },
+        "Scale": {
+          "X": 0.5,
+          "Y": 0.57,
+          "Z": 0.51
+        },
+        "Rotation": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Color": {
+          "R": 108,
+          "G": 140,
+          "B": 200,
+          "A": 255
+        },
+        "Role": "Head",
+        "Parent": "Body"
+      },
+      {
+        "Name": "Left Eye",
+        "Mesh": "sphere",
+        "Offset": {
+          "X": 0.34,
+          "Y": 0.61,
+          "Z": 1.09
+        },
+        "Scale": {
+          "X": 0.08400001,
+          "Y": 0.08400001,
+          "Z": 0.08400001
+        },
+        "Rotation": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Color": {
+          "R": 25,
+          "G": 22,
+          "B": 24,
+          "A": 255
+        },
+        "Role": "Eye",
+        "Parent": "Head"
+      },
+      {
+        "Name": "Right Eye",
+        "Mesh": "sphere",
+        "Offset": {
+          "X": -0.34,
+          "Y": 0.61,
+          "Z": 1.09
+        },
+        "Scale": {
+          "X": 0.08400001,
+          "Y": 0.08400001,
+          "Z": 0.08400001
+        },
+        "Rotation": {
+          "X": 0,
+          "Y": -0,
+          "Z": -0
+        },
+        "Color": {
+          "R": 25,
+          "G": 22,
+          "B": 24,
+          "A": 255
+        },
+        "Role": "Eye",
+        "Parent": "Head"
+      },
+      {
+        "Name": "Beak",
+        "Mesh": "cone",
+        "Offset": {
+          "X": 0,
+          "Y": 0.5184001,
+          "Z": 1.296
+        },
+        "Scale": {
+          "X": 0.20400001,
+          "Y": 0.252,
+          "Z": 0.20400001
+        },
+        "Rotation": {
+          "X": 90,
+          "Y": 0,
+          "Z": 0
+        },
+        "Color": {
+          "R": 42,
+          "G": 42,
+          "B": 48,
+          "A": 255
+        },
+        "Role": "Beak",
+        "Parent": "Head"
+      },
+      {
+        "Name": "Crest",
+        "Mesh": "cone",
+        "Offset": {
+          "X": 0,
+          "Y": 0.90120006,
+          "Z": 0.744
+        },
+        "Scale": {
+          "X": 0.24000001,
+          "Y": 0.3712,
+          "Z": 0.24000001
+        },
+        "Rotation": {
+          "X": -25,
+          "Y": 0,
+          "Z": 0
+        },
+        "Color": {
+          "R": 90,
+          "G": 124,
+          "B": 188,
+          "A": 255
+        },
+        "Role": "None",
+        "Parent": "Head"
+      },
+      {
+        "Name": "Left Wing",
+        "Mesh": "sphere",
+        "Offset": {
+          "X": 0.5312,
+          "Y": 0.21000001,
+          "Z": 0.868
+        },
+        "Scale": {
+          "X": 0.13653333,
+          "Y": 1.4,
+          "Z": 0.35
+        },
+        "Rotation": {
+          "X": -99,
+          "Y": 0,
+          "Z": 8
+        },
+        "Color": {
+          "R": 58,
+          "G": 90,
+          "B": 160,
+          "A": 255
+        },
+        "Role": "Wing",
+        "Parent": "Body"
+      },
+      {
+        "Name": "Right Wing",
+        "Mesh": "sphere",
+        "Offset": {
+          "X": -0.5312,
+          "Y": 0.21000001,
+          "Z": 0.868
+        },
+        "Scale": {
+          "X": 0.13653333,
+          "Y": 1.4,
+          "Z": 0.35
+        },
+        "Rotation": {
+          "X": -99,
+          "Y": -0,
+          "Z": -8
+        },
+        "Color": {
+          "R": 58,
+          "G": 90,
+          "B": 160,
+          "A": 255
+        },
+        "Role": "Wing",
+        "Parent": "Body"
+      },
+      {
+        "Name": "Tail",
+        "Mesh": "cube",
+        "Offset": {
+          "X": 0,
+          "Y": 0.228,
+          "Z": -1.008
+        },
+        "Scale": {
+          "X": 0.17066666,
+          "Y": 0.97999996,
+          "Z": 0.045
+        },
+        "Rotation": {
+          "X": -100,
+          "Y": 0,
+          "Z": 0
+        },
+        "Color": {
+          "R": 58,
+          "G": 90,
+          "B": 160,
+          "A": 255
+        },
+        "Role": "Tail",
+        "Parent": "Body"
+      },
+      {
+        "Name": "Left Leg",
+        "Mesh": "cube",
+        "Offset": {
+          "X": 0.2112,
+          "Y": -0.53400004,
+          "Z": 0.1
+        },
+        "Scale": {
+          "X": 0.04,
+          "Y": 0.26,
+          "Z": 0.04
+        },
+        "Rotation": {
+          "X": 180,
+          "Y": 0,
+          "Z": 0
+        },
+        "Color": {
+          "R": 58,
+          "G": 58,
+          "B": 64,
+          "A": 255
+        },
+        "Role": "Leg"
+      },
+      {
+        "Name": "Right Leg",
+        "Mesh": "cube",
+        "Offset": {
+          "X": -0.2112,
+          "Y": -0.53400004,
+          "Z": 0.1
+        },
+        "Scale": {
+          "X": 0.04,
+          "Y": 0.26,
+          "Z": 0.04
+        },
+        "Rotation": {
+          "X": 180,
+          "Y": -0,
+          "Z": -0
+        },
+        "Color": {
+          "R": 58,
+          "G": 58,
+          "B": 64,
+          "A": 255
+        },
+        "Role": "Leg"
+      },
+      {
+        "Name": "Left Foot",
+        "Mesh": "cube",
+        "Offset": {
+          "X": 0.2112,
+          "Y": -1.054,
+          "Z": 0.08
+        },
+        "Scale": {
+          "X": 0.05,
+          "Y": 0.08,
+          "Z": 0.02
+        },
+        "Rotation": {
+          "X": 90,
+          "Y": 0,
+          "Z": 0
+        },
+        "Color": {
+          "R": 58,
+          "G": 58,
+          "B": 64,
+          "A": 255
+        },
+        "Role": "None",
+        "Parent": "Left Leg"
+      },
+      {
+        "Name": "Right Foot",
+        "Mesh": "cube",
+        "Offset": {
+          "X": -0.2112,
+          "Y": -1.054,
+          "Z": 0.08
+        },
+        "Scale": {
+          "X": 0.05,
+          "Y": 0.08,
+          "Z": 0.02
+        },
+        "Rotation": {
+          "X": 90,
+          "Y": -0,
+          "Z": -0
+        },
+        "Color": {
+          "R": 58,
+          "G": 58,
+          "B": 64,
+          "A": 255
+        },
+        "Role": "None",
+        "Parent": "Right Leg"
+      },
+      {
+        "Name": "Collar",
+        "Mesh": "sphere",
+        "Offset": {
+          "X": 0,
+          "Y": 0.38239998,
+          "Z": 0.8
+        },
+        "Scale": {
+          "X": 0.6302225,
+          "Y": 0.1276,
+          "Z": 0.6302225
+        },
+        "Rotation": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Color": {
+          "R": 28,
+          "G": 26,
+          "B": 30,
+          "A": 255
+        },
+        "Role": "None",
+        "Parent": "Body"
+      },
+      {
+        "Name": "Bib",
+        "Mesh": "sphere",
+        "Offset": {
+          "X": 0,
+          "Y": -0.038399905,
+          "Z": 0.91200006
+        },
+        "Scale": {
+          "X": 0.528,
+          "Y": 0.45239997,
+          "Z": 0.54
+        },
+        "Rotation": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Color": {
+          "R": 238,
+          "G": 240,
+          "B": 244,
+          "A": 255
+        },
+        "Role": "None",
+        "Parent": "Head"
+      },
+      {
+        "Name": "Left Wing Bar",
+        "Mesh": "sphere",
+        "Offset": {
+          "X": 0.33051234,
+          "Y": -0.013383161,
+          "Z": -0.542386
+        },
+        "Scale": {
+          "X": 0.14335999,
+          "Y": 0.238,
+          "Z": 0.36749998
+        },
+        "Rotation": {
+          "X": -99,
+          "Y": 0,
+          "Z": 8
+        },
+        "Color": {
+          "R": 242,
+          "G": 238,
+          "B": 228,
+          "A": 255
+        },
+        "Role": "None",
+        "Parent": "Left Wing"
+      },
+      {
+        "Name": "Right Wing Bar",
+        "Mesh": "sphere",
+        "Offset": {
+          "X": -0.33051234,
+          "Y": -0.013383161,
+          "Z": -0.542386
+        },
+        "Scale": {
+          "X": 0.14335999,
+          "Y": 0.238,
+          "Z": 0.36749998
+        },
+        "Rotation": {
+          "X": -99,
+          "Y": -0,
+          "Z": -8
+        },
+        "Color": {
+          "R": 242,
+          "G": 238,
+          "B": 228,
+          "A": 255
+        },
+        "Role": "None",
+        "Parent": "Right Wing"
+      },
+      {
+        "Name": "Tail Band",
+        "Mesh": "cube",
+        "Offset": {
+          "X": 0,
+          "Y": -0.051087365,
+          "Z": -2.5907829
+        },
+        "Scale": {
+          "X": 0.18090665,
+          "Y": 0.117599994,
+          "Z": 0.0675
+        },
+        "Rotation": {
+          "X": -100,
+          "Y": 0,
+          "Z": 0
+        },
+        "Color": {
+          "R": 242,
+          "G": 238,
+          "B": 228,
+          "A": 255
+        },
+        "Role": "None",
+        "Parent": "Tail"
+      }
+    ],
+    "Gait": "Hop",
+    "Style": {
+      "HopHeight": 0.12,
+      "HeadBob": 0.12,
+      "StepSwing": 20,
+      "WingSpread": 80,
+      "FlapAngle": 45,
+      "FlapSpeed": 20,
+      "LookAngle": 55,
+      "LookStep": 0.7,
+      "TailFlick": 35
+    }
+  }
+}

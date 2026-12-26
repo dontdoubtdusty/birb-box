@@ -1,8 +1,8 @@
-using System.Diagnostics;
 using System.Numerics;
 using System.Reflection;
 using BirbEngine;
 using Raylib_cs;
+using static SheetTools;
 
 // Picture sheets of the storybook birds, drawn by the game's own BirdSculptDrawing, bird.vs and hologram.fs.
 // Plain "sculpt" makes the overview, out/sculpt.png: every BirdSculpt in BirdSculpt.cs, one row each (Birb Engine's ModelSheet).
@@ -16,11 +16,7 @@ using Raylib_cs;
 // come out a little calmer than in the game: check those there.
 public static class SculptSheet
 {
-    // No wider or taller than Claude can look at without the picture being shrunk (about 4,784 squares of 28 pixels)
-    private const int CellWidth = 600, CellHeight = 700, Columns = 4;
-    private const float FieldOfView = 28f;
     private const float Bottom = -1.09f;    // where the feet stand
-    private static readonly Color Background = new(24, 40, 46, 255);
 
     // target and distance are for the close-up sheets
     private record View(string Name, Vector3 From, BirbMotion Motion, Vector3 Target, float Distance);
@@ -77,14 +73,14 @@ void main()
     private static readonly Color IconTile = new(17, 24, 28, 255);
     private static readonly Color Clay = new(196, 184, 172, 255);
 
-    public static void Render(string outDir)
+    public static bool Render(string outDir)
     {
         string only = Environment.GetEnvironmentVariable("BIRB_SCULPT") ?? "";
         string part = only.Equals("all", StringComparison.OrdinalIgnoreCase) ? "" : only;
         var looks = typeof(BirdSculpt).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(f => f.FieldType == typeof(BirdSculpt) && f.Name.Contains(part, StringComparison.OrdinalIgnoreCase))
             .Select(f => (f.Name, Look: (BirdSculpt)f.GetValue(null)!)).ToList();
-        if (looks.Count == 0) { Console.WriteLine($"No storybook bird called {only}"); return; }
+        if (looks.Count == 0) { Console.WriteLine($"No storybook bird called {only}"); return false; }
 
         string sheets = Environment.GetEnvironmentVariable("BIRB_SHEETS") ?? "";
         bool Wants(string sheet) => sheets == "" || sheets.Split(',').Contains(sheet);
@@ -106,13 +102,14 @@ void main()
                 if (Wants("photos")) Photos(outDir, name, look, shader);
             }
         BirdSculptDrawing.Unload();
-        if (only == "" || sheets == "icon" || !Wants("clay")) return;
+        if (only == "" || sheets == "icon" || !Wants("clay")) return true;
 
         Shader clay = Raylib.LoadShaderFromMemory(birdCode, ClayCode);
         BirdSculptDrawing.Load(clay);
         foreach (var (name, look) in looks)
-            CloseUp(outDir, name, "-clay", new BirdSculpt(look.Model, Clay, Clay, Clay, Clay, Clay, Clay, Clay), clay, views);
+            CloseUp(outDir, name, "-clay", new BirdSculpt(look.Model, look.Frame, Clay, Clay, Clay, Clay, Clay, Clay, Clay), clay, views);
         BirdSculptDrawing.Unload();
+        return true;
     }
 
     private static void Overview(string outDir, List<(string Name, BirdSculpt Look)> looks, Shader shader)
@@ -129,7 +126,7 @@ void main()
     // One bird from every view, four in a row. Says so if a bird touches the side of its picture.
     private static void CloseUp(string outDir, string name, string kind, BirdSculpt look, Shader shader, View[] from)
     {
-        Image sheet = Raylib.GenImageColor(CellWidth * Columns, CellHeight * ((from.Length + Columns - 1) / Columns), Background);
+        Image sheet = Blank(from.Length);
         for (int i = 0; i < from.Length; i++)
         {
             View view = from[i];
@@ -155,18 +152,13 @@ void main()
         string folder = Path.GetFullPath(Path.Combine(Assets.ProjectFolder!, "..", "birb-references"));
         if (!PhotoPairs.ByLook.TryGetValue(name, out PhotoPair[]? pairs)) { Console.WriteLine($"{name}: no photos listed in PhotoPairs.cs"); return; }
 
-        Image sheet = Raylib.GenImageColor(CellWidth * Columns, CellHeight * ((pairs.Length * 2 + Columns - 1) / Columns), Background);
+        Image sheet = Blank(pairs.Length * 2);
         for (int i = 0; i < pairs.Length; i++)
         {
             PhotoPair pair = pairs[i];
             string file = Path.Combine(folder, pair.Photo);
             if (!File.Exists(file)) { Console.WriteLine($"{name}: {file} is missing"); continue; }
-            Image photo = Raylib.LoadImage(AsPng(outDir, file));
-            Vector2 size = new(photo.Width, photo.Height);
-            // Whole pixels, or a crop at the photo's edge reads past its end
-            int left = (int)(pair.Crop.X * size.X), top = (int)(pair.Crop.Y * size.Y);
-            Raylib.ImageCrop(ref photo, new(left, top, (int)(pair.Crop.Z * size.X) - left, (int)(pair.Crop.W * size.Y) - top));
-            Raylib.ImageFormat(ref photo, PixelFormat.UncompressedR8G8B8);
+            Image photo = CroppedPhoto(outDir, file, pair.Crop);
             if (pair.Mirrored) Raylib.ImageFlipHorizontal(ref photo);
 
             // The model is drawn large and cut to its own outline, so it fills its cell as the bird fills the photo
@@ -182,76 +174,10 @@ void main()
         Save(sheet, outDir, $"sculpt-{name}-photos.png");
     }
 
-    // This Raylib reads no .jpg, so Python (Pillow) writes each photo as a .png once, into out/photos.
-    private static string AsPng(string outDir, string photo)
-    {
-        string png = Path.GetFullPath(Path.Combine(outDir, "photos", Path.GetFileNameWithoutExtension(photo) + ".png"));
-        if (File.Exists(png)) return png;
-        Directory.CreateDirectory(Path.GetDirectoryName(png)!);
-        Process.Start("py", ["-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], compress_level=1)", photo, png]).WaitForExit();
-        return png;
-    }
-
     private static void DrawBird(BirdSculpt look, Shader shader, Camera3D camera, BirbMotion motion)
     {
         Set(shader, "viewPos", camera.Position);
         BirdSculptDrawing.Draw(look, Matrix4x4.Identity, Bottom, Color.White, motion);
-    }
-
-    // One picture from this direction, drawn twice as large and shrunk for smooth edges. (ModelSheet can't do these sheets:
-    // it has one row per model, one distance for all its views, and no room for photos.)
-    private static Image Picture(int width, int height, Vector3 target, Vector3 from, float distance, Action<Camera3D> draw, Color? behind = null)
-    {
-        Camera3D camera = new(target + Vector3.Normalize(from) * distance, target, Vector3.UnitY, FieldOfView, CameraProjection.Perspective);
-        RenderTexture2D canvas = Raylib.LoadRenderTexture(width * 2, height * 2);
-        Raylib.BeginTextureMode(canvas);
-        Raylib.ClearBackground(behind ?? Background);
-        Raylib.BeginMode3D(camera);
-        draw(camera);
-        Raylib.EndMode3D();
-        Raylib.EndTextureMode();
-        Image picture = Raylib.LoadImageFromTexture(canvas.Texture);
-        Raylib.UnloadRenderTexture(canvas);
-        Raylib.ImageFlipVertical(ref picture);
-        Raylib.ImageFormat(ref picture, PixelFormat.UncompressedR8G8B8);
-        Raylib.ImageResize(ref picture, width, height);
-        return picture;
-    }
-
-    // The smallest box around everything that isn't background, in pixels.
-    private static unsafe Rectangle Box(Image picture)
-    {
-        int left = picture.Width, top = picture.Height, right = -1, bottom = -1;
-        ReadOnlySpan<byte> pixels = new(picture.Data, picture.Width * picture.Height * 3);    // three bytes each, see Picture
-        for (int i = 0; i < pixels.Length; i += 3)
-        {
-            if (Math.Abs(pixels[i] - Background.R) + Math.Abs(pixels[i + 1] - Background.G) + Math.Abs(pixels[i + 2] - Background.B) < 12) continue;
-            int x = i / 3 % picture.Width, y = i / 3 / picture.Width;
-            left = Math.Min(left, x); right = Math.Max(right, x); top = Math.Min(top, y); bottom = Math.Max(bottom, y);
-        }
-        return right < 0 ? new(0, 0, picture.Width, picture.Height) : new(left, top, right - left + 1, bottom - top + 1);
-    }
-
-    // Puts a picture into a cell of the sheet, as large as it fits, with a label; frees the picture.
-    private static void Place(ref Image sheet, ref Image picture, int cell, string label)
-    {
-        const int LabelSize = 26;
-        float scale = MathF.Min(CellWidth / (float)picture.Width, CellHeight / (float)picture.Height);
-        int width = (int)(picture.Width * scale), height = (int)(picture.Height * scale);
-        int x = cell % Columns * CellWidth, y = cell / Columns * CellHeight;
-        Raylib.ImageDraw(ref sheet, picture, new(0, 0, picture.Width, picture.Height), new(x + (CellWidth - width) / 2, y + (CellHeight - height) / 2, width, height), Color.White);
-        Raylib.ImageDrawTextEx(ref sheet, EngineFont.At(LabelSize), label, new(x + 12, y + 8), LabelSize, 0f, Color.RayWhite);
-        Raylib.UnloadImage(picture);
-    }
-
-    // Writes a sheet, keeping the one from the run before beside it.
-    private static void Save(Image sheet, string outDir, string file)
-    {
-        string path = Path.GetFullPath(Path.Combine(outDir, file));
-        if (File.Exists(path)) File.Move(path, Path.ChangeExtension(path, null) + "-before.png", true);
-        Raylib.ExportImage(sheet, path);
-        Raylib.UnloadImage(sheet);
-        Console.WriteLine(path);
     }
 
     // Roughly the game's midday, low sun or full night (DayLight.cs), far from the cube's walls and fog.

@@ -530,7 +530,7 @@ Each bird keeps a short record of what has happened to it, shown at the bottom o
 @caption An Emberwing
 @info Built in: Four
 @cat Species
-@see emberwing, duskdove, gildfinch, frostcrest, designerspecies
+@see emberwing, duskdove, gildfinch, frostcrest
 Each species has its own looks, size, color, the seeds it eats, the [[feeders]] it uses, the way its [[traits]] lean, its voice, and a rarity: common, uncommon or rare. Its rarity decides which [[feathers|feather]] it drops.
 | Species | Rarity | Loves | Feeders | Feather |
 | [[emberwing]] | Common | Corn | Tray, Turret | Ember Plume |
@@ -591,16 +591,6 @@ A rare blue cousin of the [[emberwing]], with the same shape and a frosted crest
 Frostcrests lean Wayfarer, Hushed, Wary, Night Owl and Rain-proud. Once you have seen one, a Frostcrest can also mind the store's counter.
 
 Your first Blue Barley comes from the crate by the [[granary|store's]] counter. See [[lure]].
-
-== designerspecies | Your own species | Species
-@info Feather: "<Name> Feather"
-@cat Species
-@see species, traits, feathers
-A species of your own has its own name, map color, size, rarity, seeds it likes, trait leanings and feeders, and borrows a built-in bird's voice at its own pitch. New ones can't be made for now; ones made in earlier versions still visit.
-
-A common or uncommon one gets its own share of arrivals, drawn by the seeds it likes. A rare one needs a lure seed, like the [[frostcrest]]. Its feather is named after it, for example "Mossback Feather".
-
-Deleting a species' file sends its birds away for good.
 
 == feeding | Feeding | Feeding
 @image shot:seed

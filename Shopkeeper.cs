@@ -5,18 +5,15 @@ using Raylib_cs;
 // A common birb (or a rare one, like a Frostcrest, once one has been spotted) takes the counter for a whole season, and is
 // saved with the world, so it's the same one the next time you play. It idles and looks around, watches the item under your mouse, and hops when you buy.
 //
-// This is the keeper's state and motion; StoreRenderer draws it with BirbBuilder.
+// This is the keeper's state and motion; StoreRenderer draws it with BirdSculptDrawing.
 public class Shopkeeper
 {
     public Species Type { get; private set; } = Species.Emberwing;
-    public BirbShape Shape { get; private set; } = null!;
+    public BirdSculpt Sculpt { get; private set; } = null!;
     public string Name { get; private set; } = "";
     public float Size { get; private set; }            // scene units per birb unit, the same as in the bird world
 
-    // The box around the birb's shape, in birb units. Measured the first time it's asked for, not when the shift
-    // starts: the first shift starts before the game window opens, and the part meshes it needs only load after that.
-    public BoundingBox Bounds => bounds ??= Shape.GetBounds();
-    private BoundingBox? bounds;
+    public BoundingBox Bounds => Sculpt.Frame.Box;     // around the birb, in birb units
 
     // Store units, tall enough that a bit over half the birb shows above the counter
     public float StoolHeight
@@ -28,7 +25,7 @@ public class Shopkeeper
         }
     }
 
-    // MOTION: what BirbBuilder draws this frame
+    // MOTION: what BirdSculptDrawing draws this frame
     public BirbMotion Motion { get; private set; }
     public float Turn { get; private set; }            // radians the body is turned away from facing the customer (+Z)
 
@@ -79,7 +76,7 @@ public class Shopkeeper
         }
 
         UpdateIdlePose(dt);
-        BirbMotion target = BirbAnimator.PoseMotion(pose, clock, clock * 5f, Shape.Style);
+        BirbMotion target = BirbAnimator.PoseMotion(pose, clock, clock * 5f, Sculpt.Frame.Style);
 
         // Watching: the body turns part of the way toward the item, and the head does the rest
         float bodyTarget = 0f;
@@ -138,15 +135,14 @@ public class Shopkeeper
         int Pick(int purpose, int count) => Math.Min((int)(Rng.Fixed(Rng.Seed, forSeason, purpose) * count), count - 1);
     }
 
-    // Puts this birb behind the counter. A look that is gone (a deleted design) becomes the last one left.
+    // Puts this birb behind the counter. A look that is gone becomes the last one left.
     private void TakeCounter(Species type, int look, string name)
     {
         Type = type;
         lookIndex = Math.Clamp(look, 0, type.Looks.Count - 1);
-        Shape = type.Looks[lookIndex].Shape;
+        Sculpt = type.Looks[lookIndex].Sculpt;
         Size = type.Looks[lookIndex].Size;
         Name = name;
-        bounds = null;    // a new shape, so it gets measured again
         Turn = 0f;
         Motion = new BirbMotion();
     }

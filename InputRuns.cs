@@ -103,7 +103,7 @@ public static class InputRuns
     internal static List<string> EndState(GameEngine engine, double simSeconds)
     {
         List<string> lines = SmokeTest.WorldLines(engine, simSeconds);
-        lines.Add($"paused {engine.Paused}, speed {engine.SimSpeed:0.##}, box on {engine.Projector.IsOn}, showing {engine.Mode.Showing}, Designer open {engine.Designer.IsOpen}");
+        lines.Add($"paused {engine.Paused}, speed {engine.SimSpeed:0.##}, box on {engine.Projector.IsOn}, showing {engine.Mode.Showing}");
         lines.Add($"view centre ({engine.View.Center.X:0.000}, {engine.View.Center.Y:0.000}), turned {engine.View.Yaw:0.0000}, camera distance {engine.Camera.Distance:0.000}, pitch {engine.Camera.Pitch:0.0000}, hologram view {engine.Camera.InHologramView}");
         lines.Add($"picked bird {engine.SelectedBird?.Name ?? "none"}, followed bird {engine.FollowedBird?.Name ?? "none"}, feeders {World.Instance.GetAllEntities<Feeder>().Count}");
         lines.Add($"feathers {engine.Feathers.Total}, kinds collected {engine.Feathers.CollectedCount}");

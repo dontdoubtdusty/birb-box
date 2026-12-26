@@ -23,5 +23,5 @@ Proposed 2026-12-12; not in the game yet (card `plumage` on the board). The base
 - Map dots and feather dots are a separate, smaller set (8 to 10 colors, plus the species heraldry shape if that is built), chosen with `Contrast.bat` and the `colorblind` shots scene. Plumage colors do not need to pass that.
 
 ## Before it goes in
-- Render the starter birbs and a few draft recipes in these colors with `tools/BirbCheck` and check them under day, dusk, night and rain light in the game (`--run shots`). Adjust hex values there, not here first.
+- Render the birds in these colors with `tools/BirbCheck` and check them under day, dusk, night and rain light in the game (`--run shots`). Adjust hex values there, not here first.
 - Designer: the palette as the default swatch row, with a "custom" button for free RGB. The randomizer and chick blending use only the palette.

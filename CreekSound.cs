@@ -11,7 +11,7 @@ public static class CreekSound
     private const float Volume = 0.08f;
     private const float FullWithin = 2.5f;         // world units from the water's edge where the trickle is at full
     private const float HeardWithin = 14f;         // and where it has faded away
-    private const float QuietShare = 0.4f;         // while the Esc menu or the Designer is open
+    private const float QuietShare = 0.4f;         // while the Esc menu is open
     private const float RadioDuck = 0.5f;          // how much a loud radio covers it
     private const float FadeInRate = 0.9f;         // how quickly it eases in, per second: about 2 s to half, 4 to 5 s to nearly full
     private const float FadeOutRate = 2.5f;        // and out

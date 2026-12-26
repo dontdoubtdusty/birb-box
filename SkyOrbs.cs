@@ -13,7 +13,7 @@ using Raylib_cs;
 //
 // Drawn in the hologram pass right after the floor, without writing depth, so birds draw over them: they read as a
 // sky behind the garden, not things in it. Fades out as the camera steps into the garden (the Hologram View has its
-// own sky), during start-up and scene switches, and under cloud. Not shown in the store or the Designer.
+// own sky), during start-up and scene switches, and under cloud. Not shown in the store.
 // Nothing in here changes the world.
 public class SkyOrbs
 {

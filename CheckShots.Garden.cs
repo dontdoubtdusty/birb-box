@@ -11,14 +11,14 @@ public static partial class CheckShots
     {
         // The storybook birds (BirdSculpt.cs) held still on clear ground (last, so the scenes above keep
         // their pictures): standing, their busier poses, asleep at night and by day,
-        // the two jays, and seen from inside the garden, pecking birds up close too. The last picture is the same three as the old part birds (the Tab panel's switch).
+        // the two jays, and seen from inside the garden, pecking birds up close too.
         shots.Scene("storybook", () =>
         {
             Vector2 spot = ClearGround(3f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the birds");
             (Species species, BirdLook look)[] first = { (Species.Emberwing, BuiltIn(Species.Emberwing)), (Species.Emberwing, BuiltIn(Species.Emberwing, 1)), (Species.DuskDove, BuiltIn(Species.DuskDove)) };
             (Species species, BirdLook look)[] second = { (Species.Emberwing, BuiltIn(Species.Emberwing)), (Species.Gildfinch, BuiltIn(Species.Gildfinch)), (Species.Frostcrest, BuiltIn(Species.Frostcrest)) };
-            // The two jays are the owner's own species, whose files another PC may not have, so here an Emberwing wears their looks
-            (Species species, BirdLook look)[] jays = { (Species.Emberwing, Wearing(BirdSculpt.BrambleJay)), (Species.Emberwing, Wearing(BirdSculpt.Verdewing)), (Species.Emberwing, Wearing(BirdSculpt.BrambleJay)) };
+            // The two jays are the owner's own species, whose files another PC may not have, so here an Emberwing wears their looks (and their size)
+            (Species species, BirdLook look)[] jays = { (Species.Emberwing, Own("BrambleJay")), (Species.Emberwing, Own("Verdewing")), (Species.Emberwing, Own("BrambleJay")) };
             var cast = first;
             float cover = engine.Weather.FairCover;
             FairCover(0f);
@@ -53,9 +53,6 @@ public static partial class CheckShots
                     Pose("storybook-jays-poses", 0.9f, BirdPose.Peck, BirdPose.Fly, BirdPose.Fly);
                     cast = first;
                     Pose("storybook-asleep", 0.6f, BirdPose.Roost, BirdPose.Roost, BirdPose.Roost);
-                    BirdSculptDrawing.Enabled = false;
-                    Pose("storybook-off", 0.6f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
-                    BirdSculptDrawing.Enabled = true;
                     engine.View.Zoom = 1f;
                     engine.View.JumpTo(spot);
                     engine.Camera.EnterHologramView();
@@ -78,7 +75,6 @@ public static partial class CheckShots
             }
             finally
             {
-                BirdSculptDrawing.Enabled = true;
                 engine.Paused = false;
                 engine.View.Zoom = 1f;
                 engine.View.JumpTo(home);
@@ -87,16 +83,9 @@ public static partial class CheckShots
                 Far();
             }
 
-            static BirdLook BuiltIn(Species species, int look = 0) => species.BuiltInLooks[look];
+            static BirdLook BuiltIn(Species species, int look = 0) => species.Looks[look];
 
-            // A storybook bird on the Emberwing's shape, which sets its size
-            static BirdLook Wearing(BirdSculpt sculpt)
-            {
-                BirdLook emberwing = Species.Emberwing.BuiltInLooks[0];
-                BirbShape shape = emberwing.Shape.Copy();
-                shape.Sculpt = sculpt;
-                return new BirdLook(shape, emberwing.Size);
-            }
+            static BirdLook Own(string key) => BirdLook.ForFile(key)!;
 
             // Sets the three down side by side, each in its pose and turned the same way, takes the picture, takes them away
             void Pose(string name, float heading, params BirdPose[] poses)
@@ -478,7 +467,7 @@ public static partial class CheckShots
                 Species species = new[] { Species.Emberwing, Species.DuskDove, Species.Gildfinch, Species.Frostcrest }[i % 4];
                 Bird bird;
                 do bird = new Bird(species, "") { Quiet = true }; while (bird.IsHungry());    // a hungry bird would go looking for seed
-                bird.UseLook(species.BuiltInLooks[0]);
+                bird.UseLook(species.Looks[0]);
                 Vector3 start = rock.Position + new Vector3(MathF.Cos(i * 0.8f), 0f, MathF.Sin(i * 0.8f)) * (rock.Radius + 0.5f);
                 bird.Position = new Vector3(start.X, bird.StandY(start.X, start.Z), start.Z);
                 World.Instance.AddEntity(bird);
@@ -527,7 +516,7 @@ public static partial class CheckShots
             for (int i = 0; i < spots.Length; i++)
             {
                 Bird bird = new Bird(kinds[i], "") { Quiet = true };
-                bird.UseLook(kinds[i].BuiltInLooks[0]);
+                bird.UseLook(kinds[i].Looks[0]);
                 Vector3 at = new(spot.X + spots[i].X, 0f, spot.Y + spots[i].Z);
                 bird.Position = at with { Y = Terrain.HeightAt(at) + bird.GroundY + spots[i].Up };
                 bird.Heading = spots[i].Turn;
@@ -588,7 +577,7 @@ public static partial class CheckShots
             void Add(Species kind, Vector3 at, float turn, BirdPose pose)
             {
                 Bird bird = new Bird(kind, "") { Quiet = true };
-                bird.UseLook(kind.BuiltInLooks[0]);
+                bird.UseLook(kind.Looks[0]);
                 bird.Position = at + new Vector3(0f, bird.GroundY, 0f);
                 bird.Heading = turn;
                 bird.HopPhase = MathF.PI / 2f;

@@ -1,41 +1,10 @@
 using System.Numerics;
-using Raylib_cs;
 
 // The room a bird's body takes up on the ground: a line from its rump to its breast with a thickness, seen from above
-// (a pill shape). Measured from the bird's own parts, so it fits any species and any Designer bird.
+// (a pill shape). Each build has its own (BirdFrame.cs), so it fits any species.
 // The tail and the beak stick out of it: feathers may brush, bodies may not.
 public readonly record struct BirdBody(float Back, float Front, float Radius)
 {
-    // From the parts, in birb units. A design with no Body part uses the middle of the box around it.
-    public static BirdBody Of(BirbShape shape, BoundingBox bounds)
-    {
-        float left = float.MaxValue, right = float.MinValue, back = float.MaxValue, front = float.MinValue;
-        foreach (BirbPart part in shape.Parts)
-        {
-            if (part.Role is not (PartRole.Body or PartRole.Head)) continue;
-            BoundingBox box = PartLibrary.GetBounds(part.Mesh);
-            Matrix4x4 m = part.LocalMatrix();
-            for (int corner = 0; corner < 8; corner++)
-            {
-                Vector3 p = Raymath.Vector3Transform(new Vector3(
-                    (corner & 1) == 0 ? box.Min.X : box.Max.X,
-                    (corner & 2) == 0 ? box.Min.Y : box.Max.Y,
-                    (corner & 4) == 0 ? box.Min.Z : box.Max.Z), m);
-                left = MathF.Min(left, p.X);
-                right = MathF.Max(right, p.X);
-                back = MathF.Min(back, p.Z);
-                front = MathF.Max(front, p.Z);
-            }
-        }
-        if (left > right)
-        {
-            Vector3 middle = (bounds.Min + bounds.Max) / 2f, half = (bounds.Max - bounds.Min) / 4f;
-            (left, right, back, front) = (middle.X - half.X, middle.X + half.X, middle.Z - half.Z, middle.Z + half.Z);
-        }
-        float radius = MathF.Min((right - left) / 2f, (front - back) / 2f);
-        return new BirdBody(back + radius, front - radius, radius);
-    }
-
     // The same body at a bird's size.
     public BirdBody Scaled(float size) => new(Back * size, Front * size, Radius * size);
 

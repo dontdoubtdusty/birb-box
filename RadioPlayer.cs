@@ -133,6 +133,13 @@ public class RadioPlayer
 
     // ---------------- CONTROLS ----------------
 
+    // Lit and in tune without playing anything, for pictures of a radio whose player was never loaded (tools/BirbCheck).
+    internal void LightForPreview(bool on)
+    {
+        On = on;
+        Warmth = Signal = on ? 1f : 0f;
+    }
+
     // The power button. Switching on reads the folder again; if the needle was on a station, it stays on it.
     public void SetOn(bool on)
     {

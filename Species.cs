@@ -1,32 +1,33 @@
 using Raylib_cs;
 
-// One look a bird of a species can have: a shape and how big it is in the world.
-// Built-in looks come from StarterBirbs; the rest are Birb Designer saves (File is set for those).
+// One look a bird of a species can have: its storybook bird and how big it is in the world.
 public class BirdLook
 {
-    public BirbShape Shape;
-    public float Size;          // birb units to world units, before each bird's own Build
-    public string? File;        // the Designer save it came from (name without ".json"), or null for a built-in look
+    public readonly BirdSculpt Sculpt;
+    public readonly float Size;          // birb units to world units, before each bird's own Build
 
-    public BirdLook(BirbShape shape, float size, string? file = null)
+    public BirdLook(BirdSculpt sculpt, float size)
     {
-        Shape = shape;
+        Sculpt = sculpt;
         Size = size;
-        File = file;
     }
+
+    // The look of a species that is a file (resources/species), by its key, or null: a new one needs a model of its own.
+    public static BirdLook? ForFile(string key) =>
+        Birds.SameKey(key, "BrambleJay") ? new(BirdSculpt.BrambleJay, 0.33f) :
+        Birds.SameKey(key, "Verdewing") ? new(BirdSculpt.Verdewing, 0.3f) : null;
 }
 
 // Everything about one kind of bird: its key, what it's called, how it looks, what it eats, where it likes to eat,
-// how its personalities lean, and how it sounds. The built-in species are in Birds.cs; Designer species come from
-// their files in resources/species (SpeciesFile.cs). Birds.All is the list of every species.
+// how its personalities lean, and how it sounds. The built-in species are in Birds.cs; the owner's own come from
+// files in resources/species (SpeciesFile.cs). Birds.All is the list of every species.
 // There is one Species object per kind of bird, so two birds are the same kind when their Species is the same object.
 public partial class Species
 {
     public readonly string Key;      // never shown: saves, sound file names and lookups use it, so renaming Name breaks nothing
-    public readonly bool BuiltIn;    // written into the game (Birds.cs), as opposed to made in the Designer
+    public readonly bool BuiltIn;    // written into the game (Birds.cs), as opposed to a file in resources/species
     public string Name;              // shown to the player
-    public List<BirdLook> Looks;     // each bird picks one at random; built-in looks first, then Designer saves
-    public float Size;               // the species' own draw scale: birb units to world units (a new design starts at it)
+    public List<BirdLook> Looks;     // each bird picks one at random; saves count them by number, so their order is fixed
     public Color Color;              // name text, map dots and pedestal LEDs
     public int Tier;                 // its rarity: an index into FeatherTiers.All. Decides which feather it drops and what its seed costs
     public FeatherTier FeatherTier => FeatherTiers.Get(Tier);
@@ -47,19 +48,18 @@ public partial class Species
     public string? VoiceKey;
     public float VoicePitch = 1f;
 
-    // What its feather is called (a Designer species' is "<Name> Feather"). Birds of this species drop it; see Feather.cs.
+    // What its feather is called (a file species' is "<Name> Feather"). Birds of this species drop it; see Feather.cs.
     public string FeatherName;
 
     // A built-in species, from the table in Birds.cs.
-    public Species(string key, string name, BirbShape[] shapes, float size, Color color, int tier,
+    public Species(string key, string name, BirdSculpt[] sculpts, float size, Color color, int tier,
                    Dictionary<SeedType, float> tastes, Dictionary<FeederStyle, float> feeders, Dictionary<Trait, float> leans,
                    SeedType? lure = null, string? featherName = null)
     {
         Key = key;
         BuiltIn = true;
         Name = name;
-        Looks = shapes.Select(shape => new BirdLook(shape, size)).ToList();
-        Size = size;
+        Looks = sculpts.Select(sculpt => new BirdLook(sculpt, size)).ToList();
         Color = color;
         Tier = FeatherTiers.Clamp(tier);
         Lure = lure;
@@ -69,14 +69,13 @@ public partial class Species
         FeatherName = featherName ?? $"{name} Feather";
     }
 
-    // A Designer species, from its file. It has no looks until designs are saved for it.
+    // A species from its file. It has no look if there is no model for it.
     public Species(SpeciesFile file)
     {
         Key = file.Key;
         BuiltIn = false;
         Name = file.Name;
-        Looks = new List<BirdLook>();
-        Size = file.Size;
+        Looks = BirdLook.ForFile(file.Key) is BirdLook look ? new() { look } : new();
         Color = file.MapColor;
         Tier = FeatherTiers.Clamp(file.Tier);
         Lure = file.Lure;
@@ -88,27 +87,8 @@ public partial class Species
         FeatherName = $"{file.Name} Feather";
     }
 
-    // Takes on the details from an edited file (everything but the key and the looks). Designer species only.
-    public void CopyFrom(SpeciesFile file)
-    {
-        Name = file.Name;
-        FeatherName = $"{file.Name} Feather";
-        Size = file.Size;
-        Color = file.MapColor;
-        Tier = FeatherTiers.Clamp(file.Tier);
-        Lure = file.Lure;
-        Tastes = new(file.Tastes);
-        Feeders = new(file.Feeders);
-        Leans = new(file.Leans);
-        VoiceKey = file.Voice;
-        VoicePitch = file.VoicePitch;
-    }
-
-    // A bird of this kind can only be made once it has at least one look (a new Designer species has none yet).
+    // A bird of this kind can only be made if it has a look (a file species with no model has none).
     public bool CanAppear => Looks.Count > 0;
-
-    // The looks written into the game, in their fixed order (saves count them by number).
-    public List<BirdLook> BuiltInLooks => Looks.Where(look => look.File == null).ToList();
 
     // How much it likes this seed, 0 if not at all.
     public float TasteFor(SeedType seed) => Tastes.TryGetValue(seed, out float taste) ? taste : 0f;

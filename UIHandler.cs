@@ -202,7 +202,6 @@ public class UIHandler
             Slider("Edge width", ref r.EdgeWidth, start.EdgeWidth, 0.1f, 2.5f);
             Slider("Edge strength", ref r.EdgeStrength, start.EdgeStrength, 0f, 2f);
             Checkbox("Projector base", ref r.ShowProjector, start.ShowProjector);
-            Checkbox("Storybook birds", ref BirdSculptDrawing.Enabled, true);
         }
 
         if (ImGui.CollapsingHeader("Controls"))

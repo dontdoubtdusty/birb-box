@@ -59,6 +59,12 @@ public class TableProps
         Raylib.UnloadTexture(printPicture);
     }
 
+    // The mug's solid parts in its own space, for tools/BirbCheck.
+    internal (string Name, Model Part, Vector3 At)[] MugPartsForPreview() => new[]
+    {
+        ("outside", mugOutside, Vector3.Zero), ("handle", mugHandle, Vector3.Zero), ("inside", mugInside, Vector3.Zero), ("coffee", mugCoffee, Vector3.Zero),
+    };
+
     // Each prop sets its material (room.fs) and leaves Paint set when done.
     public void Draw(Backdrop backdrop)
     {
@@ -88,9 +94,9 @@ public class TableProps
 
     // The #7B171B diner mug, cream inside, with "I (cardinal heart) Birbs" on the front.
     internal const float MugShadowRadius = 0.42f;
-    private const float MugYaw = -20f;    // turned so the print faces the player's seat
+    internal const float MugYaw = -20f;    // turned so the print faces the player's seat
 
-    private void DrawMug()
+    internal void DrawMug()
     {
         DrawMugPart(mugOutside, MugRed);
         DrawMugPart(mugHandle, MugRed);

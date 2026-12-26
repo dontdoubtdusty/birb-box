@@ -36,7 +36,8 @@ using BirbEngine;
 public class HologramRenderer
 {
     // LOOK SETTINGS (changed from the ImGui panel)
-    public Vector3 HoloColor = new Vector3(0.36f, 0.86f, 0.82f);
+    internal static readonly Vector3 StartHoloColor = new Vector3(0.36f, 0.86f, 0.82f);
+    public Vector3 HoloColor = StartHoloColor;
     public float GlowStrength = 0.7f;          // the soft bloom post.fs spreads around bright things
     public float RimGlow = 0.45f;              // the hologram-colored rim on the edges of birds, rocks and feeders (hologram.fs)
     public float ScanlineStrength = 0.12f;
@@ -49,7 +50,7 @@ public class HologramRenderer
 
     private const int MaxSceneSize = 8192;    // biggest texture to ask the graphics card for
     private const float CurtainHeight = 1.7f; // how high the curtain of light rises up the cube's sides
-    private const float HoloLightHeight = 0.3f;    // the hologram's light on the room comes from this far above its floor
+    internal const float HoloLightHeight = 0.3f;    // the hologram's light on the room comes from this far above its floor
     private static readonly Vector3 NightHaze = new Vector3(0.03f, 0.06f, 0.15f);    // the fog's haze at full night
     private const float NightHazeShare = 0.85f;                                       // how far toward it the haze goes
     private const float TwilightSkyHaze = 0.55f;    // at dawn, dusk and the blue hour the room view's haze takes the sky's horizon color, this bright (5.04)
@@ -102,7 +103,6 @@ public class HologramRenderer
     private const float RockRim = 0.45f;              // share of the rim glow rocks get, so stone looks solid
     private DayLight light = DayLight.Noon;    // this frame's light inside the hologram
     private Vector3 haze;                      // this frame's fog haze (SetHologramUniforms); the sky's horizon in the Hologram View
-    private bool weatherShows;                 // false while the Designer is open (its birb is always seen at a clear midday)
     private float flash;                       // this frame's lightning glow, softened by the Settings switch (0 none)
     private int locResolution, locPostTime, locGlow, locScanlines, locAlphaFix;
 
@@ -185,9 +185,8 @@ public class HologramRenderer
     // for the graphics card shows up as slow even when the card is what's busy.
     public readonly FramePhases Phases = new();
 
-    // While the Birb Designer is open, its birb is drawn in place of the world's food, feathers and birds.
     public void Draw(HoloCamera holoCamera, ViewWindow view, BoxMode mode, SeedStore store, Bird? selected, Bird? hovered,
-                     BirbDesigner designer, Radio radio, Projector projector, Hands hands, Rocker rocker)
+                     Radio radio, Projector projector, Hands hands, Rocker rocker)
     {
         Phases.Begin();
         int width = Raylib.GetRenderWidth();
@@ -196,33 +195,22 @@ public class HologramRenderer
         while (scale > 1f && (width * scale > MaxSceneSize || height * scale > MaxSceneSize)) scale -= 0.5f;
         Camera3D roomCamera = holoCamera.Camera;
         Camera3D camera = holoCamera.HologramCamera;    // everything in the hologram pass is seen through this one
-        if (Tofu.On && !mode.InStore && !designer.IsOpen)
+        if (Tofu.On && !mode.InStore)
         {
             DrawTofu(holoCamera, view, selected, hovered, projector, rocker, mode, (int)(width * scale), (int)(height * scale));
             return;
         }
 
-        // The birds and the store follow the time of day, dimmed under cloud; the Birb Designer always shows its birb at midday
-        weatherShows = !designer.IsOpen;
-        light = weatherShows ? Weather.Instance.Overcast(WorldClock.Instance.Light) : DayLight.Noon;
-        flash = weatherShows ? Weather.Instance.Flash * LightningGlow : 0f;
-        if (weatherShows)
-        {
-            WorldClock clock = WorldClock.Instance;
-            Weather weather = Weather.Instance;
-            sky.Refresh(clock.Days, clock.SunElevation, clock.SunDirection, clock.MoonSkyDirection, clock.MoonLit, light, weather.Cloud, weather.Storm, HoloColor);
-            sky.SetClouds(weather.Cover, weather.CloudDrift, view.Center);
-            sky.SetLightning(flash, weather.StrikeDirection, weather.StrikeDistance, weather.StrikeBolt ? flash : 0f, weather.StrikeSeed);
-            sky.SetRainbow(weather.Rainbow, weather.RainFront);
-            skyOrbs.Refresh(clock, weather.Cloud, view, HoloColor);
-        }
-        else
-        {
-            sky.Refresh(0.5, 45f, DayLight.Noon.Direction, -DayLight.Noon.Direction, 1f, light, cloud: 0f, storm: 0f, HoloColor);
-            sky.SetClouds(0f, Vector2.Zero, view.Center);
-            sky.SetLightning(0f, Vector2.UnitX, 1f, 0f, 0f);
-            sky.SetRainbow(0f, Vector2.UnitX);
-        }
+        // The birds and the store follow the time of day, dimmed under cloud
+        WorldClock clock = WorldClock.Instance;
+        Weather weather = Weather.Instance;
+        light = weather.Overcast(clock.Light);
+        flash = weather.Flash * LightningGlow;
+        sky.Refresh(clock.Days, clock.SunElevation, clock.SunDirection, clock.MoonSkyDirection, clock.MoonLit, light, weather.Cloud, weather.Storm, HoloColor);
+        sky.SetClouds(weather.Cover, weather.CloudDrift, view.Center);
+        sky.SetLightning(flash, weather.StrikeDirection, weather.StrikeDistance, weather.StrikeBolt ? flash : 0f, weather.StrikeSeed);
+        sky.SetRainbow(weather.Rainbow, weather.RainFront);
+        skyOrbs.Refresh(clock, weather.Cloud, view, HoloColor);
         light.Ambient += FlashColor * FlashLight * flash;    // after the sky's colors, which take their own glow in horizon.fs
         EnsureTargetSize((int)(width * scale), (int)(height * scale));
         Phases.Mark("sky and target");
@@ -231,7 +219,7 @@ public class HologramRenderer
         ChatMessages.PrepareTextures();
         if (mode.InStore) storeRenderer.PrepareLettering(store.Keeper.Name);
         Phases.Mark("label textures");
-        if (projector.Showing && !designer.IsOpen) worldDrawer.Shadows.Refresh(view, light, Weather.Instance.Cloud);
+        if (projector.Showing) worldDrawer.Shadows.Refresh(view, light, weather.Cloud);
         if (projector.Showing) hawkSilhouette.Refresh();
         Phases.Mark("ground shadows");
         if (mode.InStore && projector.Showing) DrawGardenCamera(view, selected);
@@ -257,15 +245,14 @@ public class HologramRenderer
                     }
                     else
                     {
-                        worldDrawer.DrawFloor(view, plain: designer.IsOpen);
+                        worldDrawer.DrawFloor(view);
                         // The sun and moon: only in the room view, fading as the camera dives in and while the scene switches
-                        if (!designer.IsOpen) skyOrbs.Draw(camera, view, projector.Cube * (1f - immersion) * (1f - mode.Swallow));
-                        if (designer.IsOpen) designer.DrawPreview(view);
-                        else worldDrawer.DrawContents(view, view.SceneToBox(camera.Position), selected, hovered, Palette.ToColor(HoloColor));
+                        skyOrbs.Draw(camera, view, projector.Cube * (1f - immersion) * (1f - mode.Swallow));
+                        worldDrawer.DrawContents(view, view.SceneToBox(camera.Position), selected, hovered, Palette.ToColor(HoloColor));
                     }
                     fieldEdges.Draw(view.HalfWidth, view.Height, ringYaw, CurtainHeight, projector.Cube, HoloColor, WallStrength, camera.Position,
                                     shown: 1f - immersion);
-                    if (!designer.IsOpen && !mode.InStore) ChatMessages.DrawMarksAndSleepers(camera, view, HoloColor);
+                    if (!mode.InStore) ChatMessages.DrawMarksAndSleepers(camera, view, HoloColor);
                 Raylib.EndMode3D();
                 Rlgl.SetLineWidth(1f);
             }
@@ -316,7 +303,7 @@ public class HologramRenderer
         Phases.Mark("glow and scanlines");
 
         // 4. The labels, seen through the hologram's camera
-        if (projector.Showing && !designer.IsOpen && !mode.InStore)
+        if (projector.Showing && !mode.InStore)
         {
             Raylib.BeginMode3D(camera);
                 ChatMessages.DrawText(camera, view);
@@ -427,7 +414,7 @@ public class HologramRenderer
     // edges: whether things near the walls get the edge look (off for the store, whose floor runs into the fog).
     // observer: how far the camera has stepped into the garden (the Hologram View). The edge look fades away with it
     // (no wall should show), the fog moves out past the walls (see hologram.fs), and its haze becomes the sky's horizon color.
-    // clouds: whether the drifting clouds' shadows fall here (not in the store, which has a roof, nor in the Designer).
+    // clouds: whether the drifting clouds' shadows fall here (not in the store, which has a roof).
     // The Hawk's Shadow falls in the same places.
     private void SetHologramUniforms(Camera3D camera, ViewWindow view, float swallow, float reveal, bool edges = true, float observer = 0f,
                                      bool clouds = true)
@@ -438,7 +425,7 @@ public class HologramRenderer
         // morning isn't framed in teal. Midday and full night keep their haze. twilight peaks at golden hour and halfway into the dark.
         float twilight = MathF.Max(light.Golden, 4f * light.Darkness * (1f - light.Darkness));
         haze = Vector3.Lerp(haze, sky.Horizon * TwilightSkyHaze, twilight * TwilightSkyShare);
-        if (weatherShows) haze = Weather.Instance.Haze(haze, light);    // grayer under rain clouds
+        haze = Weather.Instance.Haze(haze, light);    // grayer under rain clouds
         haze = Vector3.Lerp(haze, sky.Horizon, observer);               // standing in the garden, things fade into the sky
         haze += FlashColor * FlashHaze * flash;                         // a lightning strike glows in the fog
         Vector3 lightDir = Vector3.Transform(light.Direction, Matrix4x4.CreateRotationY(view.Yaw));
@@ -448,7 +435,7 @@ public class HologramRenderer
         // and mostly gone at night
         float cover = 0f, shadow = 0f;
         Vector2 drift = Vector2.Zero;
-        if (clouds && weatherShows)
+        if (clouds)
         {
             Weather weather = Weather.Instance;
             cover = weather.Cover;
@@ -458,7 +445,7 @@ public class HologramRenderer
         // The Hawk's Shadow, while one is overhead (only in the bird world, where the clouds' shadows fall too)
         Vector4 hawk = Vector4.Zero;
         Vector2 hawkDir = Vector2.UnitY;
-        if (clouds && weatherShows && HawkShadow.Active is HawkShadow h)
+        if (clouds && HawkShadow.Active is HawkShadow h)
         {
             hawk = new Vector4(h.Position.X, h.Position.Y, HawkWingspan, h.Strength);
             hawkDir = h.Direction;

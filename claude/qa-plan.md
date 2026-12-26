@@ -31,7 +31,6 @@ Run the game and check:
 - [ ] F toggles fullscreen and back; F9 saves a screenshot (a line in the Bird Log)
 - [ ] P, 1/2/3 and -/+ change the speed, and the right speed button lights
 - [ ] Pause menu (Esc) opens and closes; Settings changes stick after a restart
-- [ ] (Shelved 2026-12-22, skip) Birb Designer opens, edits, saves, and loads a birb (its preview stays clear and bright, even in rain); its Species dropdown lists every species
 - [ ] Game closes cleanly
 
 Anything that fails goes in the bug log (section 6) before you fix it. If it's broken and you can't fix it in about 20 minutes, discard changes and try a smaller step.
@@ -49,7 +48,6 @@ Everything in the smoke test, plus the edge cases where bugs like to hide:
 - [ ] Select a bathing bird: the ring and its name tag look right while it's low in the water
 - [ ] Try to set a feeder down at the water's edge: "Too close to the water."
 - [ ] Press the rocker or the logo during a start-up or scene change. Nothing doubles up
-- [ ] Open the Designer (B) from the store: the box fogs back to the birds and the rocker follows. Open it from inside the Hologram View: the view closes first
 - [ ] Inside the Hologram View: turn all the way round and look straight down (no wall or corner line), pan to the world's edge (grass fades out, nothing beyond), try night and rain, watch draw ms
 - [ ] Lots of birds: does it slow down? (FPS, update ms and draw ms in the Tab panel)
 - [ ] Lots of seed down: draw ms stays about the same (grains are drawn in two batches)
@@ -64,7 +62,6 @@ Everything in the smoke test, plus the edge cases where bugs like to hide:
 - [ ] Resize the window, minimize it, Alt-Tab away and back, toggle fullscreen (both types)
 - [ ] Leave it running 10+ minutes. Still smooth? Do birds bunch up or vanish? Do sprouts come up, get pecked and die back? Does anyone get stuck at the pool's edge or a puddle?
 - [ ] Quit and relaunch: birds (traits, names, looks, needs, naps, records), rocks, the pool, feeders, seed heaps, sprouts, feather counts, loose feathers, the view and the weather come back the same; a bird that was bathing is on the shore; the next new bird of a kind gets the next number
-- [ ] Designer: save with a long name, an odd name, overwrite an existing birb
 - [ ] Spend all your feathers and try to buy something (a refusal in the log, nothing goes negative)
 - [ ] Release copy ("Build Birb Cube.bat"): starts from the Desktop shortcut, saves next to `BirbCube.exe`, the radio finds its music, the rain sound plays
 
@@ -114,7 +111,7 @@ Once a week, Thursday afternoon after the token reset. Full passes so far: sessi
 - `WebStations.cs` (535) and `RadioPlayer.cs` (557): check whether the saved-stations part of `WebStations` is its own job.
 
 **Long but one job (left whole on purpose):** `Tv.cs` (760), `StoreRenderer.cs` (518), `Backdrop.cs` (495), `Radio.cs` (484), `Hands.cs` (422), `BirbAnimator.cs` (413).
-**Shelved (don't split):** `BirbDesigner.cs` (746), see card `designershelf`.
+**Shelved:** none in the build.
 **Stand-in (to be replaced by in-world controls):** `BucketPanel.cs` (508).
 
 Always commit before a de-tangling pass. Restructuring should change zero behavior, so the smoke test should pass the same afterward.

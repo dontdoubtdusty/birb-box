@@ -1,7 +1,5 @@
-// How a birb's movements look: the numbers BirbAnimator uses for one birb.
-// Saved with the birb's shape, so each design can move in its own way.
+// How a birb's movements look: the numbers BirbAnimator uses for one build of bird (BirdFrame.cs).
 // Angles are degrees. HopHeight is in world units; HeadBob is in birb units.
-// The three presets at the bottom are the built-in families' movements; StarterBirbs and recipes (PartKit) copy them.
 public class MotionStyle
 {
     public float HopHeight = 0.12f;    // how high each hop goes
@@ -14,10 +12,8 @@ public class MotionStyle
     public float LookStep = 0.7f;      // seconds between head turns (smaller = more jittery)
     public float TailFlick = 35f;      // tail flick after landing
 
-    public MotionStyle Copy() => (MotionStyle)MemberwiseClone();
-
-    // PRESETS: copy before changing (Perky.Copy()), since these are shared.
-    public static readonly MotionStyle Perky = new MotionStyle();    // the Emberwing's: the defaults above
+    // Shared by every bird that moves this way, so never change one while the game runs.
+    public static readonly MotionStyle Perky = new MotionStyle();    // the Emberwing's and the jays': the defaults above
     public static readonly MotionStyle Steady = new MotionStyle      // the Dusk Dove's: slow wings, a strong head bob
     {
         HeadBob = 0.18f, StepSwing = 22f, FlapSpeed = 14f, FlapAngle = 50f, LookAngle = 35f, LookStep = 1.1f,

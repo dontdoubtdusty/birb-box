@@ -316,7 +316,7 @@ public static partial class CheckShots
         Bird Add(Species kind, float x, int visits, bool flying)
         {
             Bird first = new Bird(kind, kind.Name);
-            first.UseLook(kind.BuiltInLooks[0]);
+            first.UseLook(kind.Looks[0]);
             BirdSave save = first.ToSave();
             (save.Visits, save.Hunger, save.Thirst, save.Rest) = (flying ? visits - 1 : visits, 1f, 1f, 1f);
             save.Traits = new();
@@ -451,7 +451,7 @@ public static partial class CheckShots
                 foreach ((Species kind, float x) in new[] { (Species.Emberwing, -0.7f), (Species.DuskDove, 0.7f) })
                 {
                     Bird first = new Bird(kind, $"Timid {kind.Name}");
-                    first.UseLook(kind.BuiltInLooks[0]);
+                    first.UseLook(kind.Looks[0]);
                     BirdSave save = first.ToSave();
                     (save.Visits, save.Hunger, save.Thirst, save.Rest) = (1, 1f, 1f, 1f);
                     save.Traits = new() { Trait.FaintHearted };

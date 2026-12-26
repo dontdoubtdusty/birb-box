@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- tools\BirbCheck draws the birds and props with the game's own code -->
+    <InternalsVisibleTo Include="BirbCheck" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- tools\ holds Claude's screenshot driver, a separate program with its own Main, and shelved\ features put away
          for now (see the README there); keep both out of the game -->
     <Compile Remove="tools\**" />

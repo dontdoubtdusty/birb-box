@@ -24,6 +24,6 @@ Drag sideways: turn the cube                Drag up/down: tilt
 Wheel: zoom                                 Double-click the cube: Hologram View (again: leave)
 Hold right mouse: pour seed                 Click a bird: select it     WASD: pan
 P or Space: pause                           1 / 2 / 3: speed            F: fullscreen
-B: Birb Designer                            F9: screenshot              Tab: tools panel
+F9: screenshot                              Tab: tools panel
 
 If it crashes, a crash.txt appears next to the game with the details.

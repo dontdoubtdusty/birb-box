@@ -1,0 +1,2540 @@
+diff --git a/Ambience.cs b/Ambience.cs
+index fcdd07d..8b9c2cd 100644
+--- a/Ambience.cs
++++ b/Ambience.cs
+@@ -11,7 +11,7 @@ public static class Ambience
+     // LOUDNESS. The files are already quiet (the bed sits at about -31 dBFS), so these stay near 1 at most.
+     private const float BedVolume = 0.6f;
+     private const float ShotVolume = 0.7f;
+-    private const float QuietShare = 0.4f;         // while the Esc menu or the Designer is open
++    private const float QuietShare = 0.4f;         // while the Esc menu is open
+     private const float RainDuck = 0.8f;           // how much of it a downpour covers up
+     private const float RadioDuck = 0.5f;          // how much a loud radio covers up
+     private const float FadeRate = 1.5f;           // how quickly it eases in and out, per second
+diff --git a/BirbAnimator.cs b/BirbAnimator.cs
+index 4eec41b..83664c5 100644
+--- a/BirbAnimator.cs
++++ b/BirbAnimator.cs
+@@ -95,7 +95,7 @@ public partial class BirbAnimator
+                 Pose = bird.Pose,
+                 Clock = Rng.Range(0f, 10f),
+                 Chance = new GameRandom(bird.EntityID),
+-                LastYaw = PoseMotion(bird.Pose, 0f, bird.PosePhase, bird.Shape.Style).HeadYaw,
++                LastYaw = PoseMotion(bird.Pose, 0f, bird.PosePhase, bird.Frame.Style).HeadYaw,
+                 NextAct = Rng.Range(IdleGapMin, IdleGapMax),
+             };
+             a.NextBlink = a.Chance.Range(0f, BlinkGapMax);
+@@ -113,7 +113,7 @@ public partial class BirbAnimator
+         }
+         a.Blend = MathF.Min(1f, a.Blend + dt / BlendTime);
+ 
+-        MotionStyle style = bird.Shape.Style;
++        MotionStyle style = bird.Frame.Style;
+         BirbMotion target = PoseMotion(a.Pose, a.Clock, bird.PosePhase, style);
+         a.Shown = BirbMotion.Lerp(a.From, target, MathEx.Smooth(a.Blend));
+ 
+@@ -307,11 +307,11 @@ public partial class BirbAnimator
+ 
+     // The motion a pose aims for, with no blending. time: seconds; phase: the bird's PosePhase (its hop and peck rhythm, or
+     // how far through a greeting, relief or delight it is, 0 to 1).
+-    // Static so the Birb Designer can preview a pose without a real bird.
++    // Static so the shopkeeper can use it without being a real bird.
+     public static BirbMotion PoseMotion(BirdPose pose, float time, float phase, MotionStyle style)
+     {
+         BirbMotion m = new BirbMotion();
+-        if (pose is BirdPose.Greet or BirdPose.Relief or BirdPose.Delight) phase -= MathF.Floor(phase);    // the Designer runs them over and over
++        if (pose is BirdPose.Greet or BirdPose.Relief or BirdPose.Delight) phase -= MathF.Floor(phase);
+         float peck = MathF.Abs(MathF.Sin(phase));    // 0 to 1 and back for each peck
+ 
+         switch (pose)
+diff --git a/BirbMotion.cs b/BirbMotion.cs
+index 939a099..1421e0b 100644
+--- a/BirbMotion.cs
++++ b/BirbMotion.cs
+@@ -52,58 +52,51 @@ public struct BirbMotion
+     }
+ }
+ 
++// The parts of a bird that turn around a joint as a whole. The wings, eyes and beak are placed by BirdSculptDrawing.
++public enum BirdPart { Body, Head, Tail, Leg }
++
++// Where a part turns, in birb units from the bird's middle.
++public readonly record struct BirdJoint(BirdPart Part, Vector3 At)
++{
++    // Which side of the bird it is on: 1 for left (+X), -1 for right.
++    public float Side => At.X >= 0f ? 1f : -1f;
++}
++
+ // How a motion moves one part. Apart from the rest of BirbAnimator so tools/BirbCheck can use it without the game.
+ public partial class BirbAnimator
+ {
+     // ---------------- PARTS ----------------
+ 
+-    // How one part is moved by the motion, turning around its own joint. Its parents are added by BirbBuilder.
+-    public static Matrix4x4 PartMotion(BirbPart part, BirbMotion m)
++    // How one part is moved by the motion, turning around its own joint. BirdSculptDrawing adds what the part hangs from.
++    public static Matrix4x4 PartMotion(BirdJoint joint, BirbMotion m)
+     {
+         Matrix4x4 turn;
+         Vector3 move = Vector3.Zero;
+ 
+-        switch (part.Role)
++        switch (joint.Part)
+         {
+-            case PartRole.Body:
++            case BirdPart.Body:
+                 // Squash, stretch and fluff scale the body (and everything hanging from it) around its bottom
+                 float tall = (1f + m.Squash) * (1f + m.Fluff);
+                 float wide = (1f - m.Squash * 0.5f) * (1f + m.Fluff);
+                 turn = Then(Raymath.MatrixScale(wide, tall, wide), TurnX(m.BodyPitch));
+                 move = new Vector3(0f, m.BodyLift, 0f);
+                 break;
+-            case PartRole.Head:
++            case BirdPart.Head:
+                 turn = Then(Then(TurnX(m.HeadPitch), TurnZ(m.HeadTilt)), TurnY(m.HeadYaw));
+                 move = new Vector3(0f, 0f, m.HeadForward);
+                 break;
+-            case PartRole.Beak:
+-                turn = TurnX(m.BeakDip);
+-                break;
+-            case PartRole.Wing:
+-                // swing out to the side, then flap up and down; the right wing does the mirror image.
+-                // An idle stretch reaches only the left wing out.
+-                float spread = m.WingSpread + (part.Side > 0f ? m.WingStretch : 0f);
+-                turn = Then(TurnY(-spread * part.Side), TurnZ(m.WingFlap * part.Side));
+-                break;
+-            case PartRole.Eye:
+-                // A blink flattens the eye toward its middle (the eye's joint is at its bottom)
+-                float open = 1f - 0.9f * m.EyeClose;
+-                turn = Raymath.MatrixScale(1f, open, 1f);
+-                move = new Vector3(0f, part.Scale.Y * (1f - open), 0f);
+-                break;
+-            case PartRole.Tail:
++            case BirdPart.Tail:
+                 turn = Then(TurnX(m.TailPitch), TurnY(-m.TailYaw));    // the tail points back, so its left is a negative turn
+                 break;
+-            case PartRole.Leg:
++            default:    // a leg
+                 // forward is a negative turn; a scratch lifts only the left leg
+-                turn = TurnX(m.LegTuck - m.LegSwing * part.Side - (part.Side > 0f ? m.LegLift : 0f));
++                turn = TurnX(m.LegTuck - m.LegSwing * joint.Side - (joint.Side > 0f ? m.LegLift : 0f));
+                 break;
+-            default:
+-                return Matrix4x4.Identity;
+         }
+ 
+         // To turn around the joint: move the joint to the origin, turn, then move it back (plus any extra move).
+-        Vector3 j = part.Offset;
++        Vector3 j = joint.At;
+         return Then(Then(Raymath.MatrixTranslate(-j.X, -j.Y, -j.Z), turn),
+                     Raymath.MatrixTranslate(j.X + move.X, j.Y + move.Y, j.Z + move.Z));
+     }
+diff --git a/Bird.cs b/Bird.cs
+index 6995d10..41ecdc0 100644
+--- a/Bird.cs
++++ b/Bird.cs
+@@ -13,8 +13,8 @@ public partial class Bird : Entity
+     public bool IsNamed { get; private set; }      // the player renamed it
+     public int Visits { get; private set; } = 1;   // 2 and up: a regular that came back
+     public Species Species { get; private set; }       // its kind (see Birds.cs)
+-    public BirdLook Look { get; private set; }         // its shape and base size: built in, or a Birb Designer save
+-    public BirbShape Shape => Look.Shape;
++    public BirdLook Look { get; private set; }         // its storybook bird and base size
++    public BirdFrame Frame => Look.Sculpt.Frame;
+     public BoundingBox Bounds { get; private set; }    // around the shape, before Size is applied
+ 
+     // PERSONALITY (see Traits.cs): rolled on its first arrival, kept for life, saved.
+@@ -74,7 +74,7 @@ public partial class Bird : Entity
+     // STATE
+     public BirdState State { get; set; } = BirdState.Wandering;
+     public BirdPose Pose { get; set; } = BirdPose.Idle;    // set by the mover, drawn by BirbAnimator
+-    public Gait Gait => Shape.Gait;
++    public Gait Gait => Frame.Gait;
+     public Food? TargetFood { get; set; }
+     public Vector3? EatingAt => State == BirdState.Eating ? perchSpot : null;    // its place at a feeder, taken as soon as it flies up to it
+     private Vector3? perchSpot;                     // where it stands while eating at a feeder
+@@ -126,44 +126,10 @@ public partial class Bird : Entity
+     public void UseLook(BirdLook look)
+     {
+         Look = look;
+-        Bounds = Shape.GetBounds();
++        Bounds = Frame.Box;
+         Size = look.Size * Build;
+         GroundY = -Bounds.Min.Y * Size;
+-        Body = BirdBody.Of(Shape, Bounds).Scaled(Size);
+-    }
+-
+-    // After a design is saved again in the Designer: a bird wearing it switches to the new version.
+-    // A bird standing on the ground stays on the ground, even if the new version stands taller or shorter.
+-    public void RefreshLook()
+-    {
+-        if (Look.File == null) return;
+-        BirdLook? fresh = Species.Looks.Find(look => Birds.SameFile(look.File, Look.File));
+-        if (fresh == null || fresh == Look) return;
+-
+-        bool onGround = !IsFlying;
+-        UseLook(fresh);
+-        if (onGround) Position = new Vector3(Position.X, StandY(Position.X, Position.Z), Position.Z);
+-    }
+-
+-    // After a recipe Reload changed its look in place: measures the shape again, keeping a standing bird on the ground.
+-    public void Remeasure()
+-    {
+-        bool onGround = !IsFlying;
+-        UseLook(Look);
+-        if (onGround) Position = new Vector3(Position.X, StandY(Position.X, Position.Z), Position.Z);
+-    }
+-
+-    // The look a save names: its Designer file if that still belongs to this species, otherwise a built-in look by number.
+-    // A design that was deleted or moved to another species gives a random look of this species instead.
+-    private BirdLook SavedLook(string? file, int index)
+-    {
+-        if (file != null)
+-        {
+-            return Species.Looks.Find(look => Birds.SameFile(look.File, file)) ?? Species.Looks[Rng.Next(Species.Looks.Count)];
+-        }
+-        List<BirdLook> builtIn = Species.BuiltInLooks;
+-        if (builtIn.Count == 0) return Species.Looks[Rng.Next(Species.Looks.Count)];    // a Designer species has only designs
+-        return builtIn[Math.Clamp(index, 0, builtIn.Count - 1)];
++        Body = Frame.Body.Scaled(Size);
+     }
+ 
+     // A size, shade and warmth of its own. Its traits can lean the size (Trencherbirds bigger, Dainty birds smaller).
+@@ -206,8 +172,7 @@ public partial class Bird : Entity
+     {
+         Type = Species.Key,
+         Name = Name,
+-        ShapeIndex = Math.Max(0, Species.BuiltInLooks.IndexOf(Look)),
+-        ShapeFile = Look.File,
++        ShapeIndex = Math.Max(0, Species.Looks.IndexOf(Look)),
+         Position = Position,
+         Speed = Speed,
+         Heading = Heading,
+@@ -248,7 +213,7 @@ public partial class Bird : Entity
+         Species species = Birds.Find(save.Type) ?? throw new InvalidDataException($"no species {save.Type}");
+         Bird bird = new Bird(species, save.Name);
+         if (save.Build > 0f) bird.SetLooks(save.Build, save.Shade, save.Warmth);
+-        bird.UseLook(bird.SavedLook(save.ShapeFile, save.ShapeIndex));
++        bird.UseLook(species.Looks[Math.Clamp(save.ShapeIndex, 0, species.Looks.Count - 1)]);
+         bird.Position = save.Position;
+         bird.Speed = save.Speed;
+         bird.Heading = save.Heading;
+diff --git a/BirdBody.cs b/BirdBody.cs
+index 4791c09..d01e8b3 100644
+--- a/BirdBody.cs
++++ b/BirdBody.cs
+@@ -1,41 +1,10 @@
+ using System.Numerics;
+-using Raylib_cs;
+ 
+ // The room a bird's body takes up on the ground: a line from its rump to its breast with a thickness, seen from above
+-// (a pill shape). Measured from the bird's own parts, so it fits any species and any Designer bird.
++// (a pill shape). Each build has its own (BirdFrame.cs), so it fits any species.
+ // The tail and the beak stick out of it: feathers may brush, bodies may not.
+ public readonly record struct BirdBody(float Back, float Front, float Radius)
+ {
+-    // From the parts, in birb units. A design with no Body part uses the middle of the box around it.
+-    public static BirdBody Of(BirbShape shape, BoundingBox bounds)
+-    {
+-        float left = float.MaxValue, right = float.MinValue, back = float.MaxValue, front = float.MinValue;
+-        foreach (BirbPart part in shape.Parts)
+-        {
+-            if (part.Role is not (PartRole.Body or PartRole.Head)) continue;
+-            BoundingBox box = PartLibrary.GetBounds(part.Mesh);
+-            Matrix4x4 m = part.LocalMatrix();
+-            for (int corner = 0; corner < 8; corner++)
+-            {
+-                Vector3 p = Raymath.Vector3Transform(new Vector3(
+-                    (corner & 1) == 0 ? box.Min.X : box.Max.X,
+-                    (corner & 2) == 0 ? box.Min.Y : box.Max.Y,
+-                    (corner & 4) == 0 ? box.Min.Z : box.Max.Z), m);
+-                left = MathF.Min(left, p.X);
+-                right = MathF.Max(right, p.X);
+-                back = MathF.Min(back, p.Z);
+-                front = MathF.Max(front, p.Z);
+-            }
+-        }
+-        if (left > right)
+-        {
+-            Vector3 middle = (bounds.Min + bounds.Max) / 2f, half = (bounds.Max - bounds.Min) / 4f;
+-            (left, right, back, front) = (middle.X - half.X, middle.X + half.X, middle.Z - half.Z, middle.Z + half.Z);
+-        }
+-        float radius = MathF.Min((right - left) / 2f, (front - back) / 2f);
+-        return new BirdBody(back + radius, front - radius, radius);
+-    }
+-
+     // The same body at a bird's size.
+     public BirdBody Scaled(float size) => new(Back * size, Front * size, Radius * size);
+ 
+diff --git a/BirdSculpt.cs b/BirdSculpt.cs
+index 7a51fda..55df11c 100644
+--- a/BirdSculpt.cs
++++ b/BirdSculpt.cs
+@@ -8,6 +8,7 @@ using Raylib_cs;
+ public class BirdSculpt
+ {
+     public string Model;       // the file names in resources/birds start with this ("cardinal", "dove", "finch", "jay", "greenjay")
++    public BirdFrame Frame;    // its size, reach and way of moving
+     public Color Main;         // body, head and crest
+     public Color Mark;         // face mask, cheek dash or black cap
+     public Color Pale;         // breast and belly
+@@ -23,9 +24,10 @@ public class BirdSculpt
+     public Color? WingEdge;    // pale edges on wing and tail feathers
+     public Color? Lid;         // the shut eyelid; null takes the body's color
+ 
+-    public BirdSculpt(string model, Color main, Color mark, Color pale, Color wing, Color wingDark, Color beak, Color leg)
++    public BirdSculpt(string model, BirdFrame frame, Color main, Color mark, Color pale, Color wing, Color wingDark, Color beak, Color leg)
+     {
+         Model = model;
++        Frame = frame;
+         Main = main;
+         Mark = mark;
+         Pale = pale;
+@@ -35,47 +37,43 @@ public class BirdSculpt
+         Leg = leg;
+     }
+ 
+-    public static readonly BirdSculpt EmberwingCock = new("cardinal",
++    public static readonly BirdSculpt EmberwingCock = new("cardinal", BirdFrame.Cardinal,
+         main: Rgb(196, 30, 34), mark: Rgb(28, 23, 27), pale: Rgb(214, 66, 50),
+         wing: Rgb(150, 34, 42), wingDark: Rgb(92, 26, 36), beak: Rgb(222, 78, 36), leg: Rgb(140, 88, 72))
+         { WingEdge = Rgb(196, 62, 58) };
+ 
+-    public static readonly BirdSculpt EmberwingHen = new("cardinal",
++    public static readonly BirdSculpt EmberwingHen = new("cardinal", BirdFrame.Cardinal,
+         main: Rgb(150, 102, 66), mark: Rgb(112, 84, 68), pale: Rgb(206, 150, 98),
+         wing: Rgb(160, 58, 40), wingDark: Rgb(92, 36, 32), beak: Rgb(222, 78, 36), leg: Rgb(140, 88, 72))
+         { Cap = Rgb(178, 52, 38), WingEdge = Rgb(196, 112, 76) };
+ 
+     // The first rare recolor: a rare species that wears a common one's model in colors of its own (the Emberwing's here).
+-    public static readonly BirdSculpt Frostcrest = new("cardinal",
++    public static readonly BirdSculpt Frostcrest = new("cardinal", BirdFrame.Cardinal,
+         main: Rgb(48, 96, 206), mark: Rgb(20, 22, 44), pale: Rgb(150, 176, 216),
+         wing: Rgb(38, 72, 172), wingDark: Rgb(26, 36, 96), beak: Rgb(176, 180, 190), leg: Rgb(110, 104, 122))
+         { Cap = Rgb(186, 200, 222), WingEdge = Rgb(92, 128, 206) };
+ 
+-    public static readonly BirdSculpt DuskDove = new("dove",
++    public static readonly BirdSculpt DuskDove = new("dove", BirdFrame.Dove,
+         main: Rgb(150, 98, 72), mark: Rgb(40, 28, 30), pale: Rgb(194, 108, 106),
+         wing: Rgb(132, 92, 72), wingDark: Rgb(48, 36, 40), beak: Rgb(52, 46, 52), leg: Rgb(200, 84, 92))
+         { Cap = Rgb(116, 98, 104), Vent = Rgb(206, 158, 122), WingTint = Rgb(108, 104, 122), WingEdge = Rgb(206, 180, 168) };
+ 
+-    public static readonly BirdSculpt Gildfinch = new("finch",
++    public static readonly BirdSculpt Gildfinch = new("finch", BirdFrame.Finch,
+         main: Rgb(206, 142, 8), mark: Rgb(26, 23, 27), pale: Rgb(216, 162, 22),
+         wing: Rgb(34, 30, 34), wingDark: Rgb(200, 190, 180), beak: Rgb(232, 126, 62), leg: Rgb(176, 104, 74))
+         { Vent = Rgb(232, 214, 190), WingTint = Rgb(206, 142, 8) };
+ 
+     // From the owner's approved photos (../birb-references/blue-jay)
+-    public static readonly BirdSculpt BrambleJay = new("jay",
++    public static readonly BirdSculpt BrambleJay = new("jay", BirdFrame.Jay,
+         main: Rgb(78, 88, 162), mark: Rgb(24, 22, 30), pale: Rgb(172, 134, 128),
+         wing: Rgb(26, 78, 178), wingDark: Rgb(22, 22, 36), beak: Rgb(38, 34, 40), leg: Rgb(52, 44, 50))
+         { Vent = Rgb(198, 176, 174), WingTint = Rgb(70, 82, 158), WingEdge = Rgb(200, 178, 176), Lid = Rgb(176, 158, 158) };
+ 
+     // From the owner's approved photos (../birb-references/green-jay)
+-    public static readonly BirdSculpt Verdewing = new("greenjay",
++    public static readonly BirdSculpt Verdewing = new("greenjay", BirdFrame.GreenJay,
+         main: Rgb(96, 128, 34), mark: Rgb(24, 22, 28), pale: Rgb(200, 172, 40),
+         wing: Rgb(72, 114, 32), wingDark: Rgb(36, 52, 34), beak: Rgb(40, 36, 42), leg: Rgb(86, 78, 84))
+         { Cap = Rgb(54, 84, 196), Vent = Rgb(214, 156, 14), WingTint = Rgb(22, 104, 122), WingEdge = Rgb(214, 160, 16), Lid = Rgb(54, 84, 196) };
+ 
+-    // The storybook look for a species whose designs are files (resources/birbs), by its key; null leaves it a part bird.
+-    // The design's parts still set its size and reach.
+-    public static BirdSculpt? ForSpecies(string key) => Birds.SameKey(key, "BrambleJay") ? BrambleJay : Birds.SameKey(key, "Verdewing") ? Verdewing : null;
+-
+     private static Color Rgb(int r, int g, int b) => new Color(r, g, b, 255);
+ }
+diff --git a/BirdSculptDrawing.cs b/BirdSculptDrawing.cs
+index 670bc6d..4a7d8e7 100644
+--- a/BirdSculptDrawing.cs
++++ b/BirdSculptDrawing.cs
+@@ -3,12 +3,10 @@ using System.Text.Json;
+ using Raylib_cs;
+ 
+ // Loads the storybook birds' models (resources/birds) and draws a BirdSculpt posed by a BirbMotion.
+-// The movements are the part birds' own: BirbAnimator.PartMotion turns a few stand-in parts that only mark joints.
++// BirbAnimator.PartMotion says how each part turns around its joint.
+ // Draws with its own shader pair, bird.vs (bends the neck) and hologram.fs (built with STORYBOOK: flat light and colors).
+ public static class BirdSculptDrawing
+ {
+-    public static bool Enabled = true;    // Tab panel, Hologram, "Storybook birds": off shows the old part birds, to compare
+-
+     private const string Folder = "birds";
+     private const float OpenAt = 14f;          // degrees of wing spread where the folded wing is swapped for the open one
+     private const float FullSpread = 80f;      // the spread an open wing is modeled at
+@@ -38,14 +36,14 @@ public static class BirdSculptDrawing
+         public Vector3 Eye, EyeOut, Shoulder;
+         public float EyeSize;
+         public bool EyeRing;
+-        public BirbPart Head = null!;
++        public BirdJoint Head;
+     }
+ 
+-    // Joints every model shares (they are only data for PartMotion; nothing draws them)
+-    private static readonly BirbPart body = Joint(PartRole.Body, new Vector3(0f, -0.72f, 0f));
+-    private static readonly BirbPart tail = Joint(PartRole.Tail, new Vector3(0f, 0.02f, -0.82f));
+-    private static readonly BirbPart leftLeg = Joint(PartRole.Leg, new Vector3(0.23f, -0.45f, -0.05f));
+-    private static readonly BirbPart rightLeg = Joint(PartRole.Leg, new Vector3(-0.23f, -0.45f, -0.05f));
++    // Joints every model shares
++    private static readonly BirdJoint body = new(BirdPart.Body, new Vector3(0f, -0.72f, 0f));
++    private static readonly BirdJoint tail = new(BirdPart.Tail, new Vector3(0f, 0.02f, -0.82f));
++    private static readonly BirdJoint leftLeg = new(BirdPart.Leg, new Vector3(0.23f, -0.45f, -0.05f));
++    private static readonly BirdJoint rightLeg = new(BirdPart.Leg, new Vector3(-0.23f, -0.45f, -0.05f));
+ 
+     private static readonly Dictionary<string, Sculpted> birds = new();
+     private static Model ball, eyeball, wingOpen, leg;    // eyeball: the ball again with finer sides, round even up close
+@@ -55,7 +53,7 @@ public static class BirdSculptDrawing
+     private static Shader shader;
+     private static int locMain, locMark, locPale, locCap, locVent, locNeck, locAxis, locAngle, locMove, locEye, locEyeShine;
+ 
+-    // A bird with a file missing is left out, and Shows then says no, so its part bird is drawn instead.
++    // A bird with a file missing is left out: it can't be seen, and the log says which file to put back.
+     public static void Load(Shader birdShader)
+     {
+         if (!HasParts("the storybook birds", "ball", "wing_open", "leg")) return;
+@@ -91,7 +89,7 @@ public static class BirdSculptDrawing
+                 WingFolded = LoadPart(name + "_wing_folded"), Tail = LoadPart(name + "_tail"),
+                 WingOpen = HasPart(name + "_wing_open") ? LoadPart(name + "_wing_open") : null,
+                 Eye = At(spots.Eye), EyeOut = At(spots.EyeOut), Shoulder = At(spots.Shoulder), EyeSize = spots.EyeSize, EyeRing = spots.EyeRing,
+-                Head = Joint(PartRole.Head, At(spots.Neck)),
++                Head = new BirdJoint(BirdPart.Head, At(spots.Neck)),
+             };
+         }
+         loaded = true;
+@@ -110,22 +108,27 @@ public static class BirdSculptDrawing
+         loaded = false;
+     }
+ 
+-    // Whether this shape is drawn as its storybook bird right now.
+-    public static bool Shows(BirbShape shape) => Enabled && shape.Sculpt != null && birds.ContainsKey(shape.Sculpt.Model);
++    // Draws a bird in the scene. position: where its middle goes. yaw: radians, 0 = facing +Z. scale: birb units to scene
++    // units (the bird's Size times the view's Zoom). tint is multiplied onto every color (plumage and the selection highlight).
++    public static void Draw(BirdSculpt look, Vector3 position, float yaw, float scale, Color tint, BirbMotion motion)
++    {
++        Matrix4x4 placeBird = Then(Then(Raymath.MatrixScale(scale, scale, scale), Raymath.MatrixRotateY(yaw)),
++                                   Raymath.MatrixTranslate(position.X, position.Y, position.Z));
++        Draw(look, placeBird, look.Frame.Box.Min.Y, tint, motion);
++    }
+ 
+-    // placeBird: birb units into the scene, as BirbBuilder places the part birds. bottom: how low the part bird's feet
+-    // reach, so both stand on the same ground. tint is multiplied onto every color (plumage and the selection highlight).
++    // placeBird: birb units into the scene. bottom: how far below the bird's middle its feet stand.
+     public static void Draw(BirdSculpt look, Matrix4x4 placeBird, float bottom, Color tint, BirbMotion motion)
+     {
+-        Sculpted b = birds[look.Model];
++        if (!birds.TryGetValue(look.Model, out Sculpted? b)) return;
+         Matrix4x4 place = Then(Raymath.MatrixTranslate(0f, bottom - feet, 0f), placeBird);
+         Matrix4x4 onBody = Then(BirbAnimator.PartMotion(body, motion), place);
+         Matrix4x4 onHead = Then(BirbAnimator.PartMotion(b.Head, motion), onBody);
+ 
+-        BendNeck(b.Head.Offset, motion);
++        BendNeck(b.Head.At, motion);
+         SetColors(look.Main, look.Mark, look.Pale, look.Cap, look.Vent);
+         DrawPart(b.Torso, onBody, tint);
+-        BendNeck(b.Head.Offset, default);    // every other part is moved whole
++        BendNeck(b.Head.At, default);    // every other part is moved whole
+ 
+         SetColors(look.Beak);
+         DrawPart(b.Beak, onHead, tint);
+@@ -247,7 +250,7 @@ public static class BirdSculptDrawing
+     private static bool HasParts(string what, params string[] names)
+     {
+         string? missing = names.FirstOrDefault(name => !HasPart(name));
+-        if (missing != null) EventLog.Add($"{missing}.glb is missing from resources/{Folder}; {what} can't be drawn, so the old part birds are used.");
++        if (missing != null) EventLog.Add($"{missing}.glb is missing from resources/{Folder}; {what} can't be drawn.");
+         return missing == null;
+     }
+ 
+@@ -258,7 +261,6 @@ public static class BirdSculptDrawing
+         return model;
+     }
+ 
+-    private static BirbPart Joint(PartRole role, Vector3 at) => new BirbPart(role.ToString(), "", at, Vector3.One, Vector3.Zero, Color.White) { Role = role };
+     private static Matrix4x4 Mirror(float side) => Raymath.MatrixScale(side, 1f, 1f);
+     private static Matrix4x4 Then(Matrix4x4 first, Matrix4x4 second) => Raymath.MatrixMultiply(first, second);
+     private static Vector3 At(float[] p) => new Vector3(p[0], p[1], p[2]);
+diff --git a/BirdSpawner.cs b/BirdSpawner.cs
+index 8495828..498c6de 100644
+--- a/BirdSpawner.cs
++++ b/BirdSpawner.cs
+@@ -301,26 +301,6 @@ public class BirdSpawner
+         bird.ArrivingByAir = true;
+     }
+ 
+-    // The Birb Designer's Release button: a new bird wearing a saved design flies down near a spot (the middle of the view).
+-    // Always a new bird, never a regular coming back. At night it comes as a Night Owl, like every night arrival.
+-    public Bird Release(Species type, BirdLook look, Vector3 spot)
+-    {
+-        Bird bird = CreateBird(type);
+-        bird.UseLook(look);
+-        // So it doesn't fly off to sleep the moment it lands
+-        if (IsNightArrival()) bird.BecomeNightOwl();
+-        else bird.BecomeDayBird();
+-        bird.State = BirdState.Arriving;
+-        bird.ArriveHungry();
+-
+-        Vector3 landing = spot + new Vector3(Rng.Range(-1f, 1f), 0, Rng.Range(-1f, 1f));
+-        FlyDownTo(bird, World.Instance.PullInside(landing));
+-        EventLog.Add($"{bird.Name} was released into the cube.");
+-
+-        World.Instance.AddEntity(bird);
+-        return bird;
+-    }
+-
+     // Names count up per type and never repeat, even after birds leave.
+     private Bird CreateBird(Species type)
+     {
+@@ -529,7 +509,7 @@ public class BirdSpawner
+         foreach ((string key, int count) in counters) nameCounters[key] = count;
+     }
+ 
+-    // Can return a Designer species only once it has a design to wear (Birds.Common checks).
++    // Can return a species file's bird only if it has a model (Birds.Common checks).
+     public static Species GetRandomBirdType()
+     {
+         List<Species> common = Birds.Common;
+diff --git a/Birds.cs b/Birds.cs
+index d5e6c9c..cd73acf 100644
+--- a/Birds.cs
++++ b/Birds.cs
+@@ -6,7 +6,7 @@ using Raylib_cs;
+ public partial class Species
+ {
+     public static readonly Species Emberwing = new(
+-        "Emberwing", "Emberwing", new[] { StarterBirbs.EmberwingCock, StarterBirbs.EmberwingHen },
++        "Emberwing", "Emberwing", new[] { BirdSculpt.EmberwingCock, BirdSculpt.EmberwingHen },
+         0.33f, new Color(227, 74, 74, 255), tier: 0,
+         tastes: new() { [SeedType.Corn] = 1.0f, [SeedType.Wild] = 0.4f },
+         feeders: new() { [FeederStyle.Tray] = 0.8f, [FeederStyle.Tube] = 0.8f },
+@@ -14,7 +14,7 @@ public partial class Species
+         featherName: "Ember Plume");
+ 
+     public static readonly Species DuskDove = new(
+-        "DuskDove", "Dusk Dove", new[] { StarterBirbs.DuskDove },
++        "DuskDove", "Dusk Dove", new[] { BirdSculpt.DuskDove },
+         0.4f, new Color(212, 209, 199, 255), tier: 0,
+         tastes: new() { [SeedType.Millet] = 1.0f, [SeedType.Wild] = 0.4f },
+         feeders: new() { [FeederStyle.Tray] = 1.0f },
+@@ -22,7 +22,7 @@ public partial class Species
+         featherName: "Dusk Down");
+ 
+     public static readonly Species Gildfinch = new(
+-        "Gildfinch", "Gildfinch", new[] { StarterBirbs.Gildfinch },
++        "Gildfinch", "Gildfinch", new[] { BirdSculpt.Gildfinch },
+         0.2f, new Color(240, 158, 38, 255), tier: 1,
+         tastes: new() { [SeedType.Millet] = 0.3f, [SeedType.Thistle] = 1.0f, [SeedType.Wild] = 0.4f },
+         feeders: new() { [FeederStyle.Tray] = 0.4f, [FeederStyle.Tube] = 1.0f },
+@@ -31,7 +31,7 @@ public partial class Species
+ 
+     // Rare: only Blue Barley draws it until the first one has been seen (Birds.IsDiscovered).
+     public static readonly Species Frostcrest = new(
+-        "Frostcrest", "Frostcrest", new[] { StarterBirbs.Frostcrest },
++        "Frostcrest", "Frostcrest", new[] { BirdSculpt.Frostcrest },
+         0.33f, new Color(80, 130, 240, 255), tier: 2,
+         tastes: new() { [SeedType.Corn] = 0.05f, [SeedType.BlueBarley] = 1.0f },
+         feeders: new() { [FeederStyle.Tray] = 0.6f, [FeederStyle.Tube] = 0.6f },
+@@ -39,26 +39,24 @@ public partial class Species
+         lure: SeedType.BlueBarley, featherName: "Rime Feather");
+ }
+ 
+-// Every species in the game (built-in, then the Designer's from resources/species and the recipes), finding one by its key,
+-// which rare species have been seen, and adding Designer saves to their species' looks.
++// Every species in the game (built-in, then the files in resources/species), finding one by its key,
++// and which rare species have been seen.
+ public static class Birds
+ {
+     private static readonly Species[] builtIn = { Species.Emberwing, Species.DuskDove, Species.Gildfinch, Species.Frostcrest };
+ 
+-    // In this order everywhere a list of species is shown (the Designer's dropdown, the pedestal LEDs):
+-    // the built-in ones first, then the Designer's in A-Z order of their names.
++    // In this order everywhere a list of species is shown (the pedestal LEDs, the tips):
++    // the built-in ones first, then the files' in A-Z order of their names.
+     private static readonly List<Species> all = new(builtIn);
+ 
+     public static IReadOnlyList<Species> All => all;
+ 
+-    // Goes up whenever the list, a species' details or the seen set changes, so cached lists know to refresh.
++    // Goes up whenever the list or the seen set changes, so cached lists know to refresh.
+     public static int Version { get; private set; }
+ 
+-    // Common species that have a look to wear (a Designer species with no design yet can't show up).
++    // Common species that have a look to wear (a species file with no model can't show up).
+     public static List<Species> Common => all.Where(species => species.Common && species.CanAppear).ToList();
+ 
+-    private const float MinDesignSize = 0.05f;    // a hand-edited file with a size of 0 still gets a visible bird
+-
+     // The species with this key (capital letters ignored), or null if there's none.
+     public static Species? Find(string? key) =>
+         key == null ? null : all.Find(species => SameKey(species.Key, key));
+@@ -90,10 +88,9 @@ public static class Birds
+         Version++;
+     }
+ 
+-    // ---------------- DESIGNER SPECIES ----------------
++    // ---------------- SPECIES FILES ----------------
+ 
+-    // Reads every species file, then the recipes (Recipes.cs, unless shelved), then every Birb Designer save. Called once at start,
+-    // before the world loads.
++    // Reads every species file. Called once at start, before the world loads.
+     public static void LoadAll()
+     {
+         foreach (string key in SpeciesFiles.List())
+@@ -106,71 +103,19 @@ public static class Birds
+                 continue;
+             }
+             file.Clean();
+-            Add(new Species(file));
++            Species species = new(file);
++            if (!species.CanAppear) EventLog.Add($"There's no model for the {species.Name}, so it stays out of the cube.");
++            all.Add(species);
+         }
+-        if (!Recipes.Shelved) Recipes.LoadAll();
+-        LoadDesigns();
+-    }
+-
+-    // Adds a Designer species to the list, in its place by name.
+-    public static void Add(Species species)
+-    {
+-        all.Add(species);
+         Sort();
+     }
+ 
+-    // After a Designer species was edited: its details are already changed, so only the order and caches need to follow.
+-    public static void Changed() => Sort();
+-
+     private static void Sort()
+     {
+-        List<Species> designed = all.Where(species => !species.BuiltIn).OrderBy(species => species.Name, StringComparer.OrdinalIgnoreCase).ToList();
++        List<Species> fromFiles = all.Where(species => !species.BuiltIn).OrderBy(species => species.Name, StringComparer.OrdinalIgnoreCase).ToList();
+         all.Clear();
+         all.AddRange(builtIn);
+-        all.AddRange(designed);
++        all.AddRange(fromFiles);
+         Version++;
+     }
+-
+-    // ---------------- DESIGNER SAVES ----------------
+-
+-    private static void LoadDesigns()
+-    {
+-        foreach (string file in BirbFiles.List())
+-        {
+-            BirbFile? design = BirbFiles.Load(file);
+-            if (design == null) continue;
+-            // While the Designer is shelved, designs for built-in species stay out of the garden (their files are kept).
+-            // A species made in the Designer keeps its designs: it has no other looks.
+-            if (BirbDesigner.Shelved && builtIn.Any(species => SameKey(species.Key, design.Species))) continue;
+-            AddDesign(design, file);
+-        }
+-    }
+-
+-    // Puts a saved design among its species' looks, replacing the look from the same file (in whichever species had it).
+-    // The look gets its own copy of the shape, so further editing in the Designer leaves the world alone until saved again.
+-    // Null (and a line in the log) if the design names a species that isn't there.
+-    public static BirdLook? AddDesign(BirbFile design, string file)
+-    {
+-        foreach (Species species in all)
+-        {
+-            species.Looks.RemoveAll(look => SameFile(look.File, file));
+-        }
+-
+-        Species? kind = Find(design.Species);
+-        if (kind == null)
+-        {
+-            EventLog.Add($"{file}.json is a {design.Species}, but there's no such species file, so it stays out of the cube.");
+-            return null;
+-        }
+-
+-        BirdLook added = new BirdLook(design.Shape.Copy(), MathF.Max(MinDesignSize, design.Size), file);
+-        added.Shape.Sculpt = BirdSculpt.ForSpecies(kind.Key);
+-        kind.Looks.Add(added);
+-        Version++;
+-        return added;
+-    }
+-
+-    // File names ignore capital letters, like Windows does.
+-    public static bool SameFile(string? a, string? b) =>
+-        a != null && b != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+ }
+diff --git a/ChaosRun.cs b/ChaosRun.cs
+index 27a9bf1..878914e 100644
+--- a/ChaosRun.cs
++++ b/ChaosRun.cs
+@@ -26,7 +26,6 @@ public static class ChaosRun
+         PowerOn(engine, run);
+         Chaos chaos = Make(engine, run, plant);
+         chaos.Share("Esc menu open", () => engine.Menu.IsOpen);
+-        chaos.Share("Designer open", () => engine.Designer.IsOpen);
+         chaos.Share("game paused", () => engine.Paused);
+         chaos.Share("in the store", () => engine.Mode.InStore);
+         chaos.Share("carrying a feeder", () => engine.Placer.Carried != null);
+@@ -91,7 +90,7 @@ public static class ChaosRun
+         foreach (KeyboardKey k in new[] { KeyboardKey.W, KeyboardKey.A, KeyboardKey.S, KeyboardKey.D }) plan.Keys.Add((k, 3f));
+         foreach (KeyboardKey k in new[] { KeyboardKey.LeftShift, KeyboardKey.One, KeyboardKey.Two, KeyboardKey.Three })
+             plan.Keys.Add((k, 2f));
+-        foreach (KeyboardKey k in new[] { KeyboardKey.Space, KeyboardKey.P, KeyboardKey.B }) plan.Keys.Add((k, 0.5f));    // pause and the Designer: often enough, not all run
++        foreach (KeyboardKey k in new[] { KeyboardKey.Space, KeyboardKey.P }) plan.Keys.Add((k, 0.5f));    // pause: often enough, not all run
+         foreach (KeyboardKey k in new[] { KeyboardKey.Minus, KeyboardKey.Equal, KeyboardKey.KpAdd, KeyboardKey.KpSubtract, KeyboardKey.Kp1, KeyboardKey.Kp2, KeyboardKey.Kp3,
+                                           KeyboardKey.Enter, KeyboardKey.KpEnter, KeyboardKey.Backspace, KeyboardKey.LeftAlt, KeyboardKey.RightShift })
+             plan.Keys.Add((k, 1f));
+@@ -101,7 +100,6 @@ public static class ChaosRun
+         plan.MenuKeys.Add(KeyboardKey.Escape);
+         plan.MenuKeys.Add(KeyboardKey.Tab);
+         plan.WayOut("close the Esc menu", () => GameEngine.Instance.Menu.IsOpen, 4f, KeyboardKey.Escape);
+-        plan.WayOut("close the Designer", () => GameEngine.Instance.Designer.IsOpen, 10f, KeyboardKey.Escape, KeyboardKey.B);
+         plan.WayOut("unpause", () => GameEngine.Instance.Paused, 6f, KeyboardKey.P);
+         plan.Never.Add(KeyboardKey.F);            // fullscreen would take over the screen and change the window size mid-run
+ 
+diff --git a/CheckShots.Controls.cs b/CheckShots.Controls.cs
+index 863c974..5b80be2 100644
+--- a/CheckShots.Controls.cs
++++ b/CheckShots.Controls.cs
+@@ -316,7 +316,7 @@ public static partial class CheckShots
+         Bird Add(Species kind, float x, int visits, bool flying)
+         {
+             Bird first = new Bird(kind, kind.Name);
+-            first.UseLook(kind.BuiltInLooks[0]);
++            first.UseLook(kind.Looks[0]);
+             BirdSave save = first.ToSave();
+             (save.Visits, save.Hunger, save.Thirst, save.Rest) = (flying ? visits - 1 : visits, 1f, 1f, 1f);
+             save.Traits = new();
+@@ -451,7 +451,7 @@ public static partial class CheckShots
+                 foreach ((Species kind, float x) in new[] { (Species.Emberwing, -0.7f), (Species.DuskDove, 0.7f) })
+                 {
+                     Bird first = new Bird(kind, $"Timid {kind.Name}");
+-                    first.UseLook(kind.BuiltInLooks[0]);
++                    first.UseLook(kind.Looks[0]);
+                     BirdSave save = first.ToSave();
+                     (save.Visits, save.Hunger, save.Thirst, save.Rest) = (1, 1f, 1f, 1f);
+                     save.Traits = new() { Trait.FaintHearted };
+diff --git a/CheckShots.Garden.cs b/CheckShots.Garden.cs
+index 644322f..8aee70f 100644
+--- a/CheckShots.Garden.cs
++++ b/CheckShots.Garden.cs
+@@ -11,14 +11,14 @@ public static partial class CheckShots
+     {
+         // The storybook birds (BirdSculpt.cs) held still on clear ground (last, so the scenes above keep
+         // their pictures): standing, their busier poses, asleep at night and by day,
+-        // the two jays, and seen from inside the garden, pecking birds up close too. The last picture is the same three as the old part birds (the Tab panel's switch).
++        // the two jays, and seen from inside the garden, pecking birds up close too.
+         shots.Scene("storybook", () =>
+         {
+             Vector2 spot = ClearGround(3f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the birds");
+             (Species species, BirdLook look)[] first = { (Species.Emberwing, BuiltIn(Species.Emberwing)), (Species.Emberwing, BuiltIn(Species.Emberwing, 1)), (Species.DuskDove, BuiltIn(Species.DuskDove)) };
+             (Species species, BirdLook look)[] second = { (Species.Emberwing, BuiltIn(Species.Emberwing)), (Species.Gildfinch, BuiltIn(Species.Gildfinch)), (Species.Frostcrest, BuiltIn(Species.Frostcrest)) };
+-            // The two jays are the owner's own species, whose files another PC may not have, so here an Emberwing wears their looks
+-            (Species species, BirdLook look)[] jays = { (Species.Emberwing, Wearing(BirdSculpt.BrambleJay)), (Species.Emberwing, Wearing(BirdSculpt.Verdewing)), (Species.Emberwing, Wearing(BirdSculpt.BrambleJay)) };
++            // The two jays are the owner's own species, whose files another PC may not have, so here an Emberwing wears their looks (and their size)
++            (Species species, BirdLook look)[] jays = { (Species.Emberwing, Own("BrambleJay")), (Species.Emberwing, Own("Verdewing")), (Species.Emberwing, Own("BrambleJay")) };
+             var cast = first;
+             float cover = engine.Weather.FairCover;
+             FairCover(0f);
+@@ -53,9 +53,6 @@ public static partial class CheckShots
+                     Pose("storybook-jays-poses", 0.9f, BirdPose.Peck, BirdPose.Fly, BirdPose.Fly);
+                     cast = first;
+                     Pose("storybook-asleep", 0.6f, BirdPose.Roost, BirdPose.Roost, BirdPose.Roost);
+-                    BirdSculptDrawing.Enabled = false;
+-                    Pose("storybook-off", 0.6f, BirdPose.Idle, BirdPose.Idle, BirdPose.Idle);
+-                    BirdSculptDrawing.Enabled = true;
+                     engine.View.Zoom = 1f;
+                     engine.View.JumpTo(spot);
+                     engine.Camera.EnterHologramView();
+@@ -78,7 +75,6 @@ public static partial class CheckShots
+             }
+             finally
+             {
+-                BirdSculptDrawing.Enabled = true;
+                 engine.Paused = false;
+                 engine.View.Zoom = 1f;
+                 engine.View.JumpTo(home);
+@@ -87,16 +83,9 @@ public static partial class CheckShots
+                 Far();
+             }
+ 
+-            static BirdLook BuiltIn(Species species, int look = 0) => species.BuiltInLooks[look];
++            static BirdLook BuiltIn(Species species, int look = 0) => species.Looks[look];
+ 
+-            // A storybook bird on the Emberwing's shape, which sets its size
+-            static BirdLook Wearing(BirdSculpt sculpt)
+-            {
+-                BirdLook emberwing = Species.Emberwing.BuiltInLooks[0];
+-                BirbShape shape = emberwing.Shape.Copy();
+-                shape.Sculpt = sculpt;
+-                return new BirdLook(shape, emberwing.Size);
+-            }
++            static BirdLook Own(string key) => BirdLook.ForFile(key)!;
+ 
+             // Sets the three down side by side, each in its pose and turned the same way, takes the picture, takes them away
+             void Pose(string name, float heading, params BirdPose[] poses)
+@@ -478,7 +467,7 @@ public static partial class CheckShots
+                 Species species = new[] { Species.Emberwing, Species.DuskDove, Species.Gildfinch, Species.Frostcrest }[i % 4];
+                 Bird bird;
+                 do bird = new Bird(species, "") { Quiet = true }; while (bird.IsHungry());    // a hungry bird would go looking for seed
+-                bird.UseLook(species.BuiltInLooks[0]);
++                bird.UseLook(species.Looks[0]);
+                 Vector3 start = rock.Position + new Vector3(MathF.Cos(i * 0.8f), 0f, MathF.Sin(i * 0.8f)) * (rock.Radius + 0.5f);
+                 bird.Position = new Vector3(start.X, bird.StandY(start.X, start.Z), start.Z);
+                 World.Instance.AddEntity(bird);
+@@ -527,7 +516,7 @@ public static partial class CheckShots
+             for (int i = 0; i < spots.Length; i++)
+             {
+                 Bird bird = new Bird(kinds[i], "") { Quiet = true };
+-                bird.UseLook(kinds[i].BuiltInLooks[0]);
++                bird.UseLook(kinds[i].Looks[0]);
+                 Vector3 at = new(spot.X + spots[i].X, 0f, spot.Y + spots[i].Z);
+                 bird.Position = at with { Y = Terrain.HeightAt(at) + bird.GroundY + spots[i].Up };
+                 bird.Heading = spots[i].Turn;
+@@ -588,7 +577,7 @@ public static partial class CheckShots
+             void Add(Species kind, Vector3 at, float turn, BirdPose pose)
+             {
+                 Bird bird = new Bird(kind, "") { Quiet = true };
+-                bird.UseLook(kind.BuiltInLooks[0]);
++                bird.UseLook(kind.Looks[0]);
+                 bird.Position = at + new Vector3(0f, bird.GroundY, 0f);
+                 bird.Heading = turn;
+                 bird.HopPhase = MathF.PI / 2f;
+diff --git a/CheckShots.cs b/CheckShots.cs
+index 7899cd2..0adbddb 100644
+--- a/CheckShots.cs
++++ b/CheckShots.cs
+@@ -154,17 +154,6 @@ public static partial class CheckShots
+             Bare(() => { Close(); Rain(1f); Advance(8f); shots.Picture("rain"); ClearSky(); });
+         });
+ 
+-        // The Birb Designer with its window.
+-        shots.Scene("designer", () =>
+-        {
+-            engine.Designer.Open(engine);
+-            Frames(60);    // the camera leans in
+-            ParkMouse();
+-            shots.Picture("designer");
+-            engine.Designer.Close(engine);
+-            Frames(60);
+-        });
+-
+         // The colorblind aid (Esc > Accessibility) for each kind, and what each kind of eye sees without it.
+         shots.Scene("colorblind", () =>
+         {
+@@ -181,7 +170,7 @@ public static partial class CheckShots
+             ColorFilter.Vision = ColorVision.Normal;
+         });
+ 
+-        // The largest text size: the room with every panel, a bird's card, the Tab tools panel and the Designer (ImGui),
++        // The largest text size: the room with every panel, a bird's card, the Tab tools panel (ImGui)
+         // and the Esc menu's tallest pages, the
+         // Settings page also in the game's starting window size (1280 x 720), where it is tightest.
+         shots.Scene("text-size", () =>
+@@ -200,12 +189,6 @@ public static partial class CheckShots
+                 Frames(5);
+                 shots.Picture("text-large-tools");
+                 engine.UI.ShowTools = false;
+-                engine.Designer.Open(engine);
+-                Frames(60);
+-                ParkMouse();
+-                shots.Picture("text-large-designer");
+-                engine.Designer.Close(engine);
+-                Frames(60);
+                 foreach (string page in new[] { "Main", "Settings", "Accessibility", "Controls" })
+                 {
+                     engine.Menu.ShowPageForShot(engine, page);
+diff --git a/CreekSound.cs b/CreekSound.cs
+index 39b37b9..1f04543 100644
+--- a/CreekSound.cs
++++ b/CreekSound.cs
+@@ -11,7 +11,7 @@ public static class CreekSound
+     private const float Volume = 0.08f;
+     private const float FullWithin = 2.5f;         // world units from the water's edge where the trickle is at full
+     private const float HeardWithin = 14f;         // and where it has faded away
+-    private const float QuietShare = 0.4f;         // while the Esc menu or the Designer is open
++    private const float QuietShare = 0.4f;         // while the Esc menu is open
+     private const float RadioDuck = 0.5f;          // how much a loud radio covers it
+     private const float FadeInRate = 0.9f;         // how quickly it eases in, per second: about 2 s to half, 4 to 5 s to nearly full
+     private const float FadeOutRate = 2.5f;        // and out
+diff --git a/FeederGauge.cs b/FeederGauge.cs
+index 5ec8536..bd7fd22 100644
+--- a/FeederGauge.cs
++++ b/FeederGauge.cs
+@@ -21,7 +21,7 @@ public static class FeederGauge
+     public static void Draw(GameEngine engine, Color accent)
+     {
+         Shown = null;
+-        if (engine.Menu.IsOpen || engine.Designer.IsOpen || engine.Mode.InStore) return;
++        if (engine.Menu.IsOpen || engine.Mode.InStore) return;
+         Pouring pour = engine.Pour;
+         Feeder? feeder = pour.IsPouring ? pour.Target : engine.Renderer.HoveredFeeder;
+         if (feeder == null || !feeder.InWorld) return;
+diff --git a/FilmRun.cs b/FilmRun.cs
+index 38df294..9777428 100644
+--- a/FilmRun.cs
++++ b/FilmRun.cs
+@@ -64,7 +64,7 @@ public static class FilmRun
+         {
+             Vector3 at = engine.View.ToWorld(engine.View.SceneToBox(new Vector3(x, 0f, z)));
+             Bird bird = new(species, "") { Quiet = true, Heading = MathF.Atan2(-x, 4.4f - z) + (x > 0f ? -0.6f : 0.6f) - engine.View.Yaw };
+-            bird.UseLook(species.BuiltInLooks[look]);
++            bird.UseLook(species.Looks[look]);
+             bird.Position = new Vector3(at.X, Terrain.HeightAt(at) + bird.GroundY, at.Z);
+             World.Instance.AddEntity(bird);
+             // Its favorite seed right in front of it, plenty, so it stays where the camera looks
+diff --git a/GameEngine.Drawing.cs b/GameEngine.Drawing.cs
+index 0037c25..18ce730 100644
+--- a/GameEngine.Drawing.cs
++++ b/GameEngine.Drawing.cs
+@@ -31,7 +31,7 @@ public partial class GameEngine
+         drawPhases.Begin();
+         Raylib.BeginDrawing();
+             Color accent = Palette.ToColor(Renderer.HoloColor);
+-            Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Designer, Radio, Projector, Hands, Rocker);
++            Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Radio, Projector, Hands, Rocker);
+             drawPhases.Mark("renderer");
+             if (!HideUi) DrawPanels(accent);
+             else Tips.Close();
+@@ -57,10 +57,10 @@ public partial class GameEngine
+     }
+ 
+     // The tips the panels asked for this frame, over them (Birb Engine NestedTips: links lock after a second, or at once
+-    // on a middle click). None while the Esc menu or the Designer is open.
++    // on a middle click). None while the Esc menu is open.
+     private void DrawTips(Color accent)
+     {
+-        if (Menu.IsOpen || Designer.IsOpen)
++        if (Menu.IsOpen)
+         {
+             Tips.Close();
+             return;
+@@ -95,15 +95,14 @@ public partial class GameEngine
+         Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
+         Radio.DrawLabel(Camera.Camera, accent);
+         UiSpace.Begin();
+-            if (!Menu.IsOpen && !Designer.IsOpen) ClickNotes.Draw(accent);    // after the tag, so it is not covered
++            if (!Menu.IsOpen) ClickNotes.Draw(accent);    // after the tag, so it is not covered
+         UiSpace.End();
+         drawPhases.Mark("panels");
+ 
+         ImGuiHost.Begin();    // fed from Birb Engine Input, so a replay drives the ImGui windows too
+             // Not under the checklist either: ImGui reads the mouse itself, so its windows would take the list's clicks
+-            if (!Menu.IsOpen && !Designer.IsOpen && !Checks.IsOpen) UI.Draw(this);
+-            if (!Menu.IsOpen && !Designer.IsOpen && !Checks.IsOpen) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
+-            if (!Menu.IsOpen) Designer.DrawWindow(this);
++            if (!Menu.IsOpen && !Checks.IsOpen) UI.Draw(this);
++            if (!Menu.IsOpen && !Checks.IsOpen) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
+         ImGuiHost.End();
+         drawPhases.Mark("ImGui");
+         Menu.Draw(this, accent);
+diff --git a/GameEngine.cs b/GameEngine.cs
+index b1797bc..dd6ad7a 100644
+--- a/GameEngine.cs
++++ b/GameEngine.cs
+@@ -11,7 +11,7 @@ public partial class GameEngine
+     public static GameEngine Instance { get; private set; } = null!;
+ 
+     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
+-    public const string Version = "Birb Cube 5.95.0 Alpha";
++    public const string Version = "Birb Cube 5.96.0 Alpha";
+ 
+     // SYSTEMS
+     public World World { get; private set; }
+@@ -34,7 +34,6 @@ public partial class GameEngine
+     public BoxMode Mode { get; private set; }
+     public SeedStore Store { get; private set; }
+     public PriceTag Tag { get; private set; }
+-    public BirbDesigner Designer { get; private set; }
+     public FeederPlacer Placer { get; private set; }
+     public Radio Radio { get; private set; }
+     public Projector Projector { get; private set; }
+@@ -151,7 +150,6 @@ public partial class GameEngine
+         Mode = new BoxMode();
+         Store = new SeedStore();
+         Tag = new PriceTag();
+-        Designer = new BirbDesigner();
+         Placer = new FeederPlacer();
+         Radio = new Radio();
+         Projector = new Projector();
+@@ -240,9 +238,9 @@ public partial class GameEngine
+         Hands.Load(Renderer.Backdrop);
+         Rocker.Load(Renderer.Backdrop.RoomShader);    // after the Renderer, whose room shader it uses
+         Radio.Load(Renderer.Backdrop.RoomShader);     // the same
+-        BirbBuilder.Load(Renderer.HoloShader, Renderer.BirdShader);
++        BirdSculptDrawing.Load(Renderer.BirdShader);
+         LoadingScreen.Show();
+-        Birds.LoadAll();    // Designer species and saves join the list before the world (and its birds) loads
++        Birds.LoadAll();    // the species files join the list before the world (and its birds) loads
+ 
+         // Fonts added between Begin and End come before ImGui's built-in one, so the first becomes the default.
+         rlImGui.BeginInitImGui();
+@@ -267,7 +265,7 @@ public partial class GameEngine
+         SkinTones.Unload();
+         Renderer.Unload();
+         Rocker.Unload();
+-        BirbBuilder.Unload();
++        BirdSculptDrawing.Unload();
+         UiText.Unload();
+         ColorFilter.Unload();
+         Radio.Unload();
+@@ -383,7 +381,7 @@ public partial class GameEngine
+         Style = ChecklistOptions.Large(UIHandler.TofuLook()),
+     });
+ 
+-    // The frame in phases, in order. The menu or the Designer, while open, stop it partway.
++    // The frame in phases, in order. The menu, while open, stops it partway.
+     private void UpdateSystems(float dt)
+     {
+         UpdateBackground(dt);
+@@ -408,20 +406,6 @@ public partial class GameEngine
+ 
+         UpdateRoomControls(ref input);
+ 
+-        // The Birb Designer takes over the hologram while it's open (see BirbDesigner.cs).
+-        if (!BirbDesigner.Shelved && !input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.B))
+-        {
+-            Designer.Toggle(this);
+-            if (Designer.IsOpen) Camera.LeaveHologramView();    // the Designer works from the room view
+-        }
+-        if (Designer.IsOpen)
+-        {
+-            Pour.Hide();
+-            UpdateDesigning(dt, input.MouseBlocked);
+-            return;
+-        }
+-        designerLeanedIn = false;
+-
+         if (!input.KeyboardBlocked) UpdateTimeKeys();
+         if (!input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.Tab))
+         {
+@@ -485,16 +469,16 @@ public partial class GameEngine
+     }
+ 
+     // What keeps going no matter what: sounds, the radio, the projector and the autosave.
+-    // The hum runs even while paused; it just ducks quieter behind the menu or the Designer, and follows the power.
++    // The hum runs even while paused; it just ducks quieter behind the menu, and follows the power.
+     // Bird sounds fade out while the store is showing. With the box off everything of the garden fades to silence;
+     // the radio is its own device on the table, so it plays on.
+     private void UpdateBackground(float dt)
+     {
+         float creekNear = CreekSound.Nearness(Pool.Current?.CreekDistance(View.Center) ?? float.MaxValue);    // how near the view is to the creek
+         phases.Mark("start of update");
+-        Sounds.Update(dt, Menu.IsOpen || Designer.IsOpen, Mode.Showing == BoxScene.Birds, Projector.IsOn, Projector.Lens, Weather.Rain,
++        Sounds.Update(dt, Menu.IsOpen, Mode.Showing == BoxScene.Birds, Projector.IsOn, Projector.Lens, Weather.Rain,
+                       Camera.Immersion, 1f - Clock.Light.Darkness, Radio.Heard, creekNear);
+-        SeedSounds.Update(Pour, Bucket.Bucket, Menu.IsOpen || Designer.IsOpen);
++        SeedSounds.Update(Pour, Bucket.Bucket, Menu.IsOpen);
+         phases.Mark("Sounds");
+         Radio.Update(dt, ducked: Menu.IsOpen, Camera.Immersion);    // keeps playing, quieter, behind the Esc menu and in the Hologram View
+         phases.Mark("Radio");
+@@ -728,29 +712,6 @@ public partial class GameEngine
+         else Hands.Press(HandSide.Right, point, facing, holding);
+     }
+ 
+-    // While designing, the box stays on and shows the birds (fogging back from the store if the Designer was
+-    // opened there), and the rocker follows it back. Dragging still turns and tilts the hologram and the wheel
+-    // moves the camera. Nothing else in the box reacts: no panning, clicking, pouring or simulation.
+-    private bool designerLeanedIn;    // the camera has been eased in for this opening of the Designer
+-
+-    private void UpdateDesigning(float dt, bool mouseBlocked)
+-    {
+-        if (!designerLeanedIn)
+-        {
+-            Camera.LeanIn();    // once per opening, so the birb is easy to see; the wheel still zooms back out
+-            designerLeanedIn = true;
+-        }
+-        Projector.TurnOn();
+-        Mode.SwitchTo(BoxScene.Birds);
+-        if (Mode.Update(dt)) OnSceneSwapped();
+-        Rocker.Update(dt, Mode.Heading, hovered: null, holding: false);
+-
+-        Camera.Update(mouseBlocked, wheelUsedElsewhere: false);
+-        Dial.Turn(ref View.Yaw, dt, Camera.TurnThisFrame, Camera.IsHolding);
+-        if (Camera.IsTurning) Hands.HoldRing(RingHand(), View, Camera.TurnThisFrame);
+-        Designer.Update(dt);
+-    }
+-
+     // Birds far outside the view take turns: each one updates every OffscreenStep frames
+     // with OffscreenStep times the time step, so it still covers the same ground.
+     private void UpdateEntities(float simDt)
+diff --git a/Helpers.cs b/Helpers.cs
+index 781b32c..48a5696 100644
+--- a/Helpers.cs
++++ b/Helpers.cs
+@@ -149,19 +149,15 @@ public static class Assets
+     private static string? sandbox;
+ 
+     // Tool runs driven by input (record, replay, chaos): everything the game reads from or writes beside the project
+-    // (save, settings, Designer birbs, species and recipes, radio lists, screenshots) goes to this throwaway
++    // (save, settings, species, radio lists, screenshots) goes to this throwaway
+     // folder instead, so a random click on Save or a settings change never touches the player's files. The folder is
+-    // emptied, then given copies of the species, recipes and birbs (the world needs them) and the radio lists
++    // emptied, then given copies of the species (the world needs them) and the radio lists
+     // (not the music). Call before the GameEngine is made.
+     public static void UseSandbox(string folder)
+     {
+         string from = found ?? AppContext.BaseDirectory;
+         if (Directory.Exists(folder)) Directory.Delete(folder, true);
+-        foreach (string kind in new[] { "birbs", "species", "recipes" })
+-        {
+-            string source = found != null ? Path.Combine(found, "resources", kind) : PathTo(kind);
+-            CopyFiles(source, Path.Combine(folder, "resources", kind), "*.json");
+-        }
++        CopyFiles(SpeciesFiles.Folder, Path.Combine(folder, "resources", "species"), "*.json");
+         CopyFiles(Path.Combine(from, "Radio"), Path.Combine(folder, "Radio"), "*.json", "*.txt");
+         Directory.CreateDirectory(folder);
+         sandbox = folder;
+diff --git a/HoloCamera.cs b/HoloCamera.cs
+index 8a10690..449fbfa 100644
+--- a/HoloCamera.cs
++++ b/HoloCamera.cs
+@@ -118,12 +118,6 @@ public class HoloCamera
+         InHologramView = false;
+     }
+ 
+-    // Eases the room camera in to its nearest distance (the Birb Designer opening), so the cube fills more of the screen.
+-    // The wheel still zooms back out, and cancels the ease.
+-    public void LeanIn() => distanceGoal = MinDistance;
+-    private float? distanceGoal;
+-    private const float LeanRate = 4f;     // how quickly it eases toward the goal (per second)
+-
+     // wheelUsedElsewhere: the mouse wheel is zooming the bird world, so leave the distance alone.
+     // In the Hologram View the wheel never moves this camera (GameEngine gives it to the bird world).
+     public void Update(bool mouseBlockedByUI, bool wheelUsedElsewhere)
+@@ -179,13 +173,6 @@ public class HoloCamera
+         {
+             float wheel = Input.GetMouseWheelMove();
+             Distance = Math.Clamp(Distance - wheel * 1.2f, MinDistance, MaxDistance);
+-            if (wheel != 0f) distanceGoal = null;
+-        }
+-
+-        if (distanceGoal is float goal)
+-        {
+-            Distance += (goal - Distance) * (1f - MathF.Exp(-LeanRate * Input.GetFrameTime()));
+-            if (MathF.Abs(goal - Distance) < 0.02f) { Distance = goal; distanceGoal = null; }
+         }
+ 
+         float step = Input.GetFrameTime() / (InHologramView ? EnterTime : LeaveTime);
+diff --git a/HologramRenderer.cs b/HologramRenderer.cs
+index 1581ec9..31dc00a 100644
+--- a/HologramRenderer.cs
++++ b/HologramRenderer.cs
+@@ -102,7 +102,6 @@ public class HologramRenderer
+     private const float RockRim = 0.45f;              // share of the rim glow rocks get, so stone looks solid
+     private DayLight light = DayLight.Noon;    // this frame's light inside the hologram
+     private Vector3 haze;                      // this frame's fog haze (SetHologramUniforms); the sky's horizon in the Hologram View
+-    private bool weatherShows;                 // false while the Designer is open (its birb is always seen at a clear midday)
+     private float flash;                       // this frame's lightning glow, softened by the Settings switch (0 none)
+     private int locResolution, locPostTime, locGlow, locScanlines, locAlphaFix;
+ 
+@@ -185,9 +184,8 @@ public class HologramRenderer
+     // for the graphics card shows up as slow even when the card is what's busy.
+     public readonly FramePhases Phases = new();
+ 
+-    // While the Birb Designer is open, its birb is drawn in place of the world's food, feathers and birds.
+     public void Draw(HoloCamera holoCamera, ViewWindow view, BoxMode mode, SeedStore store, Bird? selected, Bird? hovered,
+-                     BirbDesigner designer, Radio radio, Projector projector, Hands hands, Rocker rocker)
++                     Radio radio, Projector projector, Hands hands, Rocker rocker)
+     {
+         Phases.Begin();
+         int width = Raylib.GetRenderWidth();
+@@ -196,33 +194,22 @@ public class HologramRenderer
+         while (scale > 1f && (width * scale > MaxSceneSize || height * scale > MaxSceneSize)) scale -= 0.5f;
+         Camera3D roomCamera = holoCamera.Camera;
+         Camera3D camera = holoCamera.HologramCamera;    // everything in the hologram pass is seen through this one
+-        if (Tofu.On && !mode.InStore && !designer.IsOpen)
++        if (Tofu.On && !mode.InStore)
+         {
+             DrawTofu(holoCamera, view, selected, hovered, projector, rocker, mode, (int)(width * scale), (int)(height * scale));
+             return;
+         }
+ 
+-        // The birds and the store follow the time of day, dimmed under cloud; the Birb Designer always shows its birb at midday
+-        weatherShows = !designer.IsOpen;
+-        light = weatherShows ? Weather.Instance.Overcast(WorldClock.Instance.Light) : DayLight.Noon;
+-        flash = weatherShows ? Weather.Instance.Flash * LightningGlow : 0f;
+-        if (weatherShows)
+-        {
+-            WorldClock clock = WorldClock.Instance;
+-            Weather weather = Weather.Instance;
+-            sky.Refresh(clock.Days, clock.SunElevation, clock.SunDirection, clock.MoonSkyDirection, clock.MoonLit, light, weather.Cloud, weather.Storm, HoloColor);
+-            sky.SetClouds(weather.Cover, weather.CloudDrift, view.Center);
+-            sky.SetLightning(flash, weather.StrikeDirection, weather.StrikeDistance, weather.StrikeBolt ? flash : 0f, weather.StrikeSeed);
+-            sky.SetRainbow(weather.Rainbow, weather.RainFront);
+-            skyOrbs.Refresh(clock, weather.Cloud, view, HoloColor);
+-        }
+-        else
+-        {
+-            sky.Refresh(0.5, 45f, DayLight.Noon.Direction, -DayLight.Noon.Direction, 1f, light, cloud: 0f, storm: 0f, HoloColor);
+-            sky.SetClouds(0f, Vector2.Zero, view.Center);
+-            sky.SetLightning(0f, Vector2.UnitX, 1f, 0f, 0f);
+-            sky.SetRainbow(0f, Vector2.UnitX);
+-        }
++        // The birds and the store follow the time of day, dimmed under cloud
++        WorldClock clock = WorldClock.Instance;
++        Weather weather = Weather.Instance;
++        light = weather.Overcast(clock.Light);
++        flash = weather.Flash * LightningGlow;
++        sky.Refresh(clock.Days, clock.SunElevation, clock.SunDirection, clock.MoonSkyDirection, clock.MoonLit, light, weather.Cloud, weather.Storm, HoloColor);
++        sky.SetClouds(weather.Cover, weather.CloudDrift, view.Center);
++        sky.SetLightning(flash, weather.StrikeDirection, weather.StrikeDistance, weather.StrikeBolt ? flash : 0f, weather.StrikeSeed);
++        sky.SetRainbow(weather.Rainbow, weather.RainFront);
++        skyOrbs.Refresh(clock, weather.Cloud, view, HoloColor);
+         light.Ambient += FlashColor * FlashLight * flash;    // after the sky's colors, which take their own glow in horizon.fs
+         EnsureTargetSize((int)(width * scale), (int)(height * scale));
+         Phases.Mark("sky and target");
+@@ -231,7 +218,7 @@ public class HologramRenderer
+         ChatMessages.PrepareTextures();
+         if (mode.InStore) storeRenderer.PrepareLettering(store.Keeper.Name);
+         Phases.Mark("label textures");
+-        if (projector.Showing && !designer.IsOpen) worldDrawer.Shadows.Refresh(view, light, Weather.Instance.Cloud);
++        if (projector.Showing) worldDrawer.Shadows.Refresh(view, light, weather.Cloud);
+         if (projector.Showing) hawkSilhouette.Refresh();
+         Phases.Mark("ground shadows");
+         if (mode.InStore && projector.Showing) DrawGardenCamera(view, selected);
+@@ -257,15 +244,14 @@ public class HologramRenderer
+                     }
+                     else
+                     {
+-                        worldDrawer.DrawFloor(view, plain: designer.IsOpen);
++                        worldDrawer.DrawFloor(view);
+                         // The sun and moon: only in the room view, fading as the camera dives in and while the scene switches
+-                        if (!designer.IsOpen) skyOrbs.Draw(camera, view, projector.Cube * (1f - immersion) * (1f - mode.Swallow));
+-                        if (designer.IsOpen) designer.DrawPreview(view);
+-                        else worldDrawer.DrawContents(view, view.SceneToBox(camera.Position), selected, hovered, Palette.ToColor(HoloColor));
++                        skyOrbs.Draw(camera, view, projector.Cube * (1f - immersion) * (1f - mode.Swallow));
++                        worldDrawer.DrawContents(view, view.SceneToBox(camera.Position), selected, hovered, Palette.ToColor(HoloColor));
+                     }
+                     fieldEdges.Draw(view.HalfWidth, view.Height, ringYaw, CurtainHeight, projector.Cube, HoloColor, WallStrength, camera.Position,
+                                     shown: 1f - immersion);
+-                    if (!designer.IsOpen && !mode.InStore) ChatMessages.DrawMarksAndSleepers(camera, view, HoloColor);
++                    if (!mode.InStore) ChatMessages.DrawMarksAndSleepers(camera, view, HoloColor);
+                 Raylib.EndMode3D();
+                 Rlgl.SetLineWidth(1f);
+             }
+@@ -316,7 +302,7 @@ public class HologramRenderer
+         Phases.Mark("glow and scanlines");
+ 
+         // 4. The labels, seen through the hologram's camera
+-        if (projector.Showing && !designer.IsOpen && !mode.InStore)
++        if (projector.Showing && !mode.InStore)
+         {
+             Raylib.BeginMode3D(camera);
+                 ChatMessages.DrawText(camera, view);
+@@ -427,7 +413,7 @@ public class HologramRenderer
+     // edges: whether things near the walls get the edge look (off for the store, whose floor runs into the fog).
+     // observer: how far the camera has stepped into the garden (the Hologram View). The edge look fades away with it
+     // (no wall should show), the fog moves out past the walls (see hologram.fs), and its haze becomes the sky's horizon color.
+-    // clouds: whether the drifting clouds' shadows fall here (not in the store, which has a roof, nor in the Designer).
++    // clouds: whether the drifting clouds' shadows fall here (not in the store, which has a roof).
+     // The Hawk's Shadow falls in the same places.
+     private void SetHologramUniforms(Camera3D camera, ViewWindow view, float swallow, float reveal, bool edges = true, float observer = 0f,
+                                      bool clouds = true)
+@@ -438,7 +424,7 @@ public class HologramRenderer
+         // morning isn't framed in teal. Midday and full night keep their haze. twilight peaks at golden hour and halfway into the dark.
+         float twilight = MathF.Max(light.Golden, 4f * light.Darkness * (1f - light.Darkness));
+         haze = Vector3.Lerp(haze, sky.Horizon * TwilightSkyHaze, twilight * TwilightSkyShare);
+-        if (weatherShows) haze = Weather.Instance.Haze(haze, light);    // grayer under rain clouds
++        haze = Weather.Instance.Haze(haze, light);    // grayer under rain clouds
+         haze = Vector3.Lerp(haze, sky.Horizon, observer);               // standing in the garden, things fade into the sky
+         haze += FlashColor * FlashHaze * flash;                         // a lightning strike glows in the fog
+         Vector3 lightDir = Vector3.Transform(light.Direction, Matrix4x4.CreateRotationY(view.Yaw));
+@@ -448,7 +434,7 @@ public class HologramRenderer
+         // and mostly gone at night
+         float cover = 0f, shadow = 0f;
+         Vector2 drift = Vector2.Zero;
+-        if (clouds && weatherShows)
++        if (clouds)
+         {
+             Weather weather = Weather.Instance;
+             cover = weather.Cover;
+@@ -458,7 +444,7 @@ public class HologramRenderer
+         // The Hawk's Shadow, while one is overhead (only in the bird world, where the clouds' shadows fall too)
+         Vector4 hawk = Vector4.Zero;
+         Vector2 hawkDir = Vector2.UnitY;
+-        if (clouds && weatherShows && HawkShadow.Active is HawkShadow h)
++        if (clouds && HawkShadow.Active is HawkShadow h)
+         {
+             hawk = new Vector4(h.Position.X, h.Position.Y, HawkWingspan, h.Strength);
+             hawkDir = h.Direction;
+diff --git a/InputRuns.cs b/InputRuns.cs
+index 5b0d5c5..5fdff46 100644
+--- a/InputRuns.cs
++++ b/InputRuns.cs
+@@ -103,7 +103,7 @@ public static class InputRuns
+     internal static List<string> EndState(GameEngine engine, double simSeconds)
+     {
+         List<string> lines = SmokeTest.WorldLines(engine, simSeconds);
+-        lines.Add($"paused {engine.Paused}, speed {engine.SimSpeed:0.##}, box on {engine.Projector.IsOn}, showing {engine.Mode.Showing}, Designer open {engine.Designer.IsOpen}");
++        lines.Add($"paused {engine.Paused}, speed {engine.SimSpeed:0.##}, box on {engine.Projector.IsOn}, showing {engine.Mode.Showing}");
+         lines.Add($"view centre ({engine.View.Center.X:0.000}, {engine.View.Center.Y:0.000}), turned {engine.View.Yaw:0.0000}, camera distance {engine.Camera.Distance:0.000}, pitch {engine.Camera.Pitch:0.0000}, hologram view {engine.Camera.InHologramView}");
+         lines.Add($"picked bird {engine.SelectedBird?.Name ?? "none"}, followed bird {engine.FollowedBird?.Name ?? "none"}, feeders {World.Instance.GetAllEntities<Feeder>().Count}");
+         lines.Add($"feathers {engine.Feathers.Total}, kinds collected {engine.Feathers.CollectedCount}");
+diff --git a/MotionStyle.cs b/MotionStyle.cs
+index f9d551e..ba537d2 100644
+--- a/MotionStyle.cs
++++ b/MotionStyle.cs
+@@ -1,7 +1,5 @@
+-// How a birb's movements look: the numbers BirbAnimator uses for one birb.
+-// Saved with the birb's shape, so each design can move in its own way.
++// How a birb's movements look: the numbers BirbAnimator uses for one build of bird (BirdFrame.cs).
+ // Angles are degrees. HopHeight is in world units; HeadBob is in birb units.
+-// The three presets at the bottom are the built-in families' movements; StarterBirbs and recipes (PartKit) copy them.
+ public class MotionStyle
+ {
+     public float HopHeight = 0.12f;    // how high each hop goes
+@@ -14,10 +12,8 @@ public class MotionStyle
+     public float LookStep = 0.7f;      // seconds between head turns (smaller = more jittery)
+     public float TailFlick = 35f;      // tail flick after landing
+ 
+-    public MotionStyle Copy() => (MotionStyle)MemberwiseClone();
+-
+-    // PRESETS: copy before changing (Perky.Copy()), since these are shared.
+-    public static readonly MotionStyle Perky = new MotionStyle();    // the Emberwing's: the defaults above
++    // Shared by every bird that moves this way, so never change one while the game runs.
++    public static readonly MotionStyle Perky = new MotionStyle();    // the Emberwing's and the jays': the defaults above
+     public static readonly MotionStyle Steady = new MotionStyle      // the Dusk Dove's: slow wings, a strong head bob
+     {
+         HeadBob = 0.18f, StepSwing = 22f, FlapSpeed = 14f, FlapAngle = 50f, LookAngle = 35f, LookStep = 1.1f,
+diff --git a/PauseMenu.cs b/PauseMenu.cs
+index baf6a79..a99c0af 100644
+--- a/PauseMenu.cs
++++ b/PauseMenu.cs
+@@ -9,7 +9,7 @@ using Raylib_cs;
+ public class PauseMenu
+ {
+     private enum Page { Main, Settings, Hands, Accessibility, Controls, ConfirmQuit, ConfirmNewWorld }
+-    private enum Choice { Resume, Designer, Wiki, Fullscreen, Settings, FullscreenType, NameTags, Hands, Rainbow, GroeningYellow, SkinTone, Quality, Lightning, Accessibility, ColorAid, TextSize, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
++    private enum Choice { Resume, Wiki, Fullscreen, Settings, FullscreenType, NameTags, Hands, Rainbow, GroeningYellow, SkinTone, Quality, Lightning, Accessibility, ColorAid, TextSize, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
+ 
+     public bool IsOpen { get; private set; }
+     public bool QuitRequested { get; private set; }
+@@ -288,10 +288,6 @@ public class PauseMenu
+         switch (choice)
+         {
+             case Choice.Resume: Close(engine); break;
+-            case Choice.Designer:
+-                Close(engine);    // first, so the Designer remembers the pause state from before the menu
+-                engine.Designer.Toggle(engine);
+-                break;
+             case Choice.Wiki: Wiki.OpenInBrowser(); break;    // the menu stays open, so the game waits while you read
+             case Choice.Fullscreen: engine.Window.ToggleFullscreen(); break;
+             case Choice.Settings: GoTo(Page.Settings, engine); break;
+@@ -367,10 +363,9 @@ public class PauseMenu
+             case Page.ConfirmNewWorld:
+                 return new() { (Choice.YesNewWorld, "Yes, start over"), (Choice.Back, "Cancel") };
+             default:
+-                List<(Choice, string)> main = new()
++                return new()
+                 {
+                     (Choice.Resume, "Resume"),
+-                    (Choice.Designer, engine.Designer.IsOpen ? "Close Birb Designer" : "Birb Designer"),
+                     (Choice.Wiki, "Wiki (opens in your browser)"),
+                     (Choice.Fullscreen, engine.Window.IsFullscreen ? "Windowed" : "Fullscreen"),
+                     (Choice.Settings, "Settings"),
+@@ -379,8 +374,6 @@ public class PauseMenu
+                     (Choice.NewWorld, "New world"),
+                     (Choice.Quit, "Quit"),
+                 };
+-                if (BirbDesigner.Shelved) main.RemoveAll(button => button.Item1 == Choice.Designer);
+-                return main;
+         }
+     }
+ 
+diff --git a/PlaytestBot.cs b/PlaytestBot.cs
+index ce8154a..dbd63dc 100644
+--- a/PlaytestBot.cs
++++ b/PlaytestBot.cs
+@@ -6,8 +6,7 @@ using BirbEngine;
+ // A throwaway world from the seed (never saved, no sound) played for a long stretch of sim time by a simple player:
+ // it powers the box on, keeps the bucket filled from the bags, pours runs of seed near the birds and tops up low
+ // feeders (a lure seed it bought goes in the bucket first), picks up feathers it can see and now and then jumps the view to one the world map shows, shops every two minutes (a feeder while it has fewer than three, else
+-// seed for its emptiest bag once one runs low, so it saves feathers otherwise), sets bought feeders down, looks around or follows a bird at 2x for a while, and opens
+-// the Designer now and then. It calls the game's own methods rather than moving the mouse (chaos mode, Phase 4,
++// seed for its emptiest bag once one runs low, so it saves feathers otherwise), sets bought feeders down, and looks around or follows a bird at 2x for a while. It calls the game's own methods rather than moving the mouse (chaos mode, Phase 4,
+ // covers the mouse), so it shops without walking to the store, and a 60-minute run takes well under a minute.
+ // Birb Engine Bot does the bookkeeping: the rules below are checked after every step, and the report lists milestones,
+ // walls, resources every five minutes and what the bot did. The same seed and species give the same report apart
+@@ -19,8 +18,6 @@ public static class PlaytestBot
+     private const float ShopEvery = 120f;                    // sim seconds between trips to the store
+     private const float LookEvery = 60f;                     // between looking around or following a bird
+     private const float FollowFor = 40f;
+-    private const float DesignerEvery = 900f;
+-    private const int DesignerSteps = 60;                    // steps the Designer stays open
+     private const int WantFeeders = 3;
+     private const float BagLow = 20f;                        // it buys seed only for a bag under this (a lure jar it has none of counts)
+     private const float RefillBelow = 3f;                    // bucket seed under which it scoops from a bag
+@@ -36,7 +33,7 @@ public static class PlaytestBot
+     private static readonly Queue<Vector3> pourLeft = new(); // piles still to drop in the pour under way
+     private static readonly Dictionary<SeedType, float> runSeed = new();
+     private static Vector3 runWeighted;
+-    private static double nextShop, nextLook, nextPour, nextDesigner, nextMapCheck, followUntil;
++    private static double nextShop, nextLook, nextPour, nextMapCheck, followUntil;
+     private static readonly HashSet<Feather> feathersKnown = new();    // feathers seen falling, to count the ones that fade unpicked
+     private static int feathersFell, feathersPicked, feathersFaded;
+     private static int logSeen;
+@@ -76,7 +73,6 @@ public static class PlaytestBot
+         double start = engine.SimTime;
+         nextShop = start + ShopEvery;
+         nextLook = start + LookEvery;
+-        nextDesigner = start + DesignerEvery;
+         nextMapCheck = start + MapCheckEvery;
+         nextPour = start;
+         logSeen = EventLog.Version;
+@@ -103,7 +99,6 @@ public static class PlaytestBot
+         if (pourLeft.Count > 0) { DropPile(); return; }
+         if (engine.Placer.Carried != null) { SetFeederDown(); return; }
+         if (bot.Now >= nextShop) { Shop(); nextShop = bot.Now + ShopEvery; return; }
+-        if (!BirbDesigner.Shelved && bot.Now >= nextDesigner) { VisitDesigner(); nextDesigner = bot.Now + DesignerEvery; return; }
+         if (bot.Now >= nextMapCheck) { nextMapCheck = bot.Now + MapCheckEvery; if (GoToFeather()) return; }
+         if (engine.FollowedBird != null && bot.Now >= followUntil) StopFollowing();
+         if (bot.Now >= nextLook) { LookAround(); nextLook = bot.Now + LookEvery; return; }
+@@ -306,15 +301,6 @@ public static class PlaytestBot
+         bot.Count("change speed");
+     }
+ 
+-    // Opens the Designer (which pauses the garden), leaves it open a moment, and closes it.
+-    private static void VisitDesigner()
+-    {
+-        engine.Designer.Open(engine);
+-        bot.Steps(DesignerSteps);
+-        engine.Designer.Close(engine);
+-        bot.Count("open the Designer");
+-    }
+-
+     // A spot within reach of the middle with no water within the margin and no rock under it, or null.
+     private static Vector2? ClearSpot(Vector2 middle, float reach, float margin)
+     {
+diff --git a/Pouring.cs b/Pouring.cs
+index 6e940df..57c0fdd 100644
+--- a/Pouring.cs
++++ b/Pouring.cs
+@@ -66,7 +66,7 @@ public class Pouring
+         return view.ToWorld(new Vector3(0f, HangHeight(view, view.ToLocal(ground), FoodSpawner.FeederUnder(worldSpot)), 0f)).Y;
+     }
+ 
+-    // Gone at once, upright, not pouring: for frames the update doesn't run (Esc menu, Designer). A pour cut off this way counts for nothing.
++    // Gone at once, upright, not pouring: for frames the update doesn't run (Esc menu). A pour cut off this way counts for nothing.
+     public void Hide()
+     {
+         Shown = 0f;
+diff --git a/SaveGame.cs b/SaveGame.cs
+index 36d258d..d98e6cb 100644
+--- a/SaveGame.cs
++++ b/SaveGame.cs
+@@ -76,12 +76,12 @@ public class SaveGame
+     public string SaveText(GameEngine engine) => JsonSerializer.Serialize(Capture(engine), Options);
+ 
+     // A file the garden needs that another program has open, or null. Asked before the game starts (Program.Main), since a
+-    // garden that can't be opened must not turn into a new one. Birds whose species or look is missing leave for good, so
++    // garden that can't be opened must not turn into a new one. Birds whose species is missing leave for good, so
+     // those files count too.
+     public static (string File, string Why)? InUse()
+     {
+         IEnumerable<string> files = new[] { FilePath };
+-        foreach (string folder in new[] { SpeciesFiles.Folder, BirbFiles.Folder })
++        foreach (string folder in new[] { SpeciesFiles.Folder })
+         {
+             if (Directory.Exists(folder)) files = files.Concat(Directory.GetFiles(folder, "*.json"));
+         }
+@@ -402,8 +402,7 @@ public class BirdSave
+ {
+     public string Type { get; set; } = "Emberwing";    // its species key ("Emberwing", "DuskDove"...); missing in very old saves
+     public string Name { get; set; } = "";
+-    public int ShapeIndex { get; set; }              // which built-in look (used when ShapeFile is null)
+-    public string? ShapeFile { get; set; }           // the Birb Designer save it wears; null for a built-in look
++    public int ShapeIndex { get; set; }              // which of its species' looks
+     public Vector3 Position { get; set; }
+     public float Speed { get; set; }
+     public float Heading { get; set; }
+diff --git a/SeedSounds.cs b/SeedSounds.cs
+index 17823e5..c2af115 100644
+--- a/SeedSounds.cs
++++ b/SeedSounds.cs
+@@ -123,7 +123,7 @@ public static class SeedSounds
+ 
+     // ---------------- EVERY FRAME ----------------
+ 
+-    // Follows the pour and plays the ticks that are due. quiet: the Esc menu or the Designer is open.
++    // Follows the pour and plays the ticks that are due. quiet: the Esc menu is open.
+     public static void Update(Pouring pour, SeedBucket bucket, bool quiet)
+     {
+         if (!loaded) return;
+diff --git a/Shopkeeper.cs b/Shopkeeper.cs
+index 8205db7..98abdcd 100644
+--- a/Shopkeeper.cs
++++ b/Shopkeeper.cs
+@@ -5,18 +5,15 @@ using Raylib_cs;
+ // A common birb (or a rare one, like a Frostcrest, once one has been spotted) takes the counter for a whole season, and is
+ // saved with the world, so it's the same one the next time you play. It idles and looks around, watches the item under your mouse, and hops when you buy.
+ //
+-// This is the keeper's state and motion; StoreRenderer draws it with BirbBuilder.
++// This is the keeper's state and motion; StoreRenderer draws it with BirdSculptDrawing.
+ public class Shopkeeper
+ {
+     public Species Type { get; private set; } = Species.Emberwing;
+-    public BirbShape Shape { get; private set; } = null!;
++    public BirdSculpt Sculpt { get; private set; } = null!;
+     public string Name { get; private set; } = "";
+     public float Size { get; private set; }            // scene units per birb unit, the same as in the bird world
+ 
+-    // The box around the birb's shape, in birb units. Measured the first time it's asked for, not when the shift
+-    // starts: the first shift starts before the game window opens, and the part meshes it needs only load after that.
+-    public BoundingBox Bounds => bounds ??= Shape.GetBounds();
+-    private BoundingBox? bounds;
++    public BoundingBox Bounds => Sculpt.Frame.Box;     // around the birb, in birb units
+ 
+     // Store units, tall enough that a bit over half the birb shows above the counter
+     public float StoolHeight
+@@ -28,7 +25,7 @@ public class Shopkeeper
+         }
+     }
+ 
+-    // MOTION: what BirbBuilder draws this frame
++    // MOTION: what BirdSculptDrawing draws this frame
+     public BirbMotion Motion { get; private set; }
+     public float Turn { get; private set; }            // radians the body is turned away from facing the customer (+Z)
+ 
+@@ -79,7 +76,7 @@ public class Shopkeeper
+         }
+ 
+         UpdateIdlePose(dt);
+-        BirbMotion target = BirbAnimator.PoseMotion(pose, clock, clock * 5f, Shape.Style);
++        BirbMotion target = BirbAnimator.PoseMotion(pose, clock, clock * 5f, Sculpt.Frame.Style);
+ 
+         // Watching: the body turns part of the way toward the item, and the head does the rest
+         float bodyTarget = 0f;
+@@ -138,15 +135,14 @@ public class Shopkeeper
+         int Pick(int purpose, int count) => Math.Min((int)(Rng.Fixed(Rng.Seed, forSeason, purpose) * count), count - 1);
+     }
+ 
+-    // Puts this birb behind the counter. A look that is gone (a deleted design) becomes the last one left.
++    // Puts this birb behind the counter. A look that is gone becomes the last one left.
+     private void TakeCounter(Species type, int look, string name)
+     {
+         Type = type;
+         lookIndex = Math.Clamp(look, 0, type.Looks.Count - 1);
+-        Shape = type.Looks[lookIndex].Shape;
++        Sculpt = type.Looks[lookIndex].Sculpt;
+         Size = type.Looks[lookIndex].Size;
+         Name = name;
+-        bounds = null;    // a new shape, so it gets measured again
+         Turn = 0f;
+         Motion = new BirbMotion();
+     }
+diff --git a/SkyOrbs.cs b/SkyOrbs.cs
+index 993aa3c..a30b1f4 100644
+--- a/SkyOrbs.cs
++++ b/SkyOrbs.cs
+@@ -13,7 +13,7 @@ using Raylib_cs;
+ //
+ // Drawn in the hologram pass right after the floor, without writing depth, so birds draw over them: they read as a
+ // sky behind the garden, not things in it. Fades out as the camera steps into the garden (the Hologram View has its
+-// own sky), during start-up and scene switches, and under cloud. Not shown in the store or the Designer.
++// own sky), during start-up and scene switches, and under cloud. Not shown in the store.
+ // Nothing in here changes the world.
+ public class SkyOrbs
+ {
+diff --git a/SmokeTest.cs b/SmokeTest.cs
+index b01d652..8eb2218 100644
+--- a/SmokeTest.cs
++++ b/SmokeTest.cs
+@@ -7,7 +7,7 @@ using BirbEngine;
+ // sim minutes left to run on its own, checked every sim second. It is a quick "does the game still run" check
+ // after a change, not a test of any one feature. The report (Reports\smoke\last.txt beside the exe) lists the
+ // checks, what the world looked like at the end, and any errors; the same seed gives the same report apart from
+-// its second line, as long as the same species are in the cube (Designer species are the player's own, so the
++// its second line, as long as the same species are in the cube (species files are the player's own, so the
+ // installed copy and the dev build can differ). Never saved, no sound. The window shows while it runs; its input is
+ // scripted (Birb Engine Input), so touching the mouse or keyboard does not change the run.
+ public static class SmokeTest
+@@ -30,7 +30,7 @@ public static class SmokeTest
+ 
+         Input.SetMousePosition(Raylib.GetScreenWidth() / 2, 4);    // over the cabin wall, away from every control
+         Report report = run.Report;
+-        // Designer species count too: the same seed gives the same run only with the same species in the cube.
++        // Species files count too: the same seed gives the same run only with the same species in the cube.
+         report.Line("World", $"species in the cube: {string.Join(", ", Birds.All.Select(s => s.Key))}");
+         report.Line("World", $"terrain seed {Terrain.Seed}, {World.Instance.GetAllEntities<Food>().Count} piles of wild seed at the start");
+ 
+diff --git a/Sounds.cs b/Sounds.cs
+index 0039a30..0653f71 100644
+--- a/Sounds.cs
++++ b/Sounds.cs
+@@ -42,7 +42,7 @@ public static class Sounds
+     // The hum is streamed as Music, so it loops on its own without a gap
+     private static Music holoHum;
+     private const float HumVolume = 0.22f;
+-    private const float HumQuietVolume = 0.08f;    // while the Esc menu or the Designer is open
++    private const float HumQuietVolume = 0.08f;    // while the Esc menu is open
+     private const float HumFadeRate = 3f;          // how quickly it eases between the two
+ 
+     // THE HOLOGRAM VIEW: standing in the garden, the birds and the rain come forward and the box's hum steps back
+@@ -55,7 +55,7 @@ public static class Sounds
+     private static Music rainLoop;
+     private static bool hasRain;
+     private const float RainVolume = 0.3f;
+-    private const float RainQuietShare = 0.4f;     // while the Esc menu or the Designer is open
++    private const float RainQuietShare = 0.4f;     // while the Esc menu is open
+     private const float StormRainLouder = 0.35f;   // a full thunderstorm's rain is this much louder
+ 
+     // THUNDER (thunder_far_1.wav, thunder_near_1.wav... any count; placeholders from tools/make_thunder.py).
+@@ -67,7 +67,7 @@ public static class Sounds
+ 
+     // BIRDS. Each species has one or more calls; see tools/make_sounds.py for how they're made.
+     // By file name without its number: call_emberwing, greet_emberwing... (CallName). The short calls that go with
+-    // reactions are made by tools/make_reaction_calls.py. A Designer species' are loaded the first time one of its birds calls (CallsFor).
++    // reactions are made by tools/make_reaction_calls.py. A file species' are loaded the first time one of its birds calls (CallsFor).
+     private static readonly Dictionary<string, SoundPool[]> calls = new();
+     private static SoundPool flapTakeoff = null!;
+     private static SoundPool flapLand = null!;
+@@ -145,7 +145,7 @@ public static class Sounds
+     }
+ 
+     // Every file named <prefix>_1.wav, <prefix>_2.wav, ... until a number is missing.
+-    // quiet: no log line when there are none (a Designer species borrowing a voice usually has no files of its own).
++    // quiet: no log line when there are none (a file species borrowing a voice usually has no files of its own).
+     private static SoundPool[] LoadNumbered(string prefix, bool quiet = false)
+     {
+         var found = new List<SoundPool>();
+diff --git a/Species.cs b/Species.cs
+index 31812ae..50d047e 100644
+--- a/Species.cs
++++ b/Species.cs
+@@ -1,32 +1,33 @@
+ using Raylib_cs;
+ 
+-// One look a bird of a species can have: a shape and how big it is in the world.
+-// Built-in looks come from StarterBirbs; the rest are Birb Designer saves (File is set for those).
++// One look a bird of a species can have: its storybook bird and how big it is in the world.
+ public class BirdLook
+ {
+-    public BirbShape Shape;
+-    public float Size;          // birb units to world units, before each bird's own Build
+-    public string? File;        // the Designer save it came from (name without ".json"), or null for a built-in look
++    public readonly BirdSculpt Sculpt;
++    public readonly float Size;          // birb units to world units, before each bird's own Build
+ 
+-    public BirdLook(BirbShape shape, float size, string? file = null)
++    public BirdLook(BirdSculpt sculpt, float size)
+     {
+-        Shape = shape;
++        Sculpt = sculpt;
+         Size = size;
+-        File = file;
+     }
++
++    // The look of a species that is a file (resources/species), by its key, or null: a new one needs a model of its own.
++    public static BirdLook? ForFile(string key) =>
++        Birds.SameKey(key, "BrambleJay") ? new(BirdSculpt.BrambleJay, 0.33f) :
++        Birds.SameKey(key, "Verdewing") ? new(BirdSculpt.Verdewing, 0.3f) : null;
+ }
+ 
+ // Everything about one kind of bird: its key, what it's called, how it looks, what it eats, where it likes to eat,
+-// how its personalities lean, and how it sounds. The built-in species are in Birds.cs; Designer species come from
+-// their files in resources/species (SpeciesFile.cs). Birds.All is the list of every species.
++// how its personalities lean, and how it sounds. The built-in species are in Birds.cs; the owner's own come from
++// files in resources/species (SpeciesFile.cs). Birds.All is the list of every species.
+ // There is one Species object per kind of bird, so two birds are the same kind when their Species is the same object.
+ public partial class Species
+ {
+     public readonly string Key;      // never shown: saves, sound file names and lookups use it, so renaming Name breaks nothing
+-    public readonly bool BuiltIn;    // written into the game (Birds.cs), as opposed to made in the Designer
++    public readonly bool BuiltIn;    // written into the game (Birds.cs), as opposed to a file in resources/species
+     public string Name;              // shown to the player
+-    public List<BirdLook> Looks;     // each bird picks one at random; built-in looks first, then Designer saves
+-    public float Size;               // the species' own draw scale: birb units to world units (a new design starts at it)
++    public List<BirdLook> Looks;     // each bird picks one at random; saves count them by number, so their order is fixed
+     public Color Color;              // name text, map dots and pedestal LEDs
+     public int Tier;                 // its rarity: an index into FeatherTiers.All. Decides which feather it drops and what its seed costs
+     public FeatherTier FeatherTier => FeatherTiers.Get(Tier);
+@@ -47,19 +48,18 @@ public partial class Species
+     public string? VoiceKey;
+     public float VoicePitch = 1f;
+ 
+-    // What its feather is called (a Designer species' is "<Name> Feather"). Birds of this species drop it; see Feather.cs.
++    // What its feather is called (a file species' is "<Name> Feather"). Birds of this species drop it; see Feather.cs.
+     public string FeatherName;
+ 
+     // A built-in species, from the table in Birds.cs.
+-    public Species(string key, string name, BirbShape[] shapes, float size, Color color, int tier,
++    public Species(string key, string name, BirdSculpt[] sculpts, float size, Color color, int tier,
+                    Dictionary<SeedType, float> tastes, Dictionary<FeederStyle, float> feeders, Dictionary<Trait, float> leans,
+                    SeedType? lure = null, string? featherName = null)
+     {
+         Key = key;
+         BuiltIn = true;
+         Name = name;
+-        Looks = shapes.Select(shape => new BirdLook(shape, size)).ToList();
+-        Size = size;
++        Looks = sculpts.Select(sculpt => new BirdLook(sculpt, size)).ToList();
+         Color = color;
+         Tier = FeatherTiers.Clamp(tier);
+         Lure = lure;
+@@ -69,14 +69,13 @@ public partial class Species
+         FeatherName = featherName ?? $"{name} Feather";
+     }
+ 
+-    // A Designer species, from its file. It has no looks until designs are saved for it.
++    // A species from its file. It has no look if there is no model for it.
+     public Species(SpeciesFile file)
+     {
+         Key = file.Key;
+         BuiltIn = false;
+         Name = file.Name;
+-        Looks = new List<BirdLook>();
+-        Size = file.Size;
++        Looks = BirdLook.ForFile(file.Key) is BirdLook look ? new() { look } : new();
+         Color = file.MapColor;
+         Tier = FeatherTiers.Clamp(file.Tier);
+         Lure = file.Lure;
+@@ -88,28 +87,9 @@ public partial class Species
+         FeatherName = $"{file.Name} Feather";
+     }
+ 
+-    // Takes on the details from an edited file (everything but the key and the looks). Designer species only.
+-    public void CopyFrom(SpeciesFile file)
+-    {
+-        Name = file.Name;
+-        FeatherName = $"{file.Name} Feather";
+-        Size = file.Size;
+-        Color = file.MapColor;
+-        Tier = FeatherTiers.Clamp(file.Tier);
+-        Lure = file.Lure;
+-        Tastes = new(file.Tastes);
+-        Feeders = new(file.Feeders);
+-        Leans = new(file.Leans);
+-        VoiceKey = file.Voice;
+-        VoicePitch = file.VoicePitch;
+-    }
+-
+-    // A bird of this kind can only be made once it has at least one look (a new Designer species has none yet).
++    // A bird of this kind can only be made if it has a look (a file species with no model has none).
+     public bool CanAppear => Looks.Count > 0;
+ 
+-    // The looks written into the game, in their fixed order (saves count them by number).
+-    public List<BirdLook> BuiltInLooks => Looks.Where(look => look.File == null).ToList();
+-
+     // How much it likes this seed, 0 if not at all.
+     public float TasteFor(SeedType seed) => Tastes.TryGetValue(seed, out float taste) ? taste : 0f;
+ 
+diff --git a/SpeciesFile.cs b/SpeciesFile.cs
+index 05121f5..06ebcf5 100644
+--- a/SpeciesFile.cs
++++ b/SpeciesFile.cs
+@@ -2,15 +2,14 @@ using System.Text.Json;
+ using System.Text.Json.Serialization;
+ using Raylib_cs;
+ 
+-// One Designer species, as saved: everything about the kind of bird except its looks (those are the designs in
+-// resources/birbs that name this species). Each species is one .json file in resources/species/, named by its key.
++// A species that is not written into the game: everything about the kind of bird except its looks and size, which come
++// from BirdLook.ForFile (a Size in an older file is not read). Each species is one .json file in resources/species/, named by its key.
+ // Plain text, so it can be read and carefully hand-edited. Delete the file and the species is gone from the game.
+ public class SpeciesFile
+ {
+     public int FormatVersion = 1;
+-    public string Key = "";                       // never changes once made: designs, saves and sound files point at it
++    public string Key = "";                       // never changes once made: saves and sound files point at it
+     public string Name = "";
+-    public float Size = 0.33f;                    // where a new design of it starts
+     public Color MapColor = new Color(200, 200, 200, 255);
+     public int Tier = 0;                          // its rarity: an index into FeatherTiers.All (0 common, 1 uncommon, 2 rare)
+     public bool? Common;                          // old files only: false meant rare. Read once by Clean, never written
+@@ -21,37 +20,11 @@ public class SpeciesFile
+     public string? Voice;                         // the built-in species whose calls it borrows
+     public float VoicePitch = 1f;
+ 
+-    // A copy of a species' details, for editing or as the start of a new one.
+-    public static SpeciesFile From(Species species) => new()
+-    {
+-        Key = species.Key,
+-        Name = species.Name,
+-        Size = species.Size,
+-        MapColor = species.Color,
+-        Tier = species.Tier,
+-        Lure = species.Lure,
+-        Tastes = new(species.Tastes),
+-        Feeders = new(species.Feeders),
+-        Leans = new(species.Leans),
+-        Voice = species.BuiltIn ? species.Key : species.VoiceKey,
+-        VoicePitch = species.BuiltIn ? 1f : species.VoicePitch,
+-    };
+-
+-    public SpeciesFile Copy()
+-    {
+-        SpeciesFile copy = (SpeciesFile)MemberwiseClone();
+-        copy.Tastes = new(Tastes);
+-        copy.Feeders = new(Feeders);
+-        copy.Leans = new(Leans);
+-        return copy;
+-    }
+-
+     // Keeps hand-edited numbers in range and drops what makes no sense: zero tastes and appeals, a lure it doesn't eat.
+     public void Clean()
+     {
+         Name = Name.Trim();
+         if (Name.Length == 0) Name = Key;
+-        Size = Math.Clamp(Size, 0.1f, 0.6f);
+         MapColor = new Color(MapColor.R, MapColor.G, MapColor.B, (byte)255);
+         Tastes = Tastes.Where(pair => pair.Value > 0f).ToDictionary(pair => pair.Key, pair => Math.Min(pair.Value, 1f));
+         Feeders = Feeders.Where(pair => pair.Value > 0f).ToDictionary(pair => pair.Key, pair => Math.Min(pair.Value, 1f));
+@@ -70,7 +43,7 @@ public class SpeciesFile
+         Tastes.Count == 0 ? null : Tastes.MaxBy(pair => pair.Value).Key;
+ }
+ 
+-// Finding, saving and loading species files. Laid out like BirbFiles.
++// Finding and loading species files. The game never writes them.
+ public static class SpeciesFiles
+ {
+     private static readonly JsonSerializerOptions Options = new()
+@@ -81,7 +54,7 @@ public static class SpeciesFiles
+         Converters = { new JsonStringEnumConverter() },
+     };
+ 
+-    // Next to the designs: the project's resources/species while developing, the game's own resources folder otherwise.
++    // The project's resources/species while developing, the game's own resources folder otherwise.
+     public static string Folder => Assets.ProjectFolder != null
+         ? Path.Combine(Assets.ProjectFolder, "resources", "species")
+         : Assets.PathTo("species");
+@@ -96,33 +69,6 @@ public static class SpeciesFiles
+             .ToList();
+     }
+ 
+-    // A key made from a name: letters and digits only ("Verdewing", "MossThrush"), never one already taken.
+-    // Blank if the name has no letters or digits in it.
+-    public static string NewKey(string name)
+-    {
+-        string baseKey = string.Concat(name.Where(char.IsAsciiLetterOrDigit));
+-        if (baseKey.Length == 0) return "";
+-        string key = baseKey;
+-        for (int n = 2; Birds.Find(key) != null || File.Exists(PathFor(key)); n++) key = $"{baseKey}{n}";
+-        return key;
+-    }
+-
+-    // Returns false (and says why in the log) if the file couldn't be written.
+-    public static bool Save(SpeciesFile species)
+-    {
+-        try
+-        {
+-            Directory.CreateDirectory(Folder);
+-            Assets.WriteSafely(PathFor(species.Key), JsonSerializer.Serialize(species, Options));
+-            return true;
+-        }
+-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+-        {
+-            EventLog.Add($"Couldn't save {species.Key}.json: {e.Message}");
+-            return false;
+-        }
+-    }
+-
+     // Returns null (and says why in the log) if the file can't be read as a species.
+     // The key always comes from the file name, so renaming the file renames the key (and orphans its birds).
+     public static SpeciesFile? Load(string key)
+diff --git a/StoreRenderer.cs b/StoreRenderer.cs
+index 5753d59..20aeaf1 100644
+--- a/StoreRenderer.cs
++++ b/StoreRenderer.cs
+@@ -200,10 +200,10 @@ public class StoreRenderer
+             Cylinder(spot + SeedStore.At(angle, 0.09f, 0f), 0.015f, stool - 0.04f, WoodTrim);
+         }
+ 
+-        // BirbBuilder places the shape's origin, so lift it by how far the shape reaches below its origin
++        // A bird is placed by its middle, so lift it by how far its feet reach below that
+         float lift = -keeper.Bounds.Min.Y * keeper.Size + keeper.Motion.Bounce;
+         Vector3 feet = store.ToScene(spot + new Vector3(0, stool, 0)) + new Vector3(0, lift, 0);
+-        BirbBuilder.Draw(keeper.Shape, feet, store.Yaw + keeper.Turn, keeper.Size, Color.White, keeper.Motion);
++        BirdSculptDrawing.Draw(keeper.Sculpt, feet, store.Yaw + keeper.Turn, keeper.Size, Color.White, keeper.Motion);
+     }
+ 
+     // Hands the shader the lamp's light: where the bulb hangs, and how bright it is right now.
+diff --git a/TofuDrawing.cs b/TofuDrawing.cs
+index a4aa7f9..6b724bd 100644
+--- a/TofuDrawing.cs
++++ b/TofuDrawing.cs
+@@ -7,7 +7,7 @@ using BirbEngine;
+ // Ground and water as blocky tiles at their true heights (so hills and the creek still matter), rocks as gray blocks,
+ // feeders as blocks with their seed level, seed heaps in their seed's color, feathers in their species' color, birds
+ // as blocks in their species' color with a nose for facing, the hawk's shadow in red, the selection ring and where
+-// the bucket's seed will land; name tags are laid over it (HologramRenderer.DrawTofu). The store and the Designer keep their normal look (they are menus).
++// the bucket's seed will land; name tags are laid over it (HologramRenderer.DrawTofu). The store keeps its normal look (it is a menu).
+ public partial class WorldDrawer
+ {
+     private const float TofuTile = 1f;           // ground tile size, world units
+diff --git a/UIHandler.cs b/UIHandler.cs
+index d943b93..e5b0d60 100644
+--- a/UIHandler.cs
++++ b/UIHandler.cs
+@@ -202,7 +202,6 @@ public class UIHandler
+             Slider("Edge width", ref r.EdgeWidth, start.EdgeWidth, 0.1f, 2.5f);
+             Slider("Edge strength", ref r.EdgeStrength, start.EdgeStrength, 0f, 2f);
+             Checkbox("Projector base", ref r.ShowProjector, start.ShowProjector);
+-            Checkbox("Storybook birds", ref BirdSculptDrawing.Enabled, true);
+         }
+ 
+         if (ImGui.CollapsingHeader("Controls"))
+diff --git a/WikiShots.cs b/WikiShots.cs
+index aa3f10e..810d6d3 100644
+--- a/WikiShots.cs
++++ b/WikiShots.cs
+@@ -11,10 +11,10 @@ using static ShotStage;
+ // and the rest still run. Stepping and set-up helpers are in ShotStage.cs.
+ public static class WikiShots
+ {
+-    // The bird portraits are cut from around the Designer's preview (shares of the window: x, y, width, height).
+-    private static readonly Rectangle PortraitCrop = new(0.36f, 0.05f, 0.28f, 0.43f);
+-    private const float PortraitYaw = 0.6f;                 // turns the preview so the birb shows its side and a little of its face
+-    private const float PortraitZoom = 2f;                  // the Designer's preview zoom for a portrait
++    // The bird portraits are cut from around a bird standing in the garden.
++    private static readonly Rectangle PortraitCrop = new(0.36f, 0.285f, 0.28f, 0.43f);    // the middle, in shares of the window
++    private const float PortraitHeading = 0.6f;             // turned so the bird shows its side and a little of its face
++    private const float PortraitDistance = 3.9f;            // how far the camera stands, in bird heights, so every bird fills its picture
+ 
+     // Runs every scene in order. Each scene is a check in the tool run's report.
+     public static void Run(GameEngine e, ToolRun toolRun)
+@@ -160,26 +160,38 @@ public static class WikiShots
+             Far();
+         });
+ 
+-        // The Birb Designer with its window, then each built-in species alone for its page.
+-        shots.Always("designer", () =>
+-        {
+-            engine.HideUi = false;
+-            engine.Designer.Open(engine);
+-            Frames(60);    // the camera leans in
+-            ParkMouse();
+-            shots.Picture("designer");
+-        });
++        // Each built-in species alone on clear ground, for its page.
+         shots.Always("portraits", () =>
+         {
+             engine.HideUi = true;
+-            engine.View.Yaw = PortraitYaw;
++            FairCover(0f);
++            Vector2 spot = ClearGround(3f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the portraits");
++            foreach (Bird old in World.Instance.GetAllEntities<Bird>().ToList()) World.Instance.RemoveEntity(old);
++            foreach (Food seed in World.Instance.GetAllEntities<Food>().Where(f => Vector2.Distance(MathEx.Flat(f.Position), spot) < 6f).ToList()) World.Instance.RemoveEntity(seed);
++            engine.Paused = true;
++            engine.View.JumpTo(spot);
++            engine.View.Zoom = 3f;
+             foreach (Species species in new[] { Species.Emberwing, Species.DuskDove, Species.Gildfinch, Species.Frostcrest })
+             {
+-                engine.Designer.ShowBird(species, species.BuiltInLooks[0], PortraitZoom);
++                Bird bird = new Bird(species, "") { Quiet = true, Heading = PortraitHeading, Pose = BirdPose.Idle };
++                bird.UseLook(species.Looks[0]);
++                bird.Position = new Vector3(spot.X, bird.StandY(spot.X, spot.Y), spot.Y);
++                World.Instance.AddEntity(bird);
++                World.Instance.FlushChanges();
++                // From the hologram's space into the room's, where the camera is posed
++                HoloCamera camera = engine.Camera;
++                Vector3 middle = bird.Position + new Vector3(0f, (bird.Bounds.Max.Y + bird.Bounds.Min.Y) / 2f * bird.Size, 0f);
++                Vector3 at = engine.View.BoxToScene(engine.View.ToLocal(middle)) * camera.HoloScale + new Vector3(0f, camera.HoloFloorY, 0f);
++                float tall = (bird.Bounds.Max.Y - bird.Bounds.Min.Y) * bird.Size * engine.View.Zoom * camera.HoloScale;
++                camera.ShotPose = (at + Vector3.Normalize(new Vector3(0f, 0.35f, 1f)) * tall * PortraitDistance, at);
+                 Frames(15);
+                 shots.Picture(species.Key.ToLowerInvariant(), PortraitCrop);
++                World.Instance.RemoveEntity(bird);
++                World.Instance.FlushChanges();
+             }
+-            engine.Designer.Close(engine);
++            engine.Camera.ShotPose = null;
++            engine.Paused = false;
++            engine.View.Zoom = 1f;
+         });
+ 
+         // The biggest rock with a neighbor in view, a bird on every rock near it. Last, so the pictures above stay the same.
+@@ -197,7 +209,7 @@ public static class WikiShots
+             foreach (Rock rock in rocks.Where(r => Vector2.Distance(r.Flat, middle.Flat) < 4f).OrderByDescending(r => r.Radius).Take(cast.Length))
+             {
+                 Bird bird = new Bird(cast[seated], "") { Quiet = true, Heading = 0.4f - 0.3f * seated, Pose = BirdPose.Idle };
+-                bird.UseLook(cast[seated++].BuiltInLooks[0]);
++                bird.UseLook(cast[seated++].Looks[0]);
+                 bird.Position = rock.TopSpot + new Vector3(0f, bird.GroundY, 0f);
+                 World.Instance.AddEntity(bird);
+             }
+diff --git a/WorldClock.cs b/WorldClock.cs
+index fd85a93..5bc976c 100644
+--- a/WorldClock.cs
++++ b/WorldClock.cs
+@@ -14,7 +14,7 @@ public struct DayLight
+     public Vector3 Shade;        // what faces turned away from the sun or moon tint their fill light by (1, 1, 1 at midday; blue-purple at golden hour)
+     public float Golden;         // 0 to 1: how near golden hour (low warm sun). Warms the ground and eases the hologram's teal tint
+ 
+-    // Plain midday, as the hologram looked before days existed. The Birb Designer always uses it.
++    // Plain midday, as the hologram looked before days existed.
+     public static readonly DayLight Noon = new()
+     {
+         Ambient = new Vector3(0.45f),
+diff --git a/WorldDrawer.cs b/WorldDrawer.cs
+index 45da29b..7603b25 100644
+--- a/WorldDrawer.cs
++++ b/WorldDrawer.cs
+@@ -9,9 +9,8 @@ using Raylib_cs;
+ public partial class WorldDrawer
+ {
+     private Shader holoShader;
+-    private int locIsFloor, locPlainFloor;
++    private int locIsFloor;
+     private int locWorldHalfSize;
+-    private int locFlatShade;
+     private int locPoolLobeCount, locPoolLobes, locRippleCount, locRipples, locRippleLife;    // the pool, drawn by the floor (see DrawFloor)
+     private readonly Vector3[] poolLobes = new Vector3[Pool.MaxLobes];
+     private readonly Vector3[] streamPoints = new Vector3[Pool.MaxStreamPoints];
+@@ -51,9 +50,7 @@ public partial class WorldDrawer
+         feeders = feederModel;
+         holoShader = holo;
+         locIsFloor = Raylib.GetShaderLocation(holoShader, "isFloor");
+-        locPlainFloor = Raylib.GetShaderLocation(holoShader, "plainFloor");
+         locWorldHalfSize = Raylib.GetShaderLocation(holoShader, "worldHalfSize");
+-        locFlatShade = Raylib.GetShaderLocation(holoShader, "flatShade");
+         locPoolLobeCount = Raylib.GetShaderLocation(holoShader, "poolLobeCount");
+         locPoolLobes = Raylib.GetShaderLocation(holoShader, "poolLobes");
+         locStreamCount = Raylib.GetShaderLocation(holoShader, "streamCount");
+@@ -198,8 +195,7 @@ public partial class WorldDrawer
+         return model;
+     }
+ 
+-    // plain: the Birb Designer's floor, level and bare (a dark grid) so the birb being made stands out from grass and water.
+-    public void DrawFloor(ViewWindow view, bool plain = false)
++    public void DrawFloor(ViewWindow view)
+     {
+         if (floorVersion != Terrain.Version) BuildFloor();
+         RefreshWearTexture(GameEngine.Instance.Wear);
+@@ -207,14 +203,13 @@ public partial class WorldDrawer
+         SetWeatherUniforms();
+         Raylib.SetShaderValue(holoShader, locWorldHalfSize, World.Instance.HalfSize, ShaderUniformDataType.Float);
+         Raylib.SetShaderValue(holoShader, locIsFloor, 1, ShaderUniformDataType.Int);
+-        Raylib.SetShaderValue(holoShader, locPlainFloor, plain ? 1 : 0, ShaderUniformDataType.Int);
+         Texture2D shade = Shadows.Texture;
+         Raylib.SetMaterialTexture(ref floorModel, 0, MaterialMapIndex.Normal, ref shade);    // the shader's texture2
+         Raylib.SetMaterialTexture(ref apronModel, 0, MaterialMapIndex.Normal, ref shade);
+-        Raylib.SetShaderValue(holoShader, locShadowSpan, plain ? 0f : Shadows.Span, ShaderUniformDataType.Float);
++        Raylib.SetShaderValue(holoShader, locShadowSpan, Shadows.Span, ShaderUniformDataType.Float);
+         // The mesh is in world units: shrunk by the zoom, then moved and turned the same way everything else is (ToLocal, BoxToScene).
+         Vector3 floorAt = view.BoxToScene(view.ToLocal(Vector3.Zero));
+-        Raylib.DrawModelEx(floorModel, floorAt, Vector3.UnitY, view.YawDegrees, new Vector3(view.Zoom, plain ? 0.001f : view.Zoom, view.Zoom), Color.White);    // plain: squashed flat
++        Raylib.DrawModelEx(floorModel, floorAt, Vector3.UnitY, view.YawDegrees, new Vector3(view.Zoom), Color.White);
+         DrawStats.CountModel();
+ 
+         // The ground past the world's edge, only while standing in the garden (the room view's walls cut it off anyway)
+@@ -451,7 +446,7 @@ public partial class WorldDrawer
+             if (bird == selected) tint = Palette.Multiply(tint, new Color(150, 200, 255, 255));
+             else if (bird == hovered) tint = Palette.Multiply(tint, new Color(200, 230, 255, 255));
+ 
+-            BirbBuilder.Draw(bird.Shape, scenePos, bird.Heading + view.Yaw, bird.Size * view.Zoom, tint, motion);
++            BirdSculptDrawing.Draw(bird.Look.Sculpt, scenePos, bird.Heading + view.Yaw, bird.Size * view.Zoom, tint, motion);
+ 
+             if (bird == selected)
+             {
+diff --git a/release/Read Me First.txt b/release/Read Me First.txt
+index 7f30d47..841feca 100644
+--- a/release/Read Me First.txt	
++++ b/release/Read Me First.txt	
+@@ -24,6 +24,6 @@ Drag sideways: turn the cube                Drag up/down: tilt
+ Wheel: zoom                                 Double-click the cube: Hologram View (again: leave)
+ Hold right mouse: pour seed                 Click a bird: select it     WASD: pan
+ P or Space: pause                           1 / 2 / 3: speed            F: fullscreen
+-B: Birb Designer                            F9: screenshot              Tab: tools panel
++F9: screenshot                              Tab: tools panel
+ 
+ If it crashes, a crash.txt appears next to the game with the details.
+diff --git a/resources/shaders/hologram.fs b/resources/shaders/hologram.fs
+index bc739ef..8b54990 100644
+--- a/resources/shaders/hologram.fs
++++ b/resources/shaders/hologram.fs
+@@ -60,8 +60,6 @@ uniform float paler;         // how far toward white (the mouse is over it)
+ uniform int isFloor;
+ const int storybook = 0;
+ #endif
+-uniform int plainFloor;      // 1 in the Birb Designer: the floor is a bare dark grid (see the end of the floor block)
+-uniform int flatShade;       // 1 while drawing birbs: each triangle gets one flat shade (the faceted look)
+ uniform int useVertexColor;  // 1 only in the grain shader (grain.vs), which hands each grain's color over in fragColor
+ uniform vec3 birdMain;        // a storybook bird part's colors: main, marking (mask, wing tips) and pale belly
+ uniform vec3 birdMark;
+@@ -657,14 +655,6 @@ void main()
+     // Guard against a zero-length normal, which would turn into NaN
+     vec3 normal = length(fragNormal) > 0.0001 ? normalize(fragNormal) : vec3(0.0, 1.0, 0.0);
+ 
+-    // How fragPosition changes across neighboring pixels gives two lines lying flat on this triangle;
+-    // their cross product points straight out of it. Flipped if needed so it faces the camera.
+-    if (flatShade == 1)
+-    {
+-        normal = normalize(cross(dFdx(fragPosition), dFdy(fragPosition)));
+-        if (dot(normal, viewPos - fragPosition) < 0.0) normal = -normal;
+-    }
+-
+ #ifdef ROCKS
+     base = vec4(rockSurface(vec3(boxPos.x / viewZoom + viewCenter.x, boxPos.y / viewZoom, boxPos.z / viewZoom + viewCenter.y)), 1.0);
+ #endif
+@@ -742,19 +732,6 @@ void main()
+             rippleShine = clamp(length(slope) * 4.0, 0.0, 1.0) * wet;
+         }
+         base = vec4(ground, 1.0);
+-
+-        // The Designer's floor: no grass, water or puddles, just a dark level grid, so the birb stands out
+-        if (plainFloor == 1)
+-        {
+-            wet = 0.0;
+-            waterline = 0.0;
+-            rippleShine = 0.0;
+-            normal = vec3(0.0, 1.0, 0.0);
+-            vec2 gridPos = boxPos.xz / 0.5;
+-            vec2 gridDist = abs(fract(gridPos - 0.5) - 0.5) / max(fwidth(gridPos), vec2(0.0001));
+-            float gridLine = 1.0 - min(min(gridDist.x, gridDist.y), 1.0);
+-            base = vec4(mix(vec3(0.07, 0.10, 0.12), holoColor * 0.55, gridLine * 0.7), 1.0);
+-        }
+     }
+ 
+     // Light from all around, plus the sun (or moon) from its side. Faces turned away from it get their fill light
+diff --git a/tools/BirbCheck/BirbCheck.csproj b/tools/BirbCheck/BirbCheck.csproj
+index f5be849..3176a85 100644
+--- a/tools/BirbCheck/BirbCheck.csproj
++++ b/tools/BirbCheck/BirbCheck.csproj
+@@ -4,16 +4,12 @@
+   <Import Project="../../../birb-engine/NoImGui.props" />
+   <ItemGroup><ProjectReference Include="../../../birb-engine/BirbEngine.csproj" /></ItemGroup>
+   <ItemGroup>
+-    <Compile Include="../../PartKit.cs" />
+-    <Compile Include="../../BirbShape.cs" />
++    <Compile Include="../../Enums.cs" />
++    <Compile Include="../../BirdBody.cs" />
++    <Compile Include="../../BirdFrame.cs" />
+     <Compile Include="../../BirdSculpt.cs" />
+     <Compile Include="../../BirdSculptDrawing.cs" />
+     <Compile Include="../../BirbMotion.cs" />
+     <Compile Include="../../MotionStyle.cs" />
+-    <Compile Include="../../Enums.cs" />
+-    <Compile Include="../../BirbRecipe.cs" />
+-    <Compile Include="../../ShapeMesh.cs" />
+-    <Compile Include="../../LatheMesh.cs" />
+-    <Compile Include="../../StarterBirbs.cs" />
+   </ItemGroup>
+ </Project>
+diff --git a/tools/BirbCheck/Program.cs b/tools/BirbCheck/Program.cs
+index 5853ae1..6f6a8ea 100644
+--- a/tools/BirbCheck/Program.cs
++++ b/tools/BirbCheck/Program.cs
+@@ -1,357 +1,20 @@
+-using System.Numerics;
++using BirbEngine;
+ using Raylib_cs;
+ 
+-// Geometry checker for PartKit. Renders sheets of birbs to PNG in ./out.
+-// Usage (from tools/BirbCheck): dotnet run -- <sheet> [...]   sheets: slots, markings, fly, recipes, plans (reads plans.txt), one (env BIRB_KEY=<recipe key>, BIRB_ZOOM=<camera distance share>),
+-//   sculpt (the storybook birds with the game's own drawing and shaders; env BIRB_SCULPT=<part of a name, or all> for large close-ups, BIRB_LIGHT=night or sunset),
+-//   starter (env BIRB_STARTER=<built-in birb name>, default Gildfinch: six views plus the fly pose)
+-// Blender parts (resources/parts/*.glb) are loaded by file name, as the game's PartLibrary does.
+-// PNGs go to tools/BirbCheck/out/ (gitignored).
+-
+-const int CellW = 260, CellH = 220;
+-string outDir = Path.Combine(AppContext.BaseDirectory, "../../../out");
++// Picture sheets of models without starting the game, into out/ (gitignored). From this folder:
++//   dotnet run -- sculpt         the storybook birds (SculptSheet.cs)
++string what = args.FirstOrDefault() ?? "sculpt";
++string outDir = Path.Combine(Assets.ProjectFolder ?? throw new DirectoryNotFoundException("Run this from inside the project."), "tools", "BirbCheck", "out");
+ Directory.CreateDirectory(outDir);
+ 
+ Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
+-Raylib.SetConfigFlags(ConfigFlags.HiddenWindow | ConfigFlags.Msaa4xHint);
+-Raylib.InitWindow(320, 240, "birbcheck");
+-
+-const string Vs = @"#version 330
+-in vec3 vertexPosition; uniform mat4 mvp; uniform mat4 matModel; out vec3 fragPos;
+-void main(){ fragPos = (matModel*vec4(vertexPosition,1.0)).xyz; gl_Position = mvp*vec4(vertexPosition,1.0); }";
+-const string Fs = @"#version 330
+-in vec3 fragPos; uniform vec4 colDiffuse; out vec4 finalColor;
+-void main(){ vec3 n = normalize(cross(dFdx(fragPos), dFdy(fragPos)));
+- vec3 l = normalize(vec3(0.5,0.9,0.6)); float d = max(dot(n,l),0.0);
+- finalColor = vec4(colDiffuse.rgb*(0.38+0.62*d), 1.0); }";
+-Shader shader = Raylib.LoadShaderFromMemory(Vs, Fs);
+-
+-Model sphere = Raylib.LoadModelFromMesh(Raylib.GenMeshSphere(1f, 5, 8));
+-Model cone = Raylib.LoadModelFromMesh(Raylib.GenMeshCone(1f, 2f, 6));
+-Model cube = Raylib.LoadModelFromMesh(Raylib.GenMeshCube(2f, 2f, 2f));
+-foreach (Model m in new[] { sphere, cone, cube }) { Model mm = m; Raylib.SetMaterialShader(ref mm, 0, ref shader); }
+-Model bodyEgg = ShapeMesh.Body(shader), headEgg = ShapeMesh.Head(shader);
+-Dictionary<string, Model> bladeModels = ShapeMesh.BladeModels(shader).ToDictionary(b => b.name, b => b.model);
+-bladeModels[ShapeMesh.FootName] = ShapeMesh.Foot(shader);
+-
+-// The Blender parts, loaded the way PartLibrary does: by file name, joint already at the origin
+-Dictionary<string, Model> glbModels = new(StringComparer.OrdinalIgnoreCase);
+-string partsDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../resources/parts"));
+-if (Directory.Exists(partsDir))
+-    foreach (string f in Directory.GetFiles(partsDir, "*.glb"))
+-    {
+-        Model gm = Raylib.LoadModel(f);
+-        for (int i = 0; i < gm.MaterialCount; i++) Raylib.SetMaterialShader(ref gm, i, ref shader);
+-        glbModels[Path.GetFileNameWithoutExtension(f)] = gm;
+-    }
+-Matrix4x4 lift = Raymath.MatrixTranslate(0, 1, 0);
+-
+-float Zoom = float.Parse(Environment.GetEnvironmentVariable("BIRB_ZOOM") ?? "1");
+-float Lower = float.Parse(Environment.GetEnvironmentVariable("BIRB_LOWER") ?? "0");
+-RenderTexture2D cell = Raylib.LoadRenderTexture(CellW, CellH);
+-
+-KitColors Colors(Color body, Color wing) => new KitColors
+-{
+-    Body = body, Head = body, Wing = wing, Tail = wing, Crest = body,
+-    Beak = new Color(235, 150, 70, 255), Legs = new Color(95, 75, 65, 255), Eye = new Color(25, 22, 24, 255),
+-};
+-KitPlan Base() => new KitPlan
+-{
+-    Body = BodyKind.Round, Head = HeadKind.Round, Neck = NeckKind.Short, Beak = BeakKind.Thick, Crest = CrestKind.None,
+-    Wings = WingKind.Rounded, Tail = TailKind.Short, Legs = LegKind.Short,
+-    Colors = Colors(new Color(120, 170, 220, 255), new Color(60, 95, 150, 255)),
+-};
+-
+-Vector3 V34 = new(1f, 0.45f, 0.9f), Side = new(1f, 0.12f, 0f), Front = new(0.05f, 0.25f, 1f), Back34 = new(-0.9f, 0.6f, -1f), Top = new(0.02f, 1f, 0.15f), Below = new(0.6f, -0.5f, 0.8f);
+-
+-foreach (string sheet in args.Length > 0 ? args : new[] { "slots" })
++Raylib.SetConfigFlags(ConfigFlags.HiddenWindow);
++Raylib.InitWindow(400, 300, "BirbCheck");
++int result = 0;
++switch (what)
+ {
+-    var cells = new List<(string label, BirbShape shape, Vector3 view, bool fly)>();
+-    switch (sheet)
+-    {
+-        case "slots":
+-            foreach (BodyKind o in Enum.GetValues<BodyKind>()) { var p = Base(); p.Body = o; cells.Add(($"Body {o}", PartKit.Build(p, ""), V34, false)); }
+-            foreach (HeadKind o in Enum.GetValues<HeadKind>()) { var p = Base(); p.Head = o; cells.Add(($"Head {o}", PartKit.Build(p, ""), V34, false)); }
+-            foreach (NeckKind o in Enum.GetValues<NeckKind>()) { var p = Base(); p.Neck = o; cells.Add(($"Neck {o}", PartKit.Build(p, ""), V34, false)); }
+-            foreach (BeakKind o in Enum.GetValues<BeakKind>()) { var p = Base(); p.Beak = o; cells.Add(($"Beak {o}", PartKit.Build(p, ""), Side, false)); }
+-            foreach (CrestKind o in Enum.GetValues<CrestKind>()) { var p = Base(); p.Crest = o; p.Colors.Crest = new Color(220, 60, 60, 255); cells.Add(($"Crest {o}", PartKit.Build(p, ""), V34, false)); }
+-            foreach (WingKind o in Enum.GetValues<WingKind>()) { var p = Base(); p.Wings = o; cells.Add(($"Wings {o}", PartKit.Build(p, ""), V34, false)); }
+-            foreach (TailKind o in Enum.GetValues<TailKind>()) { var p = Base(); p.Tail = o; cells.Add(($"Tail {o}", PartKit.Build(p, ""), Back34, false)); }
+-            foreach (LegKind o in Enum.GetValues<LegKind>()) { var p = Base(); p.Legs = o; cells.Add(($"Legs {o}", PartKit.Build(p, ""), Side, false)); }
+-            break;
+-        case "markings":
+-            Color mark = new(240, 200, 60, 255);
+-            foreach (MarkingKind o in Enum.GetValues<MarkingKind>())
+-            {
+-                var p = Base(); p.Markings.Add(new KitMarking(o, mark));
+-                Vector3 view = o is MarkingKind.TailBand ? Back34 : o is MarkingKind.Belly ? Below : V34;
+-                cells.Add(($"{o}", PartKit.Build(p, ""), view, false));
+-                if (o is MarkingKind.Cap or MarkingKind.Mask or MarkingKind.Bib or MarkingKind.EyeRing or MarkingKind.EyeStripe or MarkingKind.Cheeks or MarkingKind.Collar or MarkingKind.Breast)
+-                    cells.Add(($"{o} front", PartKit.Build(p, ""), Front, false));
+-            }
+-            { var p = Base(); p.Wings = WingKind.Pointed; p.Markings.Add(new KitMarking(MarkingKind.WingTips, mark)); p.Markings.Add(new KitMarking(MarkingKind.WingBars, Color.White)); cells.Add(("Pointed tips+bars", PartKit.Build(p, ""), V34, false)); }
+-            { var p = Base(); p.Tail = TailKind.Forked; p.Markings.Add(new KitMarking(MarkingKind.TailBand, mark)); cells.Add(("Forked band", PartKit.Build(p, ""), Back34, false)); }
+-            { var p = Base(); p.Tail = TailKind.Fan; p.Markings.Add(new KitMarking(MarkingKind.TailBand, mark)); cells.Add(("Fan band", PartKit.Build(p, ""), Back34, false)); }
+-            { var p = Base(); p.Neck = NeckKind.Long; p.Markings.Add(new KitMarking(MarkingKind.Collar, mark)); cells.Add(("Long neck collar", PartKit.Build(p, ""), V34, false)); }
+-            break;
+-        case "fly":
+-            foreach (WingKind o in Enum.GetValues<WingKind>())
+-            {
+-                var p = Base(); p.Wings = o; p.Markings.Add(new KitMarking(MarkingKind.WingTips, new Color(30, 30, 30, 255))); p.Markings.Add(new KitMarking(MarkingKind.WingBars, Color.White));
+-                cells.Add(($"Fly {o}", PartKit.Build(p, ""), new Vector3(0.3f, 1f, 0.5f), true));
+-            }
+-            break;
+-        case "recipes":
+-            foreach (string key in RecipeFiles.List())
+-            {
+-                BirbRecipe? r = RecipeFiles.Load(key, out string? problem);
+-                if (r == null) { Console.WriteLine($"{key}: {problem}"); continue; }
+-                cells.Add((r.Name, MiniRecipes.Build(r.Looks, r.Name), V34, false));
+-                cells.Add((r.Name + " side", MiniRecipes.Build(r.Looks, r.Name), Side, false));
+-                cells.Add((r.Name + " front", MiniRecipes.Build(r.Looks, r.Name), Front, false));
+-                foreach (var v in r.Variants) cells.Add((v.Name, MiniRecipes.Build(v.Over(r.Looks), v.Name), V34, false));
+-            }
+-            break;
+-        case "one":
+-            {
+-                string key = Environment.GetEnvironmentVariable("BIRB_KEY") ?? "MallowTeal";
+-                BirbRecipe? r = RecipeFiles.Load(key, out string? problem);
+-                if (r == null) { Console.WriteLine(problem); break; }
+-                foreach ((string n, Vector3 v) in new[] { ("34", V34), ("side", Side), ("front", Front), ("top", Top), ("back", Back34), ("below", Below) })
+-                    cells.Add((r.Name + " " + n, MiniRecipes.Build(r.Looks, r.Name), v, false));
+-            }
+-            break;
+-        case "starter":
+-            {
+-                string want = Environment.GetEnvironmentVariable("BIRB_STARTER") ?? "Gildfinch";
+-                BirbShape? b = new[] { StarterBirbs.EmberwingCock, StarterBirbs.EmberwingHen, StarterBirbs.Frostcrest, StarterBirbs.DuskDove, StarterBirbs.Gildfinch }
+-                    .FirstOrDefault(x => x.Name.Equals(want, StringComparison.OrdinalIgnoreCase));
+-                if (b == null) { Console.WriteLine($"No built-in birb called {want}"); break; }
+-                foreach ((string n, Vector3 v) in new[] { ("34", V34), ("side", Side), ("front", Front), ("top", Top), ("back", Back34), ("below", Below) })
+-                    cells.Add((b.Name + " " + n, b, v, false));
+-                cells.Add((b.Name + " fly", b, V34, true));
+-            }
+-            break;
+-        case "sculpt":
+-            SculptSheet.Render(outDir);
+-            continue;    // draws its own sheet, with the game's shaders
+-        case "attach":
+-            CheckAttach();
+-            continue;    // prints a report; there is no picture sheet for this one
+-        case "plans":
+-            foreach (string line in File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "../../../plans.txt")))
+-            {
+-                if (line.Trim().Length == 0 || line.StartsWith('#')) continue;
+-                (string label, KitPlan plan) = ParsePlan(line);
+-                cells.Add((label, PartKit.Build(plan, label), V34, false));
+-                cells.Add((label + " side", PartKit.Build(plan, label), Side, false));
+-            }
+-            break;
+-    }
+-    RenderSheet(sheet, cells);
++    case "sculpt": SculptSheet.Render(outDir); break;
++    default: Console.WriteLine($"No sheet called {what}"); result = 1; break;
+ }
+ Raylib.CloseWindow();
+-
+-// Proves the legs are attached, for every body, leg and neck option and every recipe bird:
+-//  1. each foot is parented to its leg;
+-//  2. each foot's joint is exactly the leg's lower end (leg joint plus its own length turned the way it points);
+-//  3. the leg's top stays inside the body's skin under the worst body motion the animator applies
+-//     (pitch, squash, fluff and lift; legs are not scaled or tilted with the body, so the body moves around the hip).
+-// "Inside" means within 90 percent of the body's radius (the body is an 8-sided solid, whose flat faces are at 92 percent).
+-void CheckAttach()
+-{
+-    var birds = new List<(string label, BirbShape shape)>();
+-    foreach (BodyKind b in Enum.GetValues<BodyKind>())
+-        foreach (LegKind l in Enum.GetValues<LegKind>())
+-            foreach (NeckKind n in Enum.GetValues<NeckKind>())
+-            {
+-                var p = Base(); p.Body = b; p.Legs = l; p.Neck = n;
+-                birds.Add(($"{b}/{l}/{n}", PartKit.Build(p, "")));
+-            }
+-    foreach (string key in RecipeFiles.List())
+-    {
+-        BirbRecipe? r = RecipeFiles.Load(key, out string? _);
+-        if (r == null) continue;
+-        birds.Add((r.Name, MiniRecipes.Build(r.Looks, r.Name)));
+-        foreach (var v in r.Variants) birds.Add((v.Name, MiniRecipes.Build(v.Over(r.Looks), v.Name)));
+-    }
+-
+-    int legs = 0, failures = 0;
+-    float tightest = float.MaxValue;
+-    string tightestWhere = "";
+-    void Fail(string label, string what) { failures++; Console.WriteLine($"FAIL {label}: {what}"); }
+-
+-    foreach ((string label, BirbShape shape) in birds)
+-    {
+-        BirbPart? body = shape.Find("Body");
+-        foreach (string side in new[] { "Left", "Right" })
+-        {
+-            BirbPart? leg = shape.Find($"{side} Leg"), foot = shape.Find($"{side} Foot");
+-            legs++;
+-            if (body == null || leg == null || foot == null) { Fail(label, $"{side} body, leg or foot is missing"); continue; }
+-            if (foot.Parent != leg.Name) Fail(label, $"{side} foot is parented to \"{foot.Parent}\", not its leg");
+-            if (leg.Scale.Y <= 0f) Fail(label, $"{side} leg has no length");
+-
+-            Vector3 end = leg.Offset + Raymath.Vector3Transform(new Vector3(0f, 2f * leg.Scale.Y, 0f), Raymath.MatrixRotateXYZ(leg.Rotation * Raylib.DEG2RAD));
+-            float gap = Vector3.Distance(end, foot.Offset);
+-            if (gap > 1e-3f) Fail(label, $"{side} foot is {gap:0.0000} away from the end of its leg");
+-
+-            // The hip against the moved body: bring the hip into the body's own frame and test it against the body's shape
+-            Vector3 j = body.Offset, size = body.Scale;
+-            // The ranges are the animator's own limits (BirbAnimator.cs: pitch -8 to 30 plus 6 for a preen, squash -0.2 to +0.08
+-            // with rain and roost on top, fluff up to about 0.13, lift 0.02), padded so a future tweak has room
+-            for (float pitch = -12f; pitch <= 38f; pitch += 2f)
+-            for (float squash = -0.3f; squash <= 0.12f; squash += 0.03f)
+-            foreach (float fluff in new[] { 0f, 0.13f, 0.25f })
+-            foreach (float lift in new[] { -0.03f, 0.03f })
+-            {
+-                float tall = (1f + squash) * (1f + fluff), wide = (1f - squash * 0.5f) * (1f + fluff);
+-                Matrix4x4 turn = Raymath.MatrixMultiply(Raymath.MatrixScale(wide, tall, wide), Raymath.MatrixRotateX(pitch * Raylib.DEG2RAD));
+-                Matrix4x4 moved = Raymath.MatrixMultiply(Raymath.MatrixMultiply(Raymath.MatrixTranslate(-j.X, -j.Y, -j.Z), turn), Raymath.MatrixTranslate(j.X, j.Y + lift, j.Z));
+-                Vector3 p = Raymath.Vector3Transform(leg.Offset, Raymath.MatrixInvert(moved));
+-                float u = p.Z / size.Z;
+-                float margin = 0.9f * ShapeMesh.BodyRadius(u) - MathF.Sqrt((p.X / size.X) * (p.X / size.X) + (p.Y / size.Y) * (p.Y / size.Y));
+-                if (MathF.Abs(u) >= 1f) margin = -1f;
+-                if (margin < tightest) { tightest = margin; tightestWhere = $"{label}, {side}, pitch {pitch}, squash {squash:0.00}, fluff {fluff}, lift {lift}"; }
+-                if (margin < 0f)
+-                {
+-                    Fail(label, $"{side} hip leaves the body at pitch {pitch}, squash {squash:0.00}, fluff {fluff}, lift {lift}");
+-                    goto nextLeg;
+-                }
+-            }
+-            nextLeg:;
+-        }
+-    }
+-    Console.WriteLine($"attach: {birds.Count} birds, {legs} legs checked, {failures} failures, tightest hip margin {tightest:0.000} of the body's radius ({tightestWhere})");
+-}
+-
+-void RenderSheet(string name, List<(string label, BirbShape shape, Vector3 view, bool fly)> cells)
+-{
+-    int cols = Math.Min(6, cells.Count);
+-    int rows = (cells.Count + cols - 1) / cols;
+-    Image sheet = Raylib.GenImageColor(cols * CellW, rows * CellH, new Color(28, 30, 36, 255));
+-    float reach = 0f;
+-    foreach (var c in cells) { BoundingBox b = c.shape.GetBounds(); reach = MathF.Max(reach, (b.Max - b.Min).Length()); }
+-
+-    for (int i = 0; i < cells.Count; i++)
+-    {
+-        var (label, shape, view, fly) = cells[i];
+-        BoundingBox b = shape.GetBounds();
+-        Vector3 lifted = new(0, -b.Min.Y, 0);
+-        Vector3 middle = (b.Min + b.Max) / 2f + lifted;
+-        middle.Y *= 1f - Lower;    // BIRB_LOWER (0 to 1) looks lower down, toward the feet
+-        Camera3D cam = new()
+-        {
+-            Target = middle, Position = middle + Vector3.Normalize(view) * reach * 1.45f * Zoom,
+-            Up = MathF.Abs(view.Y) > 0.9f ? new Vector3(0, 0, 1) : Vector3.UnitY, FovY = 32f, Projection = CameraProjection.Perspective,
+-        };
+-        Raylib.BeginTextureMode(cell);
+-        Raylib.ClearBackground(new Color(40, 44, 52, 255));
+-        Raylib.BeginMode3D(cam);
+-        Raylib.DrawGrid(10, 0.5f);
+-        DrawShape(shape, lifted, fly);
+-        Raylib.EndMode3D();
+-        Raylib.EndTextureMode();
+-
+-        Image img = Raylib.LoadImageFromTexture(cell.Texture);
+-        Raylib.ImageFlipVertical(ref img);
+-        Raylib.ImageDraw(ref sheet, img, new Rectangle(0, 0, CellW, CellH), new Rectangle((i % cols) * CellW, (i / cols) * CellH, CellW, CellH), Color.White);
+-        Raylib.UnloadImage(img);
+-        Raylib.ImageDrawText(ref sheet, label, (i % cols) * CellW + 6, (i / cols) * CellH + 6, 16, Color.RayWhite);
+-    }
+-    string file = Path.GetFullPath(Path.Combine(outDir, name + ".png"));
+-    Raylib.ExportImage(sheet, file);
+-    Raylib.UnloadImage(sheet);
+-    Console.WriteLine(file);
+-}
+-
+-void DrawShape(BirbShape shape, Vector3 at, bool fly)
+-{
+-    foreach (BirbPart part in shape.Parts)
+-    {
+-        Model model = glbModels.TryGetValue(part.Mesh, out Model glb) ? glb
+-            : part.Mesh == "cone" ? cone : part.Mesh == "cube" ? cube
+-            : part.Mesh == ShapeMesh.BodyName ? bodyEgg : part.Mesh == ShapeMesh.HeadName ? headEgg
+-            : bladeModels.TryGetValue(part.Mesh, out Model blade) ? blade : sphere;
+-        // The cone and the shaped meshes already have their bottom on the joint; the ball and cube are lifted
+-        bool needsLift = !glbModels.ContainsKey(part.Mesh) && (part.Mesh == "sphere" || part.Mesh == "cube");
+-        Matrix4x4 baseM = needsLift ? lift : Matrix4x4.Identity;
+-        Matrix4x4 rest = Raymath.MatrixMultiply(baseM, part.LocalMatrix());
+-        Matrix4x4 motion = fly ? Total(shape, part, 0) : Matrix4x4.Identity;
+-        model.Transform = Raymath.MatrixMultiply(Raymath.MatrixMultiply(rest, motion), Raymath.MatrixTranslate(at.X, at.Y, at.Z));
+-        Raylib.DrawModel(model, Vector3.Zero, 1f, part.Color);
+-    }
+-}
+-
+-// Fly pose only: wings spread 80 and raised 30, legs tucked. Same math as BirbAnimator.PartMotion.
+-Matrix4x4 Total(BirbShape shape, BirbPart part, int depth)
+-{
+-    Matrix4x4 m = Motion(part);
+-    if (part.Parent == null || depth > 20) return m;
+-    BirbPart? parent = shape.Find(part.Parent);
+-    return parent == null ? m : Raymath.MatrixMultiply(m, Total(shape, parent, depth + 1));
+-}
+-Matrix4x4 Motion(BirbPart part)
+-{
+-    Matrix4x4 turn;
+-    switch (part.Role)
+-    {
+-        case PartRole.Wing:
+-            turn = Raymath.MatrixMultiply(Raymath.MatrixRotateY(-80f * part.Side * Raylib.DEG2RAD), Raymath.MatrixRotateZ(30f * part.Side * Raylib.DEG2RAD)); break;
+-        case PartRole.Leg: turn = Raymath.MatrixRotateX(70f * Raylib.DEG2RAD); break;
+-        default: return Matrix4x4.Identity;
+-    }
+-    Vector3 j = part.Offset;
+-    return Raymath.MatrixMultiply(Raymath.MatrixMultiply(Raymath.MatrixTranslate(-j.X, -j.Y, -j.Z), turn), Raymath.MatrixTranslate(j.X, j.Y, j.Z));
+-}
+-
+-// "Label | Body=Plump Head=Small ... Markings=Cap:#hex,Bib Colors=Body:#hex,Wing:#hex"
+-(string, KitPlan) ParsePlan(string line)
+-{
+-    string[] halves = line.Split('|');
+-    KitPlan p = Base();
+-    foreach (string pair in halves[1].Split(' ', StringSplitOptions.RemoveEmptyEntries))
+-    {
+-        string[] kv = pair.Split('=');
+-        switch (kv[0])
+-        {
+-            case "Body": p.Body = Enum.Parse<BodyKind>(kv[1]); break;
+-            case "Head": p.Head = Enum.Parse<HeadKind>(kv[1]); break;
+-            case "Neck": p.Neck = Enum.Parse<NeckKind>(kv[1]); break;
+-            case "Beak": p.Beak = Enum.Parse<BeakKind>(kv[1]); break;
+-            case "Crest": p.Crest = Enum.Parse<CrestKind>(kv[1]); break;
+-            case "Wings": p.Wings = Enum.Parse<WingKind>(kv[1]); break;
+-            case "Tail": p.Tail = Enum.Parse<TailKind>(kv[1]); break;
+-            case "Legs": p.Legs = Enum.Parse<LegKind>(kv[1]); break;
+-            case "Markings":
+-                foreach (string m in kv[1].Split(','))
+-                {
+-                    string[] mc = m.Split(':');
+-                    p.Markings.Add(new KitMarking(Enum.Parse<MarkingKind>(mc[0]), mc.Length > 1 ? Hex(mc[1]) : Color.White));
+-                }
+-                break;
+-            case "Colors":
+-                foreach (string m in kv[1].Split(','))
+-                {
+-                    string[] mc = m.Split(':'); Color c = Hex(mc[1]);
+-                    switch (mc[0])
+-                    {
+-                        case "Body": p.Colors.Body = c; break; case "Head": p.Colors.Head = c; break; case "Wing": p.Colors.Wing = c; break;
+-                        case "Tail": p.Colors.Tail = c; break; case "Crest": p.Colors.Crest = c; break; case "Beak": p.Colors.Beak = c; break; case "Legs": p.Colors.Legs = c; break;
+-                    }
+-                }
+-                break;
+-        }
+-    }
+-    return (halves[0].Trim(), p);
+-}
+-Color Hex(string s) { s = s.TrimStart('#'); return new Color(Convert.ToInt32(s[..2], 16), Convert.ToInt32(s[2..4], 16), Convert.ToInt32(s[4..6], 16), 255); }
+-
+-// Stand-in for the game's PartLibrary: the primitive names and their boxes.
+-public static class PartLibrary
+-{
+-    public const string Sphere = "sphere";
+-    public const string Cone = "cone";
+-    public const string Cube = "cube";
+-    public static BoundingBox GetBounds(string name) => new(new Vector3(-1, 0, -1), new Vector3(1, 2, 1));
+-}
++return result;
+diff --git a/tools/BirbCheck/SculptSheet.cs b/tools/BirbCheck/SculptSheet.cs
+index 9ed796c..da2c6b6 100644
+--- a/tools/BirbCheck/SculptSheet.cs
++++ b/tools/BirbCheck/SculptSheet.cs
+@@ -111,7 +111,7 @@ void main()
+         Shader clay = Raylib.LoadShaderFromMemory(birdCode, ClayCode);
+         BirdSculptDrawing.Load(clay);
+         foreach (var (name, look) in looks)
+-            CloseUp(outDir, name, "-clay", new BirdSculpt(look.Model, Clay, Clay, Clay, Clay, Clay, Clay, Clay), clay, views);
++            CloseUp(outDir, name, "-clay", new BirdSculpt(look.Model, look.Frame, Clay, Clay, Clay, Clay, Clay, Clay, Clay), clay, views);
+         BirdSculptDrawing.Unload();
+     }
+ 
+diff --git a/tools/BirbCheck/Stubs.cs b/tools/BirbCheck/Stubs.cs
+index b0039a7..1ca63b5 100644
+--- a/tools/BirbCheck/Stubs.cs
++++ b/tools/BirbCheck/Stubs.cs
+@@ -1,30 +1,17 @@
+-using System.Globalization;
+-using Raylib_cs;
+-public enum SeedType { Corn, Millet, Thistle, BlueBarley, Wild }
+-public enum FeederStyle { Tray, Tube }
+-public enum Trait { FaintHearted, Wary, StoutHearted, Dainty, BigEater, Hearthbound, Wayfarer, Hushed, TownCrier, EarlyRiser, NightOwl, RainProud, Dabbler, Watchman, Particular, OathKeeper, OpenHanded }
+-public static class Assets { public static string? ProjectFolder { get { for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent) if (Directory.Exists(Path.Combine(d.FullName, "resources", "recipes"))) return d.FullName; return null; } } public static string PathTo(string f) => Path.Combine(ProjectFolder ?? "", "resources", f); }
+-public static class Birds { public static bool SameKey(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
+-public static class EventLog { public static void Add(string line) => Console.WriteLine(line); }
+-public static class DrawStats { public static void CountModel() { } }
+-// Mirror of Recipes.BuildShape's color rules (scratch only).
+-public static class MiniRecipes
++// Small stand-ins for the parts of the game its drawing code mentions but a picture sheet doesn't need.
++public static class Assets
+ {
+-    static Color P(string? t, Color f) { if (string.IsNullOrWhiteSpace(t)) return f; int v = int.Parse(t.Trim().TrimStart('#'), NumberStyles.HexNumber); return new Color((v>>16)&255,(v>>8)&255,v&255,255); }
+-    static Color Sh(Color c, float s) => new((int)(c.R*s),(int)(c.G*s),(int)(c.B*s),255);
+-    public static BirbShape Build(RecipeLooks l, string name)
++    // The project folder: the first one above this program with the bird models in it.
++    public static string? ProjectFolder
+     {
+-        var c = l.Colors; Color body = P(c.Body, new(180,180,180,255)), head = P(c.Head, body), wing = P(c.Wing, Sh(body,0.72f));
+-        var k = new KitColors { Body=body, Head=head, Wing=wing, Tail=P(c.Tail,wing), Crest=P(c.Crest, c.Accent!=null?P(c.Accent,head):head), Beak=P(c.Beak,new(227,154,80,255)), Legs=P(c.Legs,new(95,75,65,255)), Eye=P(c.Eye,new(25,22,24,255)) };
+-        Color dark = P(c.Dark,new(28,26,30,255)), pale = P(c.Pale,new(242,238,228,255)), acc = P(c.Accent, pale);
+-        var plan = new KitPlan { Body=l.Body, Head=l.Head, Neck=l.Neck, Beak=l.Beak, Crest=l.Crest, Wings=l.Wings, Tail=l.Tail, Legs=l.Legs, Colors=k, Motion=l.Motion };
+-        foreach (var m in l.Markings)
++        get
+         {
+-            Color mc = m.Color != null ? P(m.Color, pale) : m.Kind switch {
+-                MarkingKind.Mask or MarkingKind.EyeStripe or MarkingKind.Speckles or MarkingKind.WingTips => dark,
+-                MarkingKind.EyeRing or MarkingKind.WingBars or MarkingKind.TailBand or MarkingKind.Collar => pale, _ => acc };
+-            plan.Markings.Add(new KitMarking(m.Kind, mc));
++            for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
++                if (Directory.Exists(Path.Combine(folder.FullName, "resources", "birds"))) return folder.FullName;
++            return null;
+         }
+-        return PartKit.Build(plan, name);
+     }
++    public static string PathTo(string file) => Path.Combine(ProjectFolder ?? "", "resources", file);
+ }
++public static class EventLog { public static void Add(string line) => Console.WriteLine(line); }
++public static class DrawStats { public static void CountModel(int models = 1) { } }

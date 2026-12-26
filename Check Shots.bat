@@ -1,5 +1,5 @@
 @echo off
-rem Takes the check pictures (CheckShots.cs: room, garden, bird, hologram, night, rain, designer) from a fresh build
+rem Takes the check pictures (CheckShots.cs: room, garden, bird, hologram, night, rain, store) from a fresh build
 rem of this folder and compares them with the ones you approved last. A game window opens for under a minute; leave
 rem it be. It never touches your save or settings. If any picture changed, compare.html opens with the changed ones
 rem side by side, and you can approve them as the new look. The pictures stay out of git (screenshots\check\).

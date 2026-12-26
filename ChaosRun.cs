@@ -26,7 +26,6 @@ public static class ChaosRun
         PowerOn(engine, run);
         Chaos chaos = Make(engine, run, plant);
         chaos.Share("Esc menu open", () => engine.Menu.IsOpen);
-        chaos.Share("Designer open", () => engine.Designer.IsOpen);
         chaos.Share("game paused", () => engine.Paused);
         chaos.Share("in the store", () => engine.Mode.InStore);
         chaos.Share("carrying a feeder", () => engine.Placer.Carried != null);
@@ -91,7 +90,7 @@ public static class ChaosRun
         foreach (KeyboardKey k in new[] { KeyboardKey.W, KeyboardKey.A, KeyboardKey.S, KeyboardKey.D }) plan.Keys.Add((k, 3f));
         foreach (KeyboardKey k in new[] { KeyboardKey.LeftShift, KeyboardKey.One, KeyboardKey.Two, KeyboardKey.Three })
             plan.Keys.Add((k, 2f));
-        foreach (KeyboardKey k in new[] { KeyboardKey.Space, KeyboardKey.P, KeyboardKey.B }) plan.Keys.Add((k, 0.5f));    // pause and the Designer: often enough, not all run
+        foreach (KeyboardKey k in new[] { KeyboardKey.Space, KeyboardKey.P }) plan.Keys.Add((k, 0.5f));    // pause: often enough, not all run
         foreach (KeyboardKey k in new[] { KeyboardKey.Minus, KeyboardKey.Equal, KeyboardKey.KpAdd, KeyboardKey.KpSubtract, KeyboardKey.Kp1, KeyboardKey.Kp2, KeyboardKey.Kp3,
                                           KeyboardKey.Enter, KeyboardKey.KpEnter, KeyboardKey.Backspace, KeyboardKey.LeftAlt, KeyboardKey.RightShift })
             plan.Keys.Add((k, 1f));
@@ -101,7 +100,6 @@ public static class ChaosRun
         plan.MenuKeys.Add(KeyboardKey.Escape);
         plan.MenuKeys.Add(KeyboardKey.Tab);
         plan.WayOut("close the Esc menu", () => GameEngine.Instance.Menu.IsOpen, 4f, KeyboardKey.Escape);
-        plan.WayOut("close the Designer", () => GameEngine.Instance.Designer.IsOpen, 10f, KeyboardKey.Escape, KeyboardKey.B);
         plan.WayOut("unpause", () => GameEngine.Instance.Paused, 6f, KeyboardKey.P);
         plan.Never.Add(KeyboardKey.F);            // fullscreen would take over the screen and change the window size mid-run
 

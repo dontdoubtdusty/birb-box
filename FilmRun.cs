@@ -64,7 +64,7 @@ public static class FilmRun
         {
             Vector3 at = engine.View.ToWorld(engine.View.SceneToBox(new Vector3(x, 0f, z)));
             Bird bird = new(species, "") { Quiet = true, Heading = MathF.Atan2(-x, 4.4f - z) + (x > 0f ? -0.6f : 0.6f) - engine.View.Yaw };
-            bird.UseLook(species.BuiltInLooks[look]);
+            bird.UseLook(species.Looks[look]);
             bird.Position = new Vector3(at.X, Terrain.HeightAt(at) + bird.GroundY, at.Z);
             World.Instance.AddEntity(bird);
             // Its favorite seed right in front of it, plenty, so it stays where the camera looks

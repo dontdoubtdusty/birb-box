@@ -11,7 +11,7 @@ public static class Ambience
     // LOUDNESS. The files are already quiet (the bed sits at about -31 dBFS), so these stay near 1 at most.
     private const float BedVolume = 0.6f;
     private const float ShotVolume = 0.7f;
-    private const float QuietShare = 0.4f;         // while the Esc menu or the Designer is open
+    private const float QuietShare = 0.4f;         // while the Esc menu is open
     private const float RainDuck = 0.8f;           // how much of it a downpour covers up
     private const float RadioDuck = 0.5f;          // how much a loud radio covers up
     private const float FadeRate = 1.5f;           // how quickly it eases in and out, per second

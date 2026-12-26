@@ -16,6 +16,8 @@ The steps every bird goes through (owner, 2026-12-23: photos, approval, mockup, 
    parts fit (`check_bird_joins.py`: beak and tail joined, folded wing and eyeball showing, eyelid color, stray marking slivers).
    After changing a check, run that script with `--broken`: it must notice every bird broken on purpose. The checks can't see
    everything (a necklace cut open passed them all), so step 3 is never skipped.
+   A new model also needs its size, body and movement in `BirdFrame.cs` (what the simulation uses to land, perch and keep apart; run
+   `--run crowd` afterward), and a species from a file needs a line in `BirdLook.ForFile` (`Species.cs`).
 5. **See it in the game.** `--run shots --seed 1 --scenes storybook`: standing, side, back, flying, asleep by day, night, sunset, from
    inside the garden and pecking up close (bent necks have shaded wrong twice).
 6. **Show the owner before and after**, then put it in the game: changelog, version, wiki pictures, play copy.

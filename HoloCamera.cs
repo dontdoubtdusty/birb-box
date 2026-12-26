@@ -118,12 +118,6 @@ public class HoloCamera
         InHologramView = false;
     }
 
-    // Eases the room camera in to its nearest distance (the Birb Designer opening), so the cube fills more of the screen.
-    // The wheel still zooms back out, and cancels the ease.
-    public void LeanIn() => distanceGoal = MinDistance;
-    private float? distanceGoal;
-    private const float LeanRate = 4f;     // how quickly it eases toward the goal (per second)
-
     // wheelUsedElsewhere: the mouse wheel is zooming the bird world, so leave the distance alone.
     // In the Hologram View the wheel never moves this camera (GameEngine gives it to the bird world).
     public void Update(bool mouseBlockedByUI, bool wheelUsedElsewhere)
@@ -179,13 +173,6 @@ public class HoloCamera
         {
             float wheel = Input.GetMouseWheelMove();
             Distance = Math.Clamp(Distance - wheel * 1.2f, MinDistance, MaxDistance);
-            if (wheel != 0f) distanceGoal = null;
-        }
-
-        if (distanceGoal is float goal)
-        {
-            Distance += (goal - Distance) * (1f - MathF.Exp(-LeanRate * Input.GetFrameTime()));
-            if (MathF.Abs(goal - Distance) < 0.02f) { Distance = goal; distanceGoal = null; }
         }
 
         float step = Input.GetFrameTime() / (InHologramView ? EnterTime : LeaveTime);

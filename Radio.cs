@@ -27,7 +27,7 @@ public class Radio
 
     // WHERE IT SITS: right of the pedestal, turned to face the camera
     public static readonly Vector3 Spot = new Vector3(10.4f, Backdrop.TableY, -0.3f);
-    private const float YawDegrees = -22f;
+    internal const float YawDegrees = -22f;
 
     // SHAPE (local units)
     private const float Middle = RadioMesh.MiddleY, Front = RadioMesh.Front;
@@ -95,6 +95,12 @@ public class Radio
     {
         Player.Load();
         needle = Player.Tuning;
+        LoadModels(shader);
+    }
+
+    // The parts alone, without the player and its web stations: enough to draw the radio (tools/BirbCheck).
+    internal void LoadModels(Shader shader)
+    {
         ball = RadioMesh.Ball(shader);
         stand = RadioMesh.Base(shader);
         face = RadioMesh.Face(shader);
@@ -113,6 +119,17 @@ public class Radio
         foreach (Model part in new[] { ball, stand, face, cloth, strip, rim, knob, button, buttonGap, collar, emblem }) Raylib.UnloadModel(part);
         Player.Unload();
     }
+
+    // Every solid part and where it sits in the radio's own space, for tools/BirbCheck.
+    internal (string Name, Model Part, Vector3 At)[] PartsForPreview() => new[]
+    {
+        ("ball", ball, Vector3.Zero), ("stand", stand, Vector3.Zero), ("face", face, Vector3.Zero), ("cloth", cloth, Vector3.Zero),
+        ("strip", strip, Vector3.Zero), ("rim", rim, Vector3.Zero),
+        ("volume knob", knob, new Vector3(-KnobX, ControlY, Front)), ("tuning knob", knob, new Vector3(KnobX, ControlY, Front)),
+        ("back button", button, new Vector3(-ButtonX, ControlY, Front)), ("power button", button, new Vector3(0f, ControlY, Front)),
+        ("forward button", button, new Vector3(ButtonX, ControlY, Front)),
+        ("light collar", collar, new Vector3(0f, LightY, Front + 0.004f)), ("emblem", emblem, new Vector3(0f, EmblemY, Front + 0.004f)),
+    };
 
     // ---------------- UPDATE (no drawing) ----------------
 

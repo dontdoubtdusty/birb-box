@@ -9,7 +9,10 @@ owner rounds, one to choose and one to approve. From `../birb-references/mockups
    (`../claude/kit/imagegen/new-style.md`, Prompt rules).
 3. **Three proportions:** slim, middle and chunky, plain material, no detail, shown from the player's seat at true size and close
    up. Size is what gets rejected most (rocks too tall, hands too thick, hawk too small); detail comes after the pick.
-4. **Look before the owner does:** all sides, without colors, a close-up of every join, beside a photo from the same angle, from
+4. **Look before the owner does.** From `tools/BirbCheck`: add the prop to `PropSheet.cs`, then `dotnet run -- prop <name>` (eight sides, from
+   the seat with the cube on and off, beside photos, in the room's own light). Then the flaw pictures, from the .obj it writes:
+   `blender -b --factory-startup --python ../../../claude/kit/models/flaw_sheet.py -- out/prop-<name>.obj --out out/prop-<name>-flaws.png`.
+   Neither shows hover, pressed buttons or the hand; use `--run shots` for those. In all: all sides, without colors, a close-up of every join, beside a photo from the same angle, from
    the seat at noon and night with the cube on and off, and hovered, pressed and with the hand on each control.
 5. **Round 1, one page** in `../birb-references/mockups/<date>-<prop>/`: now, photos, then at most three questions, each with a
    recommendation.

@@ -11,10 +11,10 @@ using static ShotStage;
 // and the rest still run. Stepping and set-up helpers are in ShotStage.cs.
 public static class WikiShots
 {
-    // The bird portraits are cut from around the Designer's preview (shares of the window: x, y, width, height).
-    private static readonly Rectangle PortraitCrop = new(0.36f, 0.05f, 0.28f, 0.43f);
-    private const float PortraitYaw = 0.6f;                 // turns the preview so the birb shows its side and a little of its face
-    private const float PortraitZoom = 2f;                  // the Designer's preview zoom for a portrait
+    // The bird portraits are cut from around a bird standing in the garden.
+    private static readonly Rectangle PortraitCrop = new(0.36f, 0.285f, 0.28f, 0.43f);    // the middle, in shares of the window
+    private const float PortraitHeading = 0.6f;             // turned so the bird shows its side and a little of its face
+    private const float PortraitDistance = 3.9f;            // how far the camera stands, in bird heights, so every bird fills its picture
 
     // Runs every scene in order. Each scene is a check in the tool run's report.
     public static void Run(GameEngine e, ToolRun toolRun)
@@ -160,26 +160,38 @@ public static class WikiShots
             Far();
         });
 
-        // The Birb Designer with its window, then each built-in species alone for its page.
-        shots.Always("designer", () =>
-        {
-            engine.HideUi = false;
-            engine.Designer.Open(engine);
-            Frames(60);    // the camera leans in
-            ParkMouse();
-            shots.Picture("designer");
-        });
+        // Each built-in species alone on clear ground, for its page.
         shots.Always("portraits", () =>
         {
             engine.HideUi = true;
-            engine.View.Yaw = PortraitYaw;
+            FairCover(0f);
+            Vector2 spot = ClearGround(3f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the portraits");
+            foreach (Bird old in World.Instance.GetAllEntities<Bird>().ToList()) World.Instance.RemoveEntity(old);
+            foreach (Food seed in World.Instance.GetAllEntities<Food>().Where(f => Vector2.Distance(MathEx.Flat(f.Position), spot) < 6f).ToList()) World.Instance.RemoveEntity(seed);
+            engine.Paused = true;
+            engine.View.JumpTo(spot);
+            engine.View.Zoom = 3f;
             foreach (Species species in new[] { Species.Emberwing, Species.DuskDove, Species.Gildfinch, Species.Frostcrest })
             {
-                engine.Designer.ShowBird(species, species.BuiltInLooks[0], PortraitZoom);
+                Bird bird = new Bird(species, "") { Quiet = true, Heading = PortraitHeading, Pose = BirdPose.Idle };
+                bird.UseLook(species.Looks[0]);
+                bird.Position = new Vector3(spot.X, bird.StandY(spot.X, spot.Y), spot.Y);
+                World.Instance.AddEntity(bird);
+                World.Instance.FlushChanges();
+                // From the hologram's space into the room's, where the camera is posed
+                HoloCamera camera = engine.Camera;
+                Vector3 middle = bird.Position + new Vector3(0f, (bird.Bounds.Max.Y + bird.Bounds.Min.Y) / 2f * bird.Size, 0f);
+                Vector3 at = engine.View.BoxToScene(engine.View.ToLocal(middle)) * camera.HoloScale + new Vector3(0f, camera.HoloFloorY, 0f);
+                float tall = (bird.Bounds.Max.Y - bird.Bounds.Min.Y) * bird.Size * engine.View.Zoom * camera.HoloScale;
+                camera.ShotPose = (at + Vector3.Normalize(new Vector3(0f, 0.35f, 1f)) * tall * PortraitDistance, at);
                 Frames(15);
                 shots.Picture(species.Key.ToLowerInvariant(), PortraitCrop);
+                World.Instance.RemoveEntity(bird);
+                World.Instance.FlushChanges();
             }
-            engine.Designer.Close(engine);
+            engine.Camera.ShotPose = null;
+            engine.Paused = false;
+            engine.View.Zoom = 1f;
         });
 
         // The biggest rock with a neighbor in view, a bird on every rock near it. Last, so the pictures above stay the same.
@@ -197,7 +209,7 @@ public static class WikiShots
             foreach (Rock rock in rocks.Where(r => Vector2.Distance(r.Flat, middle.Flat) < 4f).OrderByDescending(r => r.Radius).Take(cast.Length))
             {
                 Bird bird = new Bird(cast[seated], "") { Quiet = true, Heading = 0.4f - 0.3f * seated, Pose = BirdPose.Idle };
-                bird.UseLook(cast[seated++].BuiltInLooks[0]);
+                bird.UseLook(cast[seated++].Looks[0]);
                 bird.Position = rock.TopSpot + new Vector3(0f, bird.GroundY, 0f);
                 World.Instance.AddEntity(bird);
             }

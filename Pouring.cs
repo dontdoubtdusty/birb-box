@@ -66,7 +66,7 @@ public class Pouring
         return view.ToWorld(new Vector3(0f, HangHeight(view, view.ToLocal(ground), FoodSpawner.FeederUnder(worldSpot)), 0f)).Y;
     }
 
-    // Gone at once, upright, not pouring: for frames the update doesn't run (Esc menu, Designer). A pour cut off this way counts for nothing.
+    // Gone at once, upright, not pouring: for frames the update doesn't run (Esc menu). A pour cut off this way counts for nothing.
     public void Hide()
     {
         Shown = 0f;

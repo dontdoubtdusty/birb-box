@@ -13,8 +13,8 @@ public partial class Bird : Entity
     public bool IsNamed { get; private set; }      // the player renamed it
     public int Visits { get; private set; } = 1;   // 2 and up: a regular that came back
     public Species Species { get; private set; }       // its kind (see Birds.cs)
-    public BirdLook Look { get; private set; }         // its shape and base size: built in, or a Birb Designer save
-    public BirbShape Shape => Look.Shape;
+    public BirdLook Look { get; private set; }         // its storybook bird and base size
+    public BirdFrame Frame => Look.Sculpt.Frame;
     public BoundingBox Bounds { get; private set; }    // around the shape, before Size is applied
 
     // PERSONALITY (see Traits.cs): rolled on its first arrival, kept for life, saved.
@@ -74,7 +74,7 @@ public partial class Bird : Entity
     // STATE
     public BirdState State { get; set; } = BirdState.Wandering;
     public BirdPose Pose { get; set; } = BirdPose.Idle;    // set by the mover, drawn by BirbAnimator
-    public Gait Gait => Shape.Gait;
+    public Gait Gait => Frame.Gait;
     public Food? TargetFood { get; set; }
     public Vector3? EatingAt => State == BirdState.Eating ? perchSpot : null;    // its place at a feeder, taken as soon as it flies up to it
     private Vector3? perchSpot;                     // where it stands while eating at a feeder
@@ -126,44 +126,10 @@ public partial class Bird : Entity
     public void UseLook(BirdLook look)
     {
         Look = look;
-        Bounds = Shape.GetBounds();
+        Bounds = Frame.Box;
         Size = look.Size * Build;
         GroundY = -Bounds.Min.Y * Size;
-        Body = BirdBody.Of(Shape, Bounds).Scaled(Size);
-    }
-
-    // After a design is saved again in the Designer: a bird wearing it switches to the new version.
-    // A bird standing on the ground stays on the ground, even if the new version stands taller or shorter.
-    public void RefreshLook()
-    {
-        if (Look.File == null) return;
-        BirdLook? fresh = Species.Looks.Find(look => Birds.SameFile(look.File, Look.File));
-        if (fresh == null || fresh == Look) return;
-
-        bool onGround = !IsFlying;
-        UseLook(fresh);
-        if (onGround) Position = new Vector3(Position.X, StandY(Position.X, Position.Z), Position.Z);
-    }
-
-    // After a recipe Reload changed its look in place: measures the shape again, keeping a standing bird on the ground.
-    public void Remeasure()
-    {
-        bool onGround = !IsFlying;
-        UseLook(Look);
-        if (onGround) Position = new Vector3(Position.X, StandY(Position.X, Position.Z), Position.Z);
-    }
-
-    // The look a save names: its Designer file if that still belongs to this species, otherwise a built-in look by number.
-    // A design that was deleted or moved to another species gives a random look of this species instead.
-    private BirdLook SavedLook(string? file, int index)
-    {
-        if (file != null)
-        {
-            return Species.Looks.Find(look => Birds.SameFile(look.File, file)) ?? Species.Looks[Rng.Next(Species.Looks.Count)];
-        }
-        List<BirdLook> builtIn = Species.BuiltInLooks;
-        if (builtIn.Count == 0) return Species.Looks[Rng.Next(Species.Looks.Count)];    // a Designer species has only designs
-        return builtIn[Math.Clamp(index, 0, builtIn.Count - 1)];
+        Body = Frame.Body.Scaled(Size);
     }
 
     // A size, shade and warmth of its own. Its traits can lean the size (Trencherbirds bigger, Dainty birds smaller).
@@ -206,8 +172,7 @@ public partial class Bird : Entity
     {
         Type = Species.Key,
         Name = Name,
-        ShapeIndex = Math.Max(0, Species.BuiltInLooks.IndexOf(Look)),
-        ShapeFile = Look.File,
+        ShapeIndex = Math.Max(0, Species.Looks.IndexOf(Look)),
         Position = Position,
         Speed = Speed,
         Heading = Heading,
@@ -248,7 +213,7 @@ public partial class Bird : Entity
         Species species = Birds.Find(save.Type) ?? throw new InvalidDataException($"no species {save.Type}");
         Bird bird = new Bird(species, save.Name);
         if (save.Build > 0f) bird.SetLooks(save.Build, save.Shade, save.Warmth);
-        bird.UseLook(bird.SavedLook(save.ShapeFile, save.ShapeIndex));
+        bird.UseLook(species.Looks[Math.Clamp(save.ShapeIndex, 0, species.Looks.Count - 1)]);
         bird.Position = save.Position;
         bird.Speed = save.Speed;
         bird.Heading = save.Heading;

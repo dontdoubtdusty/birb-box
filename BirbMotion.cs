@@ -52,58 +52,51 @@ public struct BirbMotion
     }
 }
 
+// The parts of a bird that turn around a joint as a whole. The wings, eyes and beak are placed by BirdSculptDrawing.
+public enum BirdPart { Body, Head, Tail, Leg }
+
+// Where a part turns, in birb units from the bird's middle.
+public readonly record struct BirdJoint(BirdPart Part, Vector3 At)
+{
+    // Which side of the bird it is on: 1 for left (+X), -1 for right.
+    public float Side => At.X >= 0f ? 1f : -1f;
+}
+
 // How a motion moves one part. Apart from the rest of BirbAnimator so tools/BirbCheck can use it without the game.
 public partial class BirbAnimator
 {
     // ---------------- PARTS ----------------
 
-    // How one part is moved by the motion, turning around its own joint. Its parents are added by BirbBuilder.
-    public static Matrix4x4 PartMotion(BirbPart part, BirbMotion m)
+    // How one part is moved by the motion, turning around its own joint. BirdSculptDrawing adds what the part hangs from.
+    public static Matrix4x4 PartMotion(BirdJoint joint, BirbMotion m)
     {
         Matrix4x4 turn;
         Vector3 move = Vector3.Zero;
 
-        switch (part.Role)
+        switch (joint.Part)
         {
-            case PartRole.Body:
+            case BirdPart.Body:
                 // Squash, stretch and fluff scale the body (and everything hanging from it) around its bottom
                 float tall = (1f + m.Squash) * (1f + m.Fluff);
                 float wide = (1f - m.Squash * 0.5f) * (1f + m.Fluff);
                 turn = Then(Raymath.MatrixScale(wide, tall, wide), TurnX(m.BodyPitch));
                 move = new Vector3(0f, m.BodyLift, 0f);
                 break;
-            case PartRole.Head:
+            case BirdPart.Head:
                 turn = Then(Then(TurnX(m.HeadPitch), TurnZ(m.HeadTilt)), TurnY(m.HeadYaw));
                 move = new Vector3(0f, 0f, m.HeadForward);
                 break;
-            case PartRole.Beak:
-                turn = TurnX(m.BeakDip);
-                break;
-            case PartRole.Wing:
-                // swing out to the side, then flap up and down; the right wing does the mirror image.
-                // An idle stretch reaches only the left wing out.
-                float spread = m.WingSpread + (part.Side > 0f ? m.WingStretch : 0f);
-                turn = Then(TurnY(-spread * part.Side), TurnZ(m.WingFlap * part.Side));
-                break;
-            case PartRole.Eye:
-                // A blink flattens the eye toward its middle (the eye's joint is at its bottom)
-                float open = 1f - 0.9f * m.EyeClose;
-                turn = Raymath.MatrixScale(1f, open, 1f);
-                move = new Vector3(0f, part.Scale.Y * (1f - open), 0f);
-                break;
-            case PartRole.Tail:
+            case BirdPart.Tail:
                 turn = Then(TurnX(m.TailPitch), TurnY(-m.TailYaw));    // the tail points back, so its left is a negative turn
                 break;
-            case PartRole.Leg:
+            default:    // a leg
                 // forward is a negative turn; a scratch lifts only the left leg
-                turn = TurnX(m.LegTuck - m.LegSwing * part.Side - (part.Side > 0f ? m.LegLift : 0f));
+                turn = TurnX(m.LegTuck - m.LegSwing * joint.Side - (joint.Side > 0f ? m.LegLift : 0f));
                 break;
-            default:
-                return Matrix4x4.Identity;
         }
 
         // To turn around the joint: move the joint to the origin, turn, then move it back (plus any extra move).
-        Vector3 j = part.Offset;
+        Vector3 j = joint.At;
         return Then(Then(Raymath.MatrixTranslate(-j.X, -j.Y, -j.Z), turn),
                     Raymath.MatrixTranslate(j.X + move.X, j.Y + move.Y, j.Z + move.Z));
     }

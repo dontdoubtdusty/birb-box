@@ -123,7 +123,7 @@ public static class SeedSounds
 
     // ---------------- EVERY FRAME ----------------
 
-    // Follows the pour and plays the ticks that are due. quiet: the Esc menu or the Designer is open.
+    // Follows the pour and plays the ticks that are due. quiet: the Esc menu is open.
     public static void Update(Pouring pour, SeedBucket bucket, bool quiet)
     {
         if (!loaded) return;
