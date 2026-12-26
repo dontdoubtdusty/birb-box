@@ -36,6 +36,7 @@ that apply to any project go in `../claude/lessons.md` instead. Seeded on 2026-1
 
 ## Behavior
 - 5.31: birds caught between two rocks: small rocks were placed closer than a bird can pass, so `Rock.PushOut` flip-flopped and the push forces cancelled. Rule: anything placed near an obstacle keeps either touching it or at least a bird's width (`Rock.PassableGap`) away.
+- 5.99.0: birds that flew to a rock after a meal came down whichever way they faced, some into the corner between two touching rocks, where the pull to the seed and the push off the stone cancel out; birds leaving hungry went from 42 to 69 over 16 worlds while meals and feathers looked level. Rule: compare every count over many worlds, and trace a bad one bird by bird before calling it chance; anything that sets a bird down picks a side clear of other rocks.
 - 5.31: two roosting birds sat on top of each other because the spot was picked at random. Rule: a spot on a shared perch checks the birds already there.
 - 5.57.1: the "deep water" breaks looked like one arrival bug, but the bot's first-break lines showed three states (Arriving, Leaving, SeekingFood); a temporary dump of the mover's state showed the SeekingFood one was a creek hop that a water trip had cut short and that resumed 15 units away. The bird looked grounded because a low arc sits under `IsFlying`'s 0.05. Rule: guards that mean "busy flying" ask the mover (`Flitting`), never `IsFlying`; and when a rule break has several states, dump the mover state at the break before fixing.
 

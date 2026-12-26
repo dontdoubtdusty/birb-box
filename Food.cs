@@ -63,7 +63,7 @@ public class Food : Entity
     public bool IsFullyEaten => Total <= 0.01f;
     public bool IsGone => removed;
     public bool IsPoured => Layers.Any(layer => layer.Poured);    // holds seed the player poured
-    public float? DropFrom { get; }             // poured seed: the height it left the bucket's lip at (drawing only: it appears there)
+    public float? DropFrom { get; }             // seed that started in the air: the height it fell from (drawing only: it grows in there, unless it comes from the bucket)
 
     // How wide the heap is, in world units (birds stand just outside it to peck)
     public float HeapRadius { get; private set; }
@@ -74,16 +74,27 @@ public class Food : Entity
     // impactSpeed: how fast the seed was falling when it landed (for the landing bounce in WorldDrawer).
     // age: how long ago it landed (SettledAge for seed loaded from a save).
     // poured: the player poured it from the bucket (see SeedLayer.Poured).
-    public Food(Vector3 position, Dictionary<SeedType, float> contents, Feeder? feeder = null, float impactSpeed = 0f, float age = 0f, bool poured = false)
+    public Food(Vector3 position, Dictionary<SeedType, float> contents, Feeder? feeder = null, float impactSpeed = 0f, float age = 0f, bool poured = false, SeedStream? stream = null)
     {
         float ground = Terrain.SurfaceAt(position);    // over the pool, seed lands on the water's top and sinks (see Land)
         Position = feeder == null && position.Y <= ground ? new Vector3(position.X, ground, position.Z) : position;    // dirt seed rests on the ground
         Feeder = feeder;
         IsLanded = feeder != null || position.Y <= ground;
         needsLanding = feeder == null && IsLanded;
-        if (poured && !IsLanded) DropFrom = position.Y;
-        foreach ((SeedType seed, float amount) in contents) AddLayer(new SeedLayer(seed, amount, age) { ImpactSpeed = impactSpeed, Poured = poured });
+        if (!IsLanded) DropFrom = position.Y;
+        foreach ((SeedType seed, float amount) in contents) AddLayer(new SeedLayer(seed, amount, age) { ImpactSpeed = impactSpeed, Poured = poured, Stream = stream });
         RecountContents();
+    }
+
+    // Leaves the bucket's lip as a stream that takes releaseTime to come out (FoodSpawner.ThrowFood). tip: how far the bucket is tipped.
+    public SeedStream StartStream(float releaseTime, float tip)
+    {
+        fallSpeed = SeedStream.StartSpeed;
+        float floor = LandOn != null ? LandOn.Position.Y + LandOn.Info.CatchHeight
+                    : MathF.Max(Terrain.SurfaceAt(Position), Rock.At(Position)?.HeightAt(Position) ?? float.MinValue);
+        SeedStream stream = new(Position, floor, Layers.ToList(), releaseTime, tip) { HeapTop = LandOn == null ? (PileToJoin()?.HeapRadius ?? 0f) * SeedHeap.Slope : 0f };
+        foreach (SeedLayer layer in Layers) layer.Stream = stream;
+        return stream;
     }
 
     public override void Update(float dt)
@@ -356,7 +367,7 @@ public class Food : Entity
     {
         float before = Total;
         bool poured = IsPoured;
-        Dictionary<SeedType, float> spilled = feeder.Catch(Contents, fallSpeed, poured);
+        Dictionary<SeedType, float> spilled = feeder.Catch(Contents, fallSpeed, poured, Layers.FirstOrDefault()?.Stream);
         float caughtAmount = before - spilled.Values.Sum();
         SeedSounds.Surface surface = feeder.Style == FeederStyle.Tube ? SeedSounds.Surface.Tube : SeedSounds.Surface.Tray;
         if (caughtAmount > 0.01f) SeedSounds.Landed(Position, surface, caughtAmount, feeder.Held / feeder.Info.Capacity);
@@ -412,9 +423,9 @@ public class Food : Entity
     }
 
     // Seed added on top of a feeder's pile.
-    public void AddSeed(Dictionary<SeedType, float> more, float impactSpeed = 0f, bool poured = false)
+    public void AddSeed(Dictionary<SeedType, float> more, float impactSpeed = 0f, bool poured = false, SeedStream? stream = null)
     {
-        foreach ((SeedType seed, float amount) in more) AddLayer(new SeedLayer(seed, amount, 0f) { ImpactSpeed = impactSpeed, Poured = poured });
+        foreach ((SeedType seed, float amount) in more) AddLayer(new SeedLayer(seed, amount, 0f) { ImpactSpeed = impactSpeed, Poured = poured, Stream = stream });
         RecountContents();
     }
 

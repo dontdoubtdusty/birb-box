@@ -356,34 +356,89 @@ public static partial class CheckShots
             }
         });
 
-        // Seed poured from the bucket's lip (last, as it leaves seed about): one pile just landed (its puff) while the next leaves the lip, then a moment
-        // later; then at the usual zoom, a pile just leaving the lip.
+        // Pouring with the mouse, corn (last, as it leaves seed about): from the chair, just after the button goes down, in full
+        // flow and just after letting go; the same leaned in; then millet, from the chair. Then dragging, into a tray and a tube, and over the pool.
         shots.Scene("pour", () =>
         {
             Bare(() =>
             {
-                Close();
+                ScriptedInput script = (ScriptedInput)Input.Source!;
+                engine.View.Zoom = 1f;
+                engine.View.JumpTo(ClearGround(2.5f, avoidFeeders: true) ?? home);
+                engine.Bucket.Bucket.Empty();
+                engine.Bucket.Bucket.Pour(SeedType.Corn, 40f);
+                Pour("pour", near: false);
                 engine.View.Zoom = PourZoom;
-                engine.View.JumpTo(home);
-                float DropFrom(Vector2 spot) => Pouring.DropHeight(engine.View, new Vector3(spot.X, 0f, spot.Y));
-                bool falling() => World.Instance.GetAllEntities<Food>().Any(f => f.IsPoured && !f.IsLanded);
-                Vector2 first = home + new Vector2(0.1f, 1.3f), second = home + new Vector2(0.7f, 1.1f);
-                engine.FoodSpawner.ThrowFood(new Vector3(first.X, 0f, first.Y), DropFrom(first), new() { [SeedType.Millet] = 1f });
-                Advance(Step);    // the pile joins the world on the next update
-                AdvanceUntil(() => !falling(), 10f, "the first pile landing");
-                engine.FoodSpawner.ThrowFood(new Vector3(second.X, 0f, second.Y), DropFrom(second), new() { [SeedType.Corn] = 1f });
-                shots.Picture("pour");
-                Frames(6);
-                shots.Picture("pour-later");
-                // At the usual zoom, with the bucket's lip in the picture: a pile just leaving it
+                Pour("pour-near", near: true);
                 engine.View.Zoom = 1f;
-                engine.View.JumpTo(home);
-                engine.FoodSpawner.ThrowFood(new Vector3(first.X, 0f, first.Y), DropFrom(first), new() { [SeedType.Corn] = 1f });
-                Advance(0.1f);
-                shots.Picture("pour-lip");
+                engine.Bucket.Bucket.Empty();
+                engine.Bucket.Bucket.Pour(SeedType.Millet, 40f);
+                Pour("pour-millet", near: false);
+
+                // Dragging: the stream follows the lip
+                Close();
+                Point(new Vector3(-1.5f, 0f, 1f));
+                Frames(20);
+                script.Hold(MouseButton.Right);
+                Frames(60);
+                for (int i = 1; i <= 30; i++) { Point(new Vector3(-1.5f + i * 0.1f, 0f, 1f)); Frames(1); }
+                shots.Picture("pour-drag");
+                script.Release(MouseButton.Right);
+                Advance(2f);
+
+                Vector2 middle = engine.View.Center;
+                PlaceFeeder(FeederStyle.Tray, middle, SeedType.Corn);
+                Over("pour-tray", World.Instance.GetAllEntities<Feeder>().Last().Position);
+                PlaceFeeder(FeederStyle.Tube, middle + new Vector2(2.5f, 0f), SeedType.Corn);
+                Over("pour-tube", World.Instance.GetAllEntities<Feeder>().Last().Position);
+                Vector2 pool = Pool.Current!.MoveTo(engine.View.Center, -1.2f);
+                engine.View.JumpTo(pool);
+                Over("pour-water", new Vector3(pool.X, 0f, pool.Y));
+                engine.Bucket.Bucket.Empty();
                 Advance(5f);
-                engine.View.Zoom = 1f;
                 engine.View.JumpTo(home);
+
+                // The mouse on a spot on the ground (scene places)
+                void Point(Vector3 scene)
+                {
+                    Vector2 at = Raylib.GetWorldToScreen(scene, engine.Camera.HologramCamera);
+                    script.SetMousePosition((int)at.X, (int)at.Y);
+                }
+
+                // A second and a half of pouring over a place in the garden
+                void Over(string name, Vector3 world)
+                {
+                    engine.Bucket.Bucket.Empty();
+                    engine.Bucket.Bucket.Pour(SeedType.Corn, 40f);
+                    Close();
+                    Frames(5);
+                    Point(engine.View.BoxToScene(engine.View.ToLocal(Terrain.OnGround(world))));
+                    Frames(20);
+                    script.Hold(MouseButton.Right);
+                    Frames(50);
+                    shots.Picture(name);
+                    script.Release(MouseButton.Right);
+                    Frames(60);
+                }
+
+                void Pour(string name, bool near)
+                {
+                    if (near) Close(); else Far();
+                    Frames(30);
+                    Point(new Vector3(0.3f, 0f, 0.6f));
+                    Frames(20);
+                    script.Hold(MouseButton.Right);
+                    Frames(18);
+                    shots.Picture(name + "-start");
+                    Frames(90);
+                    if (!engine.Pour.IsPouring) throw new InvalidOperationException("the bucket is not pouring");
+                    shots.Picture(name);
+                    script.Release(MouseButton.Right);
+                    Frames(14);
+                    shots.Picture(name + "-end");
+                    Frames(90);
+                    ParkMouse();
+                }
             });
         });
 

@@ -15,6 +15,7 @@ public class SeedLayer
     public int Id { get; } = nextId++;
     public Vector2 ImpactOffset { get; set; }    // where it landed, from the middle of the pile it ended up on
     public float ImpactSpeed { get; set; }
+    public SeedStream? Stream { get; set; }      // poured seed: the stream its grains come down in
 
     public SeedLayer(SeedType seed, float amount, float age)
     {

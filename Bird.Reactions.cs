@@ -6,6 +6,8 @@ public enum BirdMark { None, Seed, Heart }
 
 // The bird's reactions to the seed you pour (Core 1, 5.43), a partial class with Bird.cs:
 // - Noticing: your seed lands and it looks up toward it for a moment, then hops over, or flies if it's far (Noticing.cs picks who).
+// - Glancing: a bird that has no use for your seed right now still turns its head as it lands; now and then one hops closer,
+//   looks again and leaves it be (Noticing.cs picks who, once a pour).
 // - Squabbling: reaching fresh seed with another bird already eating there, the two may square up; the bolder bird
 //   (Nerve, TraitEffects.Boldness, then size) keeps the pile, the other flaps off and keeps away from it for a while.
 // - The mark: a sparkle or a heart over it on the first bite of a meal that's your seed (ChatMessages draws it). No log line.
@@ -20,6 +22,18 @@ public partial class Bird
     private const float FlyOverReach = 6f;         // farther than this from the seed, it flies over instead of hopping
     private const float FlyOverSpeed = 3.6f;
     private const float PeckishMargin = 0.25f;     // a just-filled feeder draws birds this far below full, not only hungry ones
+
+    // GLANCING
+    private Vector3? glanceAt;                     // where the seed it turns its head to landed
+    private float glanceWait;                      // seconds until it does (each bird its own, so they don't all turn at once)
+    private float glanceLeft;                      // seconds of looking left
+    private bool goesCloser;                       // then it hops over for a look
+    private float closerLeft;                      // seconds it gives itself to get there
+    private float glanceRest;                      // it won't glance again until this runs out
+    private const float GlanceWaitMin = 0.2f, GlanceWaitMax = 0.45f;
+    private const float GlanceMin = 0.8f, GlanceMax = 1.4f;
+    private const float GlanceRest = 10f;
+    private const float CloserStop = 1.1f, CloserTime = 6f;    // how near the seed it stops, and how long it tries
 
     // SQUABBLING
     private Bird? rival;                           // the bird it's squaring up to, or null
@@ -51,6 +65,7 @@ public partial class Bird
             if (MarkAge >= MarkLife) Mark = BirdMark.None;
         }
         squabbleCooldown = MathF.Max(0f, squabbleCooldown - dt);
+        glanceRest = MathF.Max(0f, glanceRest - dt);
         if (shunLeft > 0f)
         {
             shunLeft -= dt;
@@ -98,17 +113,60 @@ public partial class Bird
 
         Food food = noticed;
         noticed = null;
-        TargetFood = food;
-        State = BirdState.SeekingFood;
-
-        Vector2 fromFood = MathEx.Flat(Position) - MathEx.Flat(food.Position);
-        float distance = fromFood.Length();
-        if (distance > FlyOverReach)
-        {
-            Vector2 side = fromFood / distance * EatReach(food) * 0.85f;    // lands just inside eating reach, on its own side
-            Mover.FlitTo(food.Position + new Vector3(side.X, 0f, side.Y), FlyOverSpeed);
-        }
+        FlyOverTo(food);
         return true;
+    }
+
+    // ---------------- GLANCING ----------------
+
+    // Whether it would turn its head for seed it isn't coming for: up and about on the ground with nothing pressing.
+    public bool CouldGlance() => State == BirdState.Wandering && noticed == null && glanceAt == null && glanceRest <= 0f && act == null
+        && !Asleep && !IsFlying && !Frozen && !Mover.OnWaterTrip && !Mover.Flitting;
+
+    public void Glance(Vector3 at, bool comesCloser)
+    {
+        glanceAt = at;
+        glanceWait = Rng.Range(GlanceWaitMin, GlanceWaitMax);
+        glanceLeft = Rng.Range(GlanceMin, GlanceMax);
+        goesCloser = comesCloser;
+        closerLeft = CloserTime;
+        glanceRest = GlanceRest;
+    }
+
+    // Standing and looking, then maybe hopping over for another look. False while it isn't doing either, so the rest of its
+    // wandering update runs; a need or anything bigger ends it.
+    private bool UpdateGlance(float dt)
+    {
+        if (glanceAt is not Vector3 at) return false;
+        if (Asleep || IsFlying || Mover.OnWaterTrip || Mover.Flitting || IsHungry())
+        {
+            glanceAt = null;
+            return false;
+        }
+        glanceWait -= dt;
+        if (glanceWait > 0f) return false;
+
+        if (glanceLeft > 0f)
+        {
+            glanceLeft -= dt;
+            Mover.FaceToward(at, dt);
+            Pose = BirdPose.LookAround;
+            return true;
+        }
+        if (goesCloser && closerLeft > 0f && !Mover.IsCloseTo(at, CloserStop))
+        {
+            closerLeft -= dt;
+            Mover.HopToward(at, dt);
+            return true;
+        }
+        if (goesCloser)
+        {
+            goesCloser = false;    // there, or as near as it gets: one more look
+            glanceLeft = GlanceMin;
+            return true;
+        }
+        glanceAt = null;
+        return false;
     }
 
     // ---------------- SQUABBLING ----------------

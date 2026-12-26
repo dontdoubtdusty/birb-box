@@ -296,7 +296,7 @@ public partial class Bird : Entity
 
             case BirdState.Wandering:
                 if (Napping) UpdateNap();
-                if (UpdateNoticing(dt)) break;    // looking up at seed you just poured (Bird.Reactions.cs)
+                if (UpdateNoticing(dt) || UpdateGlance(dt)) break;    // looking at seed you just poured (Bird.Reactions.cs)
                 // Not while up on a feeder or a rock (it gets down first, see BirdMover), asleep, on its way to the water or mid-flit
                 if (!IsFlying && !Asleep && !Mover.OnWaterTrip && !Mover.Flitting)
                 {

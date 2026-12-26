@@ -11,10 +11,11 @@ public partial class WorldDrawer
     // each grain sits where the heap's surface was when it arrived, so newer layers cover older ones.
     // Stragglers lie around the heap's foot. A big heap gets a dark core, so no ground shows between its grains.
     // A grain's spot and turn come from its layer and number, so the rest stay put while others are eaten.
-    // Falling seed is a stream that stretches as it speeds up. On landing each grain arrives in turn and hops
-    // to its resting spot (stragglers hop farther). As seed goes bad its grains darken and slump.
-    // Poured seed appears at the bucket's lip: its grains grow in, glowing, over the first stretch of the fall, and
-    // a glowing puff of dust rises where it lands (THE POUR'S LOOK).
+    // Poured seed comes out of the bucket's lip in one unbroken stream (SeedStream, AddStreams): each grain slides over the
+    // lip at full size, speeds up and stretches as it falls, and lands in its turn, then hops to its resting spot (stragglers
+    // hop farther). A little low dust rises where it lands (THE POUR'S LOOK).
+    // Other falling seed (a windfall, a feeder's overflow) is a loose clump that grows in where it starts (AddClump).
+    // As seed goes bad its grains darken and slump.
     // Seed in a tray stays inside its rim; seed in a tube is shown by the tube itself (FeederModel).
     // Grains go into a batch per shape (SeedMeshes.cs), each drawn in one go with the grain shader (grain.vs). The dust and
     // a heap's core go into the plain round batch. Sprouts (SproutDrawing.cs) add their blades, stalks and heads as well.
@@ -32,13 +33,20 @@ public partial class WorldDrawer
 
     // THE POUR'S LOOK
     private static readonly Vector3 GlowColor = new Vector3(0.86f, 1f, 0.98f);    // the bucket's rim color
-    private const float AppearDepth = 0.5f;       // poured grains grow in and lose their glow over this far below the lip
+    private const float AppearDepth = 0.5f;       // a clump's grains grow in and lose their glow over this far below where they start
+    private const int StreamFill = 3;             // the stream shows this many grains for each one that stays on the heap
+    private const float LipWidth = 0.16f;         // how wide the stream leaves the lip
+    private const float LipInside = 0.14f;        // a grain starts this far inside the bucket's mouth
+    private const float StreamStretch = 1f / 45f; // a falling grain is longer by its speed times this (seconds)
+    private const float LeastShown = 0.0045f;     // a falling grain is never narrower than this share of the window's height
+    private const float SeedBounceShare = 0.3f, SeedBounceTime = 0.24f;    // some of the extra grains bounce off and are gone
+    private const float SeedBounceHeight = 0.09f, SeedBounceReach = 0.22f;
     private const float PuffTime = 0.8f;          // seconds a landing puff lasts
     private const int PuffGrains = 22;
-    private const float PuffReach = 0.4f, PuffRise = 0.25f;    // how far out and up the puff drifts
-    private const float PuffSize = 0.07f;
-    private const float PuffBright = 1.4f;        // brighter than the rim, so the glow pass picks it up
-    private const float PuffSeedTint = 0.15f;     // share of the seed's own color in the puff
+    private const float PuffReach = 0.3f, PuffRise = 0.12f;    // how far out and up the puff drifts
+    private const float PuffSize = 0.045f;
+    private const float PuffBright = 0.8f;        // dimmer than the seed, so it reads as dust and the grains stay the thing you see
+    private const float PuffSeedTint = 0.6f;     // share of the seed's own color in the puff
 
     // THE HEAP
     private const float HeapTilt = 0.5f, StragglerTilt = 0.25f;    // how far grains lean over (radians)
@@ -70,8 +78,9 @@ public partial class WorldDrawer
 
             Vector3 local = view.ToLocal(food.Position);
             if (food.IsLanded) AddHeap(food, local, view);
-            else AddStream(food, local, view);
+            else AddClump(food, local, view);
         }
+        AddStreams(view);
         AddSprouts(view);
         AddDroplets(view);
         AddRain(view, eye);
@@ -91,8 +100,81 @@ public partial class WorldDrawer
         DrawRainBatches();
     }
 
-    // Seed still in the air (or rolling off a rock): a loose stream trailing above the pile's position.
-    private void AddStream(Food food, Vector3 local, ViewWindow view)
+    // The seed coming out of the bucket. Every grain is placed by its own time since it left the lip; once it has landed the
+    // heap draws it (AddHeap, or AddClump while the pile rolls). The extra ones that only fill the stream bounce or are gone.
+    private void AddStreams(ViewWindow view)
+    {
+        Camera3D camera = GameEngine.Instance.Camera.HologramCamera;
+        float perDistance = LeastShown * 2f * MathF.Tan(camera.FovY * Raylib.DEG2RAD / 2f);
+        foreach (SeedStream stream in GameEngine.Instance.FoodSpawner.Streams)
+        {
+            Vector3 target = view.BoxToScene(view.ToLocal(stream.Target));
+            bool onWater = Pool.IsWater(stream.Target);
+            for (int l = 0; l < stream.Layers.Count; l++)
+            {
+                SeedLayer layer = stream.Layers[l];
+                SeedInfo info = Seeds.Get(layer.Seed);
+                Vector3 color = ToFloats(info.Color);
+                int shown = stream.Grains[l] * StreamFill;
+                for (int i = 0; i < shown; i++)
+                {
+                    bool stays = i % StreamFill == 0;
+                    int g = stays ? i / StreamFill : 1000 + i;    // the ones that stay look the same on the heap
+                    float place = StreamPlace(layer, i, shown);
+                    float leaves = stream.LeavesAt(place), since = stream.Now - leaves;
+                    if (since < -SeedStream.LipSlide) continue;
+
+                    (Vector3 lipWorld, float tip) = stream.LipAt(leaves);
+                    float fall = stream.FallTime(lipWorld.Y);
+                    Vector3 lip = view.BoxToScene(view.ToLocal(lipWorld)) + new Vector3(0f, 0f, (Pick(layer, g, 18) - 0.5f) * LipWidth);
+                    Vector2 spot = StreamSpot(layer, g, place) * view.Zoom;
+                    Vector3 spread = view.BoxToScene(new Vector3(spot.X, 0f, spot.Y));
+                    Vector3 hit = new Vector3(lip.X + target.X, 0f, lip.Z + target.Z) * 0.5f + new Vector3(spread.X, target.Y, spread.Z);
+                    Vector3 size = info.Grain.Size * view.Zoom, at;
+                    float speed = 0f;
+                    if (since < 0f)
+                    {
+                        // Still in the bucket's mouth, sliding up to the lip and over it
+                        float lean = tip * FullTip;
+                        Vector3 inside = new Vector3(MathF.Cos(lean), MathF.Sin(lean), 0f) * LipInside;
+                        at = lip + inside * (-since / SeedStream.LipSlide);
+                    }
+                    else if (since < fall)
+                    {
+                        float share = since / fall;
+                        at = new Vector3(float.Lerp(lip.X, hit.X, share), lip.Y - SeedStream.Fallen(since) * view.Zoom, float.Lerp(lip.Z, hit.Z, share));
+                        speed = SeedStream.StartSpeed + World.Gravity * since;
+                    }
+                    else
+                    {
+                        float p = (since - fall) / SeedBounceTime;
+                        if (stays || onWater || p >= 1f || Pick(layer, g, 19) > SeedBounceShare) continue;
+                        float way = Pick(layer, g, 24) * MathF.Tau;
+                        Vector3 hop = new Vector3(MathF.Cos(way) * SeedBounceReach * p, 4f * SeedBounceHeight * p * (1f - p), MathF.Sin(way) * SeedBounceReach * p);
+                        at = hit + new Vector3(0f, stream.HeapTop * view.Zoom, 0f) + hop * ((0.5f + 0.5f * Pick(layer, g, 25)) * view.Zoom);
+                        size *= 1f - p * p;
+                    }
+
+                    float least = perDistance * Vector3.Distance(at, camera.Position);
+                    float narrow = (size.X + size.Y + size.Z) / 3f;
+                    if (since < fall && narrow < least) size *= least / narrow;
+                    Quaternion turn = Quaternion.Concatenate(RestTurn(layer, g, HeapTilt), Spin(layer, g, stream.Now * SpinRate + Pick(layer, g, 16) * MathF.Tau));
+                    Vector3 long1 = new(1f, 1f + speed * StreamStretch * view.Zoom / MathF.Max(0.01f, size.Y), 1f);
+                    AddToBatches(info.Grain.Shape(Pick(layer, g, 17)), Matrix4x4.CreateScale(size) * Matrix4x4.CreateFromQuaternion(turn)
+                                 * Matrix4x4.CreateScale(long1) * Matrix4x4.CreateTranslation(at), Shade(color, Pick(layer, g, 7)));
+                }
+            }
+        }
+    }
+
+    // When a grain leaves the lip, as a share of the pile's time: evenly spread, a little uneven.
+    private static float StreamPlace(SeedLayer layer, int i, int count) => (i + 0.8f * Pick(layer, i, 10)) / count;
+
+    // The same for grain g of a pile's own grains.
+    private static float StreamPlace(SeedLayer layer, int g) => StreamPlace(layer, g * StreamFill, SeedHeap.GrainCount(layer.Amount) * StreamFill);
+
+    // Other seed still in the air (or any rolling off a rock): a loose clump trailing above the pile's position.
+    private void AddClump(Food food, Vector3 local, ViewWindow view)
     {
         float trail = MathF.Min(MaxStream, food.FallSpeed * StreamPerSpeed);
         float tumble = (float)Input.GetTime() * SpinRate;
@@ -106,12 +188,13 @@ public partial class WorldDrawer
 
             for (int g = 0; g < grains; g++)
             {
-                float place = Pick(layer, g, 10);    // 0 at the front of the stream, 1 at the back
+                if (layer.Stream is { Done: false } stream && stream.Now < stream.LandsAt(StreamPlace(layer, g))) continue;    // still coming down
+                float place = Pick(layer, g, 10);    // 0 at the front of the clump, 1 at the back
                 Vector2 spot = StreamSpot(layer, g, place);
                 Vector3 offset = new Vector3(spot.X, place * trail + size.Y * 0.5f, spot.Y);
                 Quaternion turn = Quaternion.Concatenate(RestTurn(layer, g, HeapTilt), Spin(layer, g, tumble + Pick(layer, g, 16) * MathF.Tau));
                 Vector3 grainSize = size, grainColor = Shade(color, Pick(layer, g, 7));
-                if (food.DropFrom is float from && !Appear(from - (food.Position.Y + offset.Y), ref grainSize, ref grainColor)) continue;
+                if (layer.Stream == null && food.DropFrom is float from && !Appear(from - (food.Position.Y + offset.Y), ref grainSize, ref grainColor)) continue;
                 AddGrain(info.Grain.Shape(Pick(layer, g, 17)), local + offset * view.Zoom, turn, grainSize * view.Zoom, grainColor, view);
             }
         }
@@ -188,7 +271,8 @@ public partial class WorldDrawer
                 if (inTray) rest = new Vector3((Pick(layer, g, 2) - 0.5f) * traySide, size.Y * 0.4f, (Pick(layer, g, 3) - 0.5f) * traySide);
                 Quaternion turn = RestTurn(layer, g, straggler || inTray ? StragglerTilt : HeapTilt);
 
-                if (layer.Age < LandingTime && Landing(layer, g, straggler, rest, size.Y, radius, height, inTray, out Vector3 now, out float spin))
+                if (layer.Stream is { Done: false } stream && stream.Now < stream.LandsAt(StreamPlace(layer, g))) continue;    // AddStreams draws it
+                if ((layer.Age < LandingTime || layer.Stream is { Done: false }) && Landing(layer, g, straggler, rest, size.Y, radius, height, inTray, out Vector3 now, out float spin))
                 {
                     rest = now;
                     turn = Quaternion.Concatenate(turn, Spin(layer, g, spin));
@@ -220,7 +304,7 @@ public partial class WorldDrawer
         }
     }
 
-    // A poured grain this far below the lip: false while it is still above it (not there yet); just below, it is
+    // A falling grain this far below where it started: false while it is still above it (not there yet); just below, it is
     // smaller and glowing, growing to its full size and own color by AppearDepth.
     private static bool Appear(float below, ref Vector3 size, ref Vector3 color)
     {
@@ -259,7 +343,7 @@ public partial class WorldDrawer
     private static bool Landing(SeedLayer layer, int g, bool straggler, Vector3 rest, float grainHeight,
                                 float heapRadius, float heapHeight, bool inTray, out Vector3 now, out float spin)
     {
-        float place = Pick(layer, g, 10);
+        float place = layer.Stream != null ? StreamPlace(layer, g) : Pick(layer, g, 10);
         float speed = MathF.Max(layer.ImpactSpeed, SlowDrop);
         float trail = MathF.Max(MinStream, MathF.Min(MaxStream, layer.ImpactSpeed * StreamPerSpeed));
         float arrives = place * trail / speed;
@@ -268,6 +352,12 @@ public partial class WorldDrawer
         float restsAt = arrives + hopTime;
 
         float t = layer.Age;
+        if (layer.Stream is SeedStream stream)
+        {
+            t = stream.Now;
+            arrives = stream.LandsAt(StreamPlace(layer, g));
+            restsAt = arrives + hopTime;
+        }
         now = rest;
         spin = 0f;
         if (t >= restsAt) return false;

@@ -71,6 +71,9 @@ public static class SmokeTest
         report.Check("no errors", report.ErrorCount == 0, report.ErrorCount == 0 ? "" : $"{report.ErrorCount}, see Errors");
 
         foreach (string line in WorldLines(engine, run.SimSeconds)) report.Line("World", line);
+        CheckWindfall(engine, run, Step);
+        CheckFarSeed(run, Step);
+        CheckGlance(engine, run, Step);
         CheckLurePrice(report);
         CheckPlanets(run);
         CheckPowerOff(engine, run, Step);
@@ -96,6 +99,81 @@ public static class SmokeTest
         run.AdvanceUntil(() => engine.Projector.Ready, PowerOnLimit, step);
         run.Advance(5f, step);
         run.Report.Check("it goes on when switched on again", engine.SimTime > stopped && engine.SimTime < stopped + OffSeconds, $"{engine.SimTime - stopped:0.0} s later");
+    }
+
+    // A windfall's seed is wild: nothing it drops counts as poured by the player (nobody pours in this run).
+    private static void CheckWindfall(GameEngine engine, ToolRun run, Action<float> step)
+    {
+        engine.Story.Fire("windfall");
+        bool fired = engine.Story.Running is Windfall;
+        int fell = 0, poured = 0;
+        for (int i = 0; i < 60; i++)    // looked at often, so each pile is seen in the air
+        {
+            run.Advance(0.1f, step);
+            IReadOnlyList<Food> foods = World.Instance.GetAllEntities<Food>();
+            fell = Math.Max(fell, foods.Count(food => !food.IsLanded));
+            poured = Math.Max(poured, foods.Count(food => food.IsPoured));
+        }
+        run.Report.Check("a windfall is wild seed, not poured", fired && fell > 0 && poured == 0, $"{poured} piles counted as poured");
+    }
+
+    // A hungry bird with the only seed far across the garden gets to it and eats, instead of starving at home.
+    private static void CheckFarSeed(ToolRun run, Action<float> step)
+    {
+        const float Limit = 40f;    // seconds; a bird left without food goes after more than this
+        World world = World.Instance;
+        FoodSpawner.ClearGroundSeed();
+        bool Clear(Vector3 at) => !Pool.IsWater(at, 1f) && Rock.At(at, 1f) == null;
+        Vector3 Dry(float x, float z)
+        {
+            Vector3 at = new(x, 0f, z);
+            while (!Clear(at) && at.X < world.HalfSize - 6f) at.X += 1f;
+            return Terrain.OnGround(at);
+        }
+
+        Vector3 start = Dry(-26f, -26f), far = Dry(4f, 22f);
+        Bird bird = new(Species.Emberwing, "Far-off bird") { Quiet = true, State = BirdState.Wandering };
+        bird.Position = new Vector3(start.X, bird.StandY(start.X, start.Z), start.Z);
+        bird.SetHome(start);
+        bird.ArriveHungry();
+        world.AddEntity(bird);
+        world.AddEntity(new Food(far, new() { [bird.FavoriteSeed] = 20f }));
+        bool ate = run.AdvanceUntil(() => bird.State == BirdState.Eating && MathEx.FlatDistance(bird.Position, far) < 3f, Limit, step);
+        run.Report.Check("a hungry bird flies to seed far off", ate, $"{MathEx.FlatDistance(start, far):0} away, {(ate ? "eating" : $"still {MathEx.FlatDistance(bird.Position, far):0} off")} within {Limit:0} s");
+    }
+
+    // Birds that aren't hungry turn toward seed poured near them, and leave it be.
+    private static void CheckGlance(GameEngine engine, ToolRun run, Action<float> step)
+    {
+        World world = World.Instance;
+        Vector3 spot = Terrain.OnGround(new Vector3(-20f, 0f, 20f));
+        while ((Pool.IsWater(spot, 4f) || Rock.At(spot, 4f) != null) && spot.X < world.HalfSize - 6f) spot = Terrain.OnGround(spot with { X = spot.X + 1f });
+        List<Bird> full = new();
+        for (int i = 0; i < 3; i++)
+        {
+            Vector3 at = spot + 3f * new Vector3(MathF.Sin(i * 2.1f), 0f, MathF.Cos(i * 2.1f));
+            Bird bird = new(Species.Emberwing, $"Full bird {i + 1}") { Quiet = true, State = BirdState.Wandering, Heading = i * 2.1f };    // facing away
+            bird.Position = new Vector3(at.X, bird.StandY(at.X, at.Z), at.Z);
+            bird.EatUp();
+            world.AddEntity(bird);
+            full.Add(bird);
+        }
+        world.FlushChanges();
+        engine.FoodSpawner.ThrowFood(spot, spot.Y + 1f, new() { [SeedType.Corn] = 1f });
+
+        HashSet<Bird> looked = new();
+        bool ate = false;
+        for (int i = 0; i < 40; i++)
+        {
+            run.Advance(0.1f, step);
+            foreach (Bird bird in full)
+            {
+                Vector2 to = Vector2.Normalize(MathEx.Flat(spot) - MathEx.Flat(bird.Position));
+                if (Vector2.Dot(to, new Vector2(MathF.Sin(bird.Heading), MathF.Cos(bird.Heading))) > 0.95f && bird.Pose == BirdPose.LookAround) looked.Add(bird);
+                ate |= bird.State == BirdState.Eating;
+            }
+        }
+        run.Report.Check("birds that aren't hungry look at a pour", looked.Count >= 2 && !ate, $"{looked.Count} of {full.Count} looked{(ate ? ", and one ate" : "")}");
     }
 
     // Paying the lure's price with a mix takes exactly what it costs, change included.

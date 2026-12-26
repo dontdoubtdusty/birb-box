@@ -37,6 +37,7 @@ public static class PlaytestBot
     private static readonly HashSet<Feather> feathersKnown = new();    // feathers seen falling, to count the ones that fade unpicked
     private static int feathersFell, feathersPicked, feathersFaded;
     private static int logSeen;
+    private static readonly BirdTimes birdTimes = new();     // what the birds do with their time, for the report
     private static readonly List<string> hawks = new();      // what each Hawk's Shadow did, for the report
 
     // Plays the run and fills the report.
@@ -49,7 +50,9 @@ public static class PlaytestBot
         // One step; the window's messages are read now and then so Windows does not call it frozen.
         void Step(float dt)
         {
+            double before = engine.SimTime;
             engine.ShotUpdate(dt);
+            if (bot != null) birdTimes.Count(engine.SimTime - before);
             if (++steps % 60 == 0) Raylib.PollInputEvents();
         }
 
@@ -78,6 +81,7 @@ public static class PlaytestBot
         logSeen = EventLog.Version;
         bot.Run(minutes * 60f, Decide);
         report.Line("Feathers", $"fell {feathersFell}, picked up {feathersPicked}, faded before anyone picked them up {feathersFaded}, still lying {feathersKnown.Count}");
+        foreach (string line in birdTimes.Lines()) report.Line("Birds' time", line);
         report.Line("Hawks", $"{hawks.Count} passed over");
         foreach (string hawk in hawks) report.Line("Hawks", hawk);
         bot.Finish();
@@ -349,6 +353,7 @@ public static class PlaytestBot
         for (int i = EventLog.Entries.Count - fresh; i < EventLog.Entries.Count; i++)
         {
             string line = EventLog.Entries[i];
+            birdTimes.ReadLogLine(line);
             if (line.Contains("by your pour")) bot.Reach("a bird comes in for a good pour");
             if (line.Contains(" is back")) bot.Reach("a regular comes back");
             if (line.Contains("flew straight to")) bot.Reach("a regular flies straight to its spot");

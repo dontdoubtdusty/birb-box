@@ -15,13 +15,13 @@ public partial class BirdMover
     private float sitLookTimer;          // seconds until a sitting bird looks somewhere else
     private Vector3? landingSpot;        // where it's fluttering down to after eating up on a feeder or sitting on a rock
 
-    // FLITTING: a short low flight to a spot on the ground (flying over to seed it noticed, flapping off after losing a squabble)
+    // FLITTING: a short low flight to a spot on the ground (flying over to seed it noticed or found far off, flapping off after losing a squabble)
     private bool flitting;
     private Vector3 flitFrom, flitTo;
     private float flitSpeed;
-    // True during any short low flight: a flit, or a hop over the creek (BirdMover.Crossing.cs). Nothing else starts
+    // True during any short low flight: a flit, a hop over the creek (BirdMover.Crossing.cs) or the way up to a rock. Nothing else starts
     // until it lands; such a flight can skim lower than IsFlying notices, so the bird code asks this instead.
-    public bool Flitting => flitting || crossing;
+    public bool Flitting => flitting || crossing || (perchRock != null && !perchSeated);
 
     // The water state (visits to the pool and to rain puddles) and its code are in BirdMover.Water.cs.
     // The perching state (sitting on a rock, roosting) and the steering around rocks are in BirdMover.Rocks.cs.
@@ -552,6 +552,13 @@ public partial class BirdMover
 
     // Turns on the spot toward a point (looking up at seed it noticed, squaring up to a rival).
     public void FaceToward(Vector3 point, float dt) => TurnToward(DirectionTo(point), dt);
+
+    // A step on foot toward a point, around birds, rocks and water.
+    public void HopToward(Vector3 point, float dt)
+    {
+        TurnToward(DirectionTo(point) * 2f + SeparationForce() + AroundBirds() + RockForce() + PoolForce(), dt);
+        StepForward(ParentBird.Speed, dt);
+    }
 
     public bool IsCloseTo(Vector3 point, float distance)
     {

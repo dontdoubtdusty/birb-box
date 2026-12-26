@@ -129,6 +129,8 @@ public class UIHandler
             Slider("Call every min", ref t.CallDelayMin, d.CallDelayMin, 5f, 120f, "%.0f s");
             Slider("Call every max", ref t.CallDelayMax, d.CallDelayMax, 5f, 240f, "%.0f s");
             Slider("Rock perch", ref t.PerchChance, d.PerchChance, 0f, 1f, "%.2f chance");
+            Slider("Perch after a meal", ref t.MealPerchChance, d.MealPerchChance, 0f, 1f, "%.2f chance");
+            Slider("  how far off", ref t.MealPerchReach, d.MealPerchReach, 0f, 40f, "%.0f away");
             Slider("Sit still", ref t.SitChance, d.SitChance, 0f, 1f, "%.2f of stops");
             Slider("Home radius", ref t.HomeRadius, d.HomeRadius, 2f, 20f, "%.1f");
             Slider("Notice your seed", ref t.NoticeRange, d.NoticeRange, 0f, 40f, "%.0f away");

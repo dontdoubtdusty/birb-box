@@ -92,17 +92,43 @@ public partial class Bird
         Hunger = MathF.Max(0.05f, Nature.HungryAt - Rng.Range(0.05f, 0.15f));
     }
 
+    // Not hungry at all (planned scenes).
+    public void EatUp() => Hunger = 1f;
+
     // A bird only eats seed it has a taste for (see the seed table in Seeds.cs).
     public bool CanEat(Food food) => food.FavoriteFor(Species) != null;
 
-    // True when it found some and set off for it.
+    // True when it found some and set off for it: in reach it walks, farther off it flies.
     private bool TryFindFood()
     {
         Food? nearest = Mover.FindNearestFood(10f * Nature.FoodRange, FavoriteSeed, FavoritePull);
-        if (nearest == null) return TryCheckSpot();    // none in reach: it may fly over to look where you fed it before
+        if (nearest == null) return TryCheckSpot() || TryFlyToFarFood();    // none in reach: a spot where you fed it before, or seed farther off
         TargetFood = nearest;
         State = BirdState.SeekingFood;
         return true;
+    }
+
+    // Nothing in reach and no spot to check: it flies to the best seed for it anywhere in the garden, as a thirsty bird
+    // does for water. False when there's none.
+    private bool TryFlyToFarFood()
+    {
+        Food? far = Mover.FindNearestFood(float.MaxValue, FavoriteSeed, FavoritePull);
+        if (far == null) return false;
+        FlyOverTo(far);
+        return true;
+    }
+
+    // Sets off for this seed; farther than FlyOverReach it flies, landing just inside eating reach on its own side.
+    private void FlyOverTo(Food food)
+    {
+        TargetFood = food;
+        State = BirdState.SeekingFood;
+
+        Vector2 fromFood = MathEx.Flat(Position) - MathEx.Flat(food.Position);
+        float distance = fromFood.Length();
+        if (distance <= FlyOverReach) return;
+        Vector2 side = fromFood / distance * EatReach(food) * 0.85f;
+        Mover.FlitTo(food.Position + new Vector3(side.X, 0f, side.Y), FlyOverSpeed);
     }
 
     private void UpdateSeeking(float dt)
@@ -189,6 +215,7 @@ public partial class Bird
                 {
                     World.Instance.AddEntity(new Feather(Position + new Vector3(0, 0.3f, 0), Species));
                 }
+                if (act == null) Mover.TryPerchAfterMeal();    // (not in the middle of a happy wiggle)
             }
         }
     }

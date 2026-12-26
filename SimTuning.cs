@@ -24,6 +24,8 @@ public class SimTuning
     // BIRD BEHAVIOR
     public float CallDelayMin = 30f, CallDelayMax = 90f;    // seconds between a bird's own calls
     public float PerchChance = 0.3f;               // chance a pause near a rock becomes a sit on top of it
+    public float MealPerchChance = 0.5f;           // chance a bird flies up to a rock when it has finished a meal
+    public float MealPerchReach = 12f;             // how far it goes for one
     public float SitChance = 0.2f;                 // chance a standing pause (not a peck) becomes a long sit (BirdMover.SitMin-SitMax)
     public float HomeRadius = 7f;                  // a wandering bird roams this far from home before turning back
     public float NoticeRange = 14f;                // hungry birds this close look up when your seed lands, then come for it (see Noticing)
@@ -102,6 +104,8 @@ public class SimTuning
         CallDelayMin = MathF.Max(1f, CallDelayMin);
         CallDelayMax = MathF.Max(CallDelayMin, CallDelayMax);
         PerchChance = Math.Clamp(PerchChance, 0f, 1f);
+        MealPerchChance = Math.Clamp(MealPerchChance, 0f, 1f);
+        MealPerchReach = MathF.Max(0f, MealPerchReach);
         SitChance = Math.Clamp(SitChance, 0f, 1f);
         HomeRadius = MathF.Max(1f, HomeRadius);
         NoticeRange = MathF.Max(0f, NoticeRange);

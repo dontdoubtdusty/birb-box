@@ -6,7 +6,7 @@ using Raylib_cs;
 // mouse, with a ring on the ground (or around a feeder) showing where its seed will land. Pointing anywhere on a feeder
 // aims at that feeder: the bucket slides over its middle and rises to clear its top, then sinks again past it. Holding tips it
 // and pours: a quick tap drops a pinch, holding tips it further and pours faster. Seed falls from the bucket's
-// lip. The bucket glides after the mouse rather than jumping, so it has a little weight. It is hidden the rest of
+// lip in one unbroken stream (SeedStream). The bucket glides after the mouse rather than jumping, so it has a little weight. It is hidden the rest of
 // the time (and whenever the box is off, the store is showing or the mouse is over something else). Each unbroken
 // pour is handed to BirdSpawner.PourFinished when you let go, since a good one can draw a bird in.
 // State only; WorldDrawer.DrawPourBucket draws it.
@@ -27,7 +27,7 @@ public class Pouring
     private const float PileSpacing = 0.35f;        // mouse travel between piles
     private const float TipTime = 1.1f;             // seconds of holding to tip all the way
     private const float StartTip = 0.25f;
-    private const float FadeRate = 5f;
+    private const float FadeInRate = 18f, FadeRate = 5f;    // it is there almost at once, so no seed falls from thin air
 
     // STATE (read by the drawing)
     public Vector3 Spot { get; private set; }       // box space, on the ground under the bucket
@@ -41,6 +41,7 @@ public class Pouring
     private Vector3? lastPilePoint;                 // box space, null when not pouring
     private float pileTimer;
     private bool warnedEmptyBucket;
+    private SeedStream? stream;                     // the seed coming out now
     private bool placed;                            // Spot has been set at least once since it was last hidden
 
     // THE RUN: one unbroken pour, press to release. When you let go it goes to BirdSpawner.PourFinished (a good pour can
@@ -72,6 +73,7 @@ public class Pouring
         Shown = 0f;
         Tip = 0f;
         IsPouring = false;
+        stream?.Stop();
         placed = false;
         lastPilePoint = null;
         runSeed.Clear();
@@ -114,7 +116,7 @@ public class Pouring
             placed = true;
         }
         float shownTarget = down ? 1f : 0f;
-        Shown += (shownTarget - Shown) * MathF.Min(1f, FadeRate * dt);
+        Shown += (shownTarget - Shown) * MathF.Min(1f, (down ? FadeInRate : FadeRate) * dt);
         if (Shown < 0.01f) placed = false;
 
         // It starts rising as soon as you point at a feeder, so it is clear of the top by the time it gets there
@@ -122,10 +124,12 @@ public class Pouring
         float hang = HangHeight(view, Spot, aimed ?? Target);
         Lip = wasPlaced ? Lip + (hang - Lip) * MathF.Min(1f, Rise * dt) : hang;
         Vector3 lipWorld = view.ToWorld(new Vector3(Spot.X, Lip, Spot.Z));
+        stream?.Follow(lipWorld, Tip);
 
         if (!down)
         {
             if (IsPouring) EndRun();
+            stream?.Stop();
             Tip = MathF.Max(0f, Tip - dt * 4f);
             IsPouring = false;
             lastPilePoint = null;
@@ -159,7 +163,8 @@ public class Pouring
 
         float amount = justPressed ? PinchAmount : PinchAmount + (FullAmount - PinchAmount) * tilt;
         Dictionary<SeedType, float> scoop = bucket.Take(amount);
-        spawner.ThrowFood(view.ToWorld(Spot), lipWorld.Y, scoop);
+        stream?.Stop();
+        stream = spawner.ThrowFood(view.ToWorld(Spot), lipWorld.Y, scoop, pileTimer * MathF.Max(1f, GameEngine.Instance.SimSpeed), Tip);
         AddToRun(view.ToWorld(Spot), scoop);
     }
 }

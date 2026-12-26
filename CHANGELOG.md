@@ -1,5 +1,23 @@
 # Changelog
 
+## 5.99.0 (2026-12-26)
+- After a meal a bird often flies up to a rock nearby, sits a while, looks about and preens, then comes down on the side it came from. You see birds up on the rocks about three times as often.
+- A bird coming down from a rock no longer lands in the corner between two rocks, where it could get stuck and leave hungry.
+
+## 5.98.0 (2026-12-26)
+- Seed falls from the bucket. It runs out of the lip in one unbroken stream, full size from the start, speeds up as it falls and lands grain by grain, with a few bouncing off. It used to grow in halfway down, in separate clumps, under a bright puff. From your chair you can now see it fall.
+- The bucket is there the moment you start to pour.
+- Birds that aren't hungry answer a pour too: the nearest few turn their heads, and now and then one hops closer for a look and leaves the seed be.
+
+## 5.97.0 (2026-12-26)
+- Hungry birds fly to seed farther off. With nothing they like nearby, they used to wander about their patch until they gave up and left; now they cross the garden for it, so far fewer leave hungry.
+
+## 5.96.2 (2026-12-26)
+- Seed from a windfall counts as wild. It used to pass for seed you had poured, so birds showed hearts and sparkles over it and learned the spot as one of yours.
+
+## 5.96.1 (2026-12-26)
+- No more double chins: the sharp fold under every bird's beak is gone, and the throat runs smoothly into the chest.
+
 ## 5.96.0 (2026-12-26)
 - The old bird builder is put away: the parts that birds used to be made of, saved designs, and the "Storybook birds" switch in the tools panel that brought the old look back. The birds themselves look, move and visit exactly as before.
 - The birds' portraits in the wiki are now taken in the garden.

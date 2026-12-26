@@ -1,7 +1,7 @@
 using System.Numerics;
 
 // The rock half of BirdMover: steering around rocks (and around gaps between rocks too tight to walk through),
-// hopping up to perch on one, and roosting or napping on one (Bird.UpdateNight). The rest of the mover is in BirdMover.cs.
+// hopping up to perch on one, flying up to one after a meal, and roosting or napping on one (Bird.UpdateNight). The rest of the mover is in BirdMover.cs.
 public partial class BirdMover
 {
     // PERCHING on a rock
@@ -13,12 +13,14 @@ public partial class BirdMover
     private float perchLookTimer;        // seconds until it looks somewhere else
     public bool IsPerched => perchRock != null;
     public Rock? PerchRock => perchRock;
+    public bool IsSittingUp => perchRock != null && perchSeated;    // up there and settled, not on its way
 
     // TUNING (rock room, RockRoom, is in BirdMover.cs because every step on the ground uses it)
     private const float RockSteerReach = 0.9f;    // how far past a rock's edge birds start steering around it
     private const float PerchReach = 2.5f;        // how near a rock's edge a bird has to be to hop up
     private const int PerchSpotTries = 12;        // sitting spots tried, to find the one farthest from the birds already up there
     private const float PerchSqueeze = 0.15f;     // how much closer than out of each other's full reach two birds may sit
+    private const int WayDownSides = 12;          // places around a rock tried for coming down
     private const float RoostReach = 8f;          // at bedtime a bird flies this far to a rock to sleep on
 
     // A push away from rocks the bird is close to, plus a sideways push so it walks around one
@@ -94,6 +96,34 @@ public partial class BirdMover
         return true;
     }
 
+    // A meal is done (Bird.UpdateEating): often it flies up to the nearest rock with room to sit a while, look about and preen.
+    // Its home stays where it ate, so it comes back. A thirsty or tired bird sees to that first.
+    public void TryPerchAfterMeal()
+    {
+        Bird bird = ParentBird;
+        if (perchRock != null || bird.IsThirsty() || bird.IsTired()) return;
+        if (!Rng.Chance(SimTuning.Now.MealPerchChance * bird.Nature.PerchChance)) return;
+        FlyUpToRock(SimTuning.Now.MealPerchReach);
+    }
+
+    // Sets off for the nearest rock whose edge is within reach, that has room and company it's happy with. Stays put when there is none.
+    private void FlyUpToRock(float reach)
+    {
+        Rock? best = null;
+        Vector3 bestSpot = default;
+        float bestDistance = float.MaxValue;
+        foreach (Rock rock in World.Instance.GetAllEntities<Rock>())
+        {
+            float distance = Vector2.Distance(MathEx.Flat(ParentBird.Position), rock.Flat) - rock.Radius;
+            if (distance > reach || distance >= bestDistance) continue;
+            if (BirdsOn(rock) >= rock.PerchRoom || !WillShare(rock) || SpotOnTop(rock) is not Vector3 spot) continue;
+            best = rock;
+            bestSpot = spot;
+            bestDistance = distance;
+        }
+        if (best != null) SetPerch(best, bestSpot, seated: false);
+    }
+
     private void SetPerch(Rock rock, Vector3 spot, bool seated)
     {
         perchRock = rock;
@@ -139,21 +169,7 @@ public partial class BirdMover
     {
         pauseTimer = 0f;
         EndWaterVisit();
-        if (perchRock != null) return;
-
-        Rock? best = null;
-        Vector3 bestSpot = default;
-        float bestDistance = float.MaxValue;
-        foreach (Rock rock in World.Instance.GetAllEntities<Rock>())
-        {
-            float distance = Vector2.Distance(MathEx.Flat(ParentBird.Position), rock.Flat) - rock.Radius;
-            if (distance > RoostReach || distance >= bestDistance) continue;
-            if (BirdsOn(rock) >= rock.PerchRoom || !WillShare(rock) || SpotOnTop(rock) is not Vector3 spot) continue;
-            best = rock;
-            bestSpot = spot;
-            bestDistance = distance;
-        }
-        if (best != null) SetPerch(best, bestSpot, seated: false);
+        if (perchRock == null) FlyUpToRock(RoostReach);
     }
 
     // Loading a save: a roosting bird that was up on a rock sits on it again, already settled. If that spot is no longer
@@ -240,16 +256,35 @@ public partial class BirdMover
         bird.Position = perchSpot;
     }
 
-    // Picks a spot on the ground just past the rock's edge, the way the bird is facing, and flutters down to it
-    // (UpdateWalking flies the flit).
+    // Flutters down to the ground beside the rock (UpdateWalking flies the flit).
     private void GetDownFromRock()
     {
         Bird bird = ParentBird;
         Rock rock = perchRock!;
         perchRock = null;
 
-        Vector2 dir = HeadingVector(bird.Heading);
-        Vector2 flat = rock.Flat + dir * (rock.Radius + 0.35f);
-        if (bird.IsFlying) FlitTo(new Vector3(flat.X, 0f, flat.Y));    // (not if it never got off the ground)
+        if (bird.IsFlying) FlitTo(WayDown(rock));    // (not if it never got off the ground)
+    }
+
+    // A spot just past the rock's edge, on the side toward the bird's home (the way it faces if it has none), or as near that
+    // side as is dry and clear of other rocks: a bird that comes down between two rocks can get stuck there.
+    private Vector3 WayDown(Rock rock)
+    {
+        Bird bird = ParentBird;
+        Vector2 toward = bird.HasHome ? MathEx.Flat(bird.Home) - rock.Flat : HeadingVector(bird.Heading);
+        float first = MathF.Atan2(toward.X, toward.Y);
+        Vector3 SpotAt(float angle)
+        {
+            Vector2 flat = rock.Flat + HeadingVector(angle) * (rock.Radius + 0.35f);
+            return new Vector3(flat.X, 0f, flat.Y);
+        }
+
+        for (int k = 0; k < WayDownSides; k++)
+        {
+            Vector3 spot = SpotAt(first + (k % 2 == 0 ? k / 2 : -(k + 1) / 2) * MathF.Tau / WayDownSides);
+            bool clear = World.Instance.GetAllEntities<Rock>().All(other => other == rock || MathEx.FlatDistance(spot, other.Position) >= other.Radius + RockSteerReach);
+            if (clear && !Pool.IsWater(spot, PoolRoom)) return spot;
+        }
+        return SpotAt(first);
     }
 }

@@ -10,7 +10,8 @@ public class FeedingSpot
 // Learned feeding spots (Core 1, 5.47.0), a partial class with Bird.cs:
 // - Learning: a full meal that was your seed adds a spot, or strengthens (and nudges over) one close by. At most MaxSpots.
 // - Coming back: a returning regular flies straight to its strongest spot (BirdSpawner.SpawnArrival).
-// - Checking: a hungry bird with no seed in reach flies over to look at a spot, not too often (TryFindFood).
+// - Checking: a hungry bird with no seed in reach flies over to look at a spot, not too often (TryFindFood); with
+//   none to check it flies to seed farther off.
 // - Choosing: seed at one of its spots counts as closer (BirdMover.FindNearestFood).
 // - Telling: a regular or named bird going to a spot gets one log line per visit.
 public partial class Bird

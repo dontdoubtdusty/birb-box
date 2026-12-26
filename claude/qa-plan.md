@@ -110,7 +110,7 @@ Once a week, Thursday afternoon after the token reset. Full passes so far: sessi
 - `BirdMover.cs` (576), `Bird.cs` (538): split; fine now.
 - `WebStations.cs` (535) and `RadioPlayer.cs` (557): check whether the saved-stations part of `WebStations` is its own job.
 
-**Long but one job (left whole on purpose):** `Tv.cs` (760), `StoreRenderer.cs` (518), `Backdrop.cs` (495), `Radio.cs` (484), `Hands.cs` (422), `BirbAnimator.cs` (413).
+**Long but one job (left whole on purpose):** `StoreRenderer.cs` (518), `Backdrop.cs` (495), `Radio.cs` (484), `Hands.cs` (422), `BirbAnimator.cs` (413).
 **Shelved:** none in the build.
 **Stand-in (to be replaced by in-world controls):** `BucketPanel.cs` (508).
 

@@ -2,7 +2,7 @@ using System.Numerics;
 
 // Windfall (a Gift): a gust of wind shakes loose a few small piles of seed over one patch near the focus, dropping in
 // from above over a couple of seconds. The seed is what the birds here like (or the common species, when the garden is
-// empty), never a rare species' lure seed. More birds about, a few more piles. Likelier in a quiet garden with little seed down.
+// empty), never a rare species' lure seed. It counts as wild, not as seed you poured (FoodSpawner.DropWild). More birds about, a few more piles. Likelier in a quiet garden with little seed down.
 public class Windfall : StoryEvent
 {
     public override string Key => "windfall";
@@ -52,7 +52,7 @@ public class Windfall : StoryEvent
 
         (Vector3 spot, SeedType seed) = toDrop[0];
         toDrop.RemoveAt(0);
-        food.ThrowFood(spot, DropHeight, new Dictionary<SeedType, float> { [seed] = FoodSpawner.WildPileAmount });
+        food.DropWild(spot, DropHeight, new Dictionary<SeedType, float> { [seed] = FoodSpawner.WildPileAmount });
         dropTimer = Rng.Range(DropGapMin, DropGapMax);
         return toDrop.Count == 0;
     }

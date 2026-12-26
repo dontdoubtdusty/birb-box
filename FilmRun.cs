@@ -40,6 +40,48 @@ public static class FilmRun
                 Play(2.4f);
             });
         });
+
+        // Pouring as a player does it: a tap, a long hold in one place, then a hold while dragging. From the chair, then leaned in.
+        // The birds about have just eaten, so what they do is how birds that aren't hungry take a pour.
+        shots.Scene("pour", () =>
+        {
+            engine.Hands.Hue = AlienGreen;
+            engine.HideUi = true;
+            FairCover(0.3f);
+            Hour(12f);
+            engine.View.JumpTo(ClearGround(3f, avoidFeeders: true) ?? home);
+            ScriptedInput script = (ScriptedInput)Input.Source!;
+            foreach (bool near in new[] { false, true })
+            {
+                if (near) Close(); else Far();
+                ParkMouse();
+                Cast();
+                foreach (Food food in World.Instance.GetAllEntities<Food>().Where(food => food.Feeder == null)) World.Instance.RemoveEntity(food);
+                foreach (Bird bird in World.Instance.GetAllEntities<Bird>()) bird.EatUp();
+                World.Instance.FlushChanges();
+                engine.Bucket.Bucket.Empty();
+                engine.Bucket.Bucket.Pour(SeedType.Corn, 40f);
+                Vector2 from = OnGround(-0.2f, 0.9f), to = OnGround(1.6f, 1.3f);
+                Film(near ? "pour-close" : "pour-far", () =>
+                {
+                    Mouse(from);
+                    Play(0.5f);
+                    script.Hold(MouseButton.Right);
+                    Play(0.1f);
+                    script.Release(MouseButton.Right);
+                    Play(1.2f);
+                    script.Hold(MouseButton.Right);
+                    Play(2.4f);
+                    for (int i = 1; i <= 90; i++) { Mouse(Vector2.Lerp(from, to, i / 90f)); Play(1f / Fps); }
+                    script.Release(MouseButton.Right);
+                    Play(2.5f);
+                });
+            }
+
+            // Where a spot on the ground (scene x and z) is on the screen
+            Vector2 OnGround(float x, float z) => Raylib.GetWorldToScreen(new Vector3(x, 0f, z), engine.Camera.HologramCamera);
+            void Mouse(Vector2 at) => script.SetMousePosition((int)at.X, (int)at.Y);
+        });
         shots.Finish();
 
         void Film(string name, Action play)

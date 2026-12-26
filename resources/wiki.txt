@@ -303,7 +303,7 @@ Grass wears bare where birds gather and where seed lies, and grows back after th
 @info Stone: Gray, tan, slate, brown
 @cat The garden
 @see ground, traits
-Each world has a few big rocks and some small ones. Birds walk around them and now and then hop up and sit for a while. Bold birds take the high rocks; a [[traits|Watchman]] climbs up and keeps watch long after the others have left. Some birds sleep on a rock at night or for a nap.
+Each world has a few big rocks and some small ones. Birds walk around them. After a meal a bird often flies up to a rock nearby, sits for a while, looks about and preens, then comes back down toward the spot where it ate; now and then one hops up just because it is passing. Bold birds take the high rocks; a [[traits|Watchman]] climbs up and keeps watch long after the others have left. Some birds sleep on a rock at night or for a nap.
 
 No two rocks look quite alike. In a new world each big rock has a different shape, and every rock has its own stone, moss and spots of lichen. A tall rock or a heap of cobbles has room for one bird; the broad ones have room for two.
 
@@ -426,11 +426,11 @@ You can only see it from inside the garden, in the [[holoview]]; from the room t
 Every bird in the garden came because of seed. A new world starts with no birds and a little wild seed, and the first bird comes down where you are looking. Birds fly in through the fog to seed they like, and more seed draws more birds. Seed in a [[feeders|feeder]] draws them better than seed on the ground.
 
 ## A bird's day
-Each bird has a home patch, where it last finished a meal. It stays near home: eating, drinking, napping, calling, preening and sitting on rocks. It turns back before the edge of the world, and keeps living when it is outside the cube's view.
+Each bird has a home patch, where it last finished a meal. It stays near home: eating, drinking, napping, calling, preening and sitting on [[rocks]], often right after a meal. It turns back before the edge of the world, and keeps living when it is outside the cube's view.
 
 ## Leaving
 - Now and then a bird loses interest and flies off, much sooner when there is nothing it likes to eat.
-- A [[needs|need]] left at nothing for too long sends it off, though water is always near and a nap can be taken anywhere, so that is rare.
+- A [[needs|need]] left at nothing for too long sends it off. That is rare: it flies as far as it must for seed and water, and a nap can be taken anywhere.
 - Birds grow old and leave for good after a few hours of game time.
 A bird that leaves for any reason but old age may come back later as a [[regulars|regular]]. A bird that leaves says so over its head ("has left the chat").
 
@@ -439,7 +439,7 @@ A bird that leaves for any reason but old age may come back later as a [[regular
 @info Shown: Bars on the bird card
 @cat Birds
 @see card, wellspring, daynight
-Each bird has three needs that run down over time: Food, Water and Rest. When one runs low the bird sees to it, the most pressing first: it looks for food it likes, goes to the nearest water to drink or bathe, or takes a nap. A night's roost fills Rest too.
+Each bird has three needs that run down over time: Food, Water and Rest. When one runs low the bird sees to it, the most pressing first: it looks for food it likes, goes to the nearest water to drink or bathe, or takes a nap. With no seed it likes nearby, it flies to some farther off, even across the garden. A night's roost fills Rest too.
 
 The [[card|bird card]] shows the three bars and what the bird is doing right now.
 
@@ -507,7 +507,7 @@ Hearthbound birds and Oath-keepers come back most; Wayfarers may never return. R
 @see regulars, pouring, yourseed
 A bird that finishes a meal of seed you poured remembers the spot. It keeps up to three such spots, and they fade if it stops finding food there.
 - A returning [[regulars|regular]] flies straight to its best spot, and the log says so.
-- A hungry bird with nothing in reach may fly over to check one of its spots.
+- A hungry bird with nothing in reach may fly over to check one of its spots before it looks farther off.
 - Seed at one of its spots counts as closer than it is, so a bird prefers it.
 Feed in the same places and your regulars will learn them.
 
@@ -647,7 +647,7 @@ The left column holds your seed bags and the see-through seed bucket.
 @info Pour: Hold the right mouse button
 @cat Feeding
 @see bucket, feeders, spots, yourseed
-Hold the right mouse button over the garden. The bucket follows your mouse and seed pours where it hangs: it takes shape as it leaves the bucket's lip, and a glowing puff rises where it lands. A tap pours a pinch; holding pours faster. Pouring in one place grows one mound, newer seed on top of older. Dragging leaves a trail. Point anywhere on a [[feeders|feeder]] to pour into it: the bucket rises over it, and a gauge beside it shows how full it is.
+Hold the right mouse button over the garden. The bucket follows your mouse and seed runs out over its lip in one stream, landing grain by grain with a little dust. A tap pours a pinch; holding pours faster. Pouring in one place grows one mound, newer seed on top of older. Dragging leaves a trail. Point anywhere on a [[feeders|feeder]] to pour into it: the bucket rises over it, and a gauge beside it shows how full it is.
 
 ## Good pours
 One big, unbroken pour of seed something eats can call a bird in: a little after you let go, a bird may fly in low out of the fog toward it, often a [[regulars|regular]] who is away. Not at night, and less in the rain.
@@ -671,11 +671,11 @@ After buying one, go back to the birds and click the dirt to set it down. It can
 Point anywhere on it and pour. A gauge beside the feeder shows how full it is, and turns amber when it is nearly full; rest the mouse on a feeder to see the gauge without pouring. A feeder holds only so much; the rest spills onto the dirt. When you fill one, a few peckish birds nearby notice and come over.
 
 == yourseed | Birds and your seed | Feeding
-@info Notice: Hungry birds nearby
+@info Notice: Birds nearby; hungry ones come
 @info Mark: A sparkle, or a heart for a favorite
 @cat Feeding, Birds
 @see pouring, spots, traits
-Birds notice when your seed lands. Hungry birds close by look toward it, then hop or fly over. Fresh seed on the ground can start a squabble: two birds face off, the bolder or bigger one wins, and the loser flies off and avoids that pile for a while.
+Birds notice when your seed lands. Hungry birds close by look toward it, then hop or fly over. Birds that aren't hungry turn their heads, and now and then one hops closer for a look and leaves the seed alone. Fresh seed on the ground can start a squabble: two birds face off, the bolder or bigger one wins, and the loser flies off and avoids that pile for a while.
 
 Birds need room to eat. They stand side by side around a pile, and one that finds no way in looks for other seed for a moment before it tries again.
 
@@ -770,5 +770,5 @@ Birds that scattered fly back near their homes one by one, about half a minute a
 @info Kind: Gift
 @cat Events, Feeding
 @see storyteller, seed
-A gust drops a few piles of seed near where you are looking: seed the birds in the garden like, never a lure seed.
+A gust drops a few piles of seed near where you are looking: seed the birds in the garden like, never a lure seed. It is wild seed: birds find it on their own, and eating it shows no sparkle or heart. Those are for [[yourseed|seed you poured]].
 

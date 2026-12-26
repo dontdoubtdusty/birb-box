@@ -15,6 +15,7 @@
 # and two more in its texture coordinates, blended softly under the marking (what they color: BirdSculpt.cs):
 #   u  body: cap or crest tip; wing: shoulder or lower edge      v  body: vent and lower belly; wing and tail: pale feather edges
 import json, math, os, sys
+import numpy as np, openvdb as vdb    # both come with Blender
 from types import SimpleNamespace
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -25,6 +26,7 @@ from glb_writer import write_glb
 
 OUT = os.environ.get("BIRDS_OUT") or os.path.join(HERE, "..", "..", "resources", "birds")
 CHUB = 0.5     # how chubby: 0 slim, 1 round
+MELT = .34     # how wide the head and chest melt together under the chin (0: a sharp fold, as before 5.96.1)
 
 # ---------------- MATH ----------------
 def clamp(t): return max(0., min(1., t))
@@ -228,6 +230,57 @@ def two_sided(n, faces): return faces + [tuple(n + i for i in reversed(f)) for f
 def write(name, points, faces, colors, zones=None):
     write_glb(os.path.join(OUT, name + ".glb"), name, points, faces, colors, zones or [(0, 0)] * len(points), generator="make_storybook_birds.py")
 
+# ---------------- THE CHIN ----------------
+# Melts the fold under the chin away. The skin is cut in two at the fold, both halves become distance fields (openvdb: a grid that
+# knows how far every spot is from the surface), and those are joined softly, only on the throat. The skin's own corners then slide
+# onto the melted surface, so the markings, the neck's bending and the triangle count stay as they are.
+def melt_chin(P, rows, sides, cell=.0125):
+    at = np.array([tuple(p) for p in P]); grid = at.reshape(rows, sides, 3)
+    def rise(a, b, v): t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+    def evened(p):    # every corner at the middle of its four neighbors
+        g = p.reshape(rows, sides, 3); m = g.copy()
+        m[1:-1] = (g[:-2] + g[2:] + np.roll(g, 1, 1)[1:-1] + np.roll(g, -1, 1)[1:-1]) / 4; return m.reshape(-1, 3)
+    crease = min(range(rows // 2, rows * 3 // 4), key=lambda i: grid[i, sides * 3 // 4, 2])    # the ring lying deepest under the chin
+    # the two halves as distance fields, each closed at its ends
+    band = int(np.ceil(MELT / cell)) + 3
+    low = np.floor(at.min(0) / cell - band).astype(int); size = np.ceil(at.max(0) / cell + band).astype(int) - low + 1
+    def field(first, last):
+        n = last - first; tris = [(f[0], f[i], f[i + 1]) for f in sheet(n, sides, True) for i in (1, 2)]
+        points = [tuple(p) for p in grid[first:last].reshape(-1, 3)]
+        for ring, turn in ((0, 1), (n - 1, -1)):
+            points.append(tuple(np.mean(grid[first + ring], axis=0))); m = len(points) - 1
+            tris += [(m, ring * sides + (j + 1) % sides, ring * sides + j)[::turn] for j in range(sides)]
+        g = vdb.FloatGrid.createLevelSetFromPolygons(np.array(points, np.float32), triangles=np.array(tris, np.uint32),
+                                                     transform=vdb.createLinearTransform(cell), halfWidth=band)
+        a = np.zeros(size, np.float32); g.copyToArray(a, ijk=tuple(int(q) for q in low)); return a
+    head, chest = field(crease, rows), field(0, crease + 1)
+    # joined softly on the throat; fill is how much that adds, 0 away from the fold
+    _, Y, W = np.meshgrid(*((low[c] + np.arange(size[c])) * cell for c in range(3)), indexing="ij")
+    wide = np.maximum(MELT * rise(.40, .85, W) * rise(1.02, .52, Y), 1e-6)
+    q = np.maximum(wide - abs(head - chest), 0) / wide; fill = q * q * wide / 4
+    soft = np.minimum(head, chest) - fill; slope = np.stack(np.gradient(soft, cell), -1)
+    def look(volume, p):    # the field's value at any spot
+        f = p / cell - low; i = np.floor(f).astype(int); f = f - i; total = 0
+        for c in range(8):
+            o = np.array([(c >> d) & 1 for d in range(3)]); w = np.prod(np.where(o, f, 1 - f), axis=1); j = i + o
+            v = volume[j[:, 0], j[:, 1], j[:, 2]]; total = total + (w[:, None] * v if v.ndim > 1 else w * v)
+        return total
+    # slide the corners onto it, evening them out as they go
+    p = at.copy(); share = np.clip(look(fill, p) / (MELT * .01), 0, 1)
+    for _ in range(60):
+        p = p + (evened(p) - p) * (share * .5)[:, None]
+        for _ in range(2):
+            n = look(slope, p); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-6)[:, None]
+            p = p - n * (look(soft, p) * share)[:, None]
+        share = np.maximum(share, np.clip(look(fill, p) / (MELT * .01), 0, 1))
+    # the melt lifts the cheeks a little too: even that out, fading before the eyes, the beak and the chest
+    near = share.reshape(rows, sides)
+    for _ in range(5): near = np.maximum(near, .8 * np.max([np.roll(near, 1, 0), np.roll(near, -1, 0), np.roll(near, 1, 1), np.roll(near, -1, 1)], axis=0))
+    ring = np.arange(rows)[:, None]
+    near = near * rise(crease - 24, crease - 12, ring) * rise(crease + 30, crease + 12, ring) * rise(.86, .74, grid[:, :, 1])
+    for _ in range(35): p = p + (evened(p) - p) * (near.reshape(-1) * .6)[:, None]
+    return [Vector(q) for q in p]
+
 # ---------------- ONE BIRD ----------------
 def make(name, bird):
     if len(bird["body"]) != NOSE + 1: raise ValueError(f"{name}: body needs one ring at each named place ({NOSE + 1})")
@@ -280,6 +333,7 @@ def make(name, bird):
                 if loose[n] > .01:
                     N[n] = P[n].lerp((P[n - sides] + P[n + sides] + P[i * sides + (k + 1) % sides] + P[i * sides + (k - 1) % sides]) / 4, loose[n] * .8)
         P = N
+    if MELT > 0: P = melt_chin(P, rows, sides)
     V = [tuple(p) for p in P]; C = []; Z = []; places = SimpleNamespace(beak=beak_at, eye=eye, eye_size=eye_size, size=head_size)
     for (px, py, pz), (x, s) in zip(V, where):
         places.follow = ease(SHOULDERS + .2, NECK + .6, x)

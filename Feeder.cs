@@ -114,8 +114,8 @@ public class Feeder : Entity
     }
 
     // Takes as much of the falling seed as fits. Returns what didn't fit, to spill onto the dirt.
-    // impactSpeed: how fast it was falling (for the landing bounce in the tray). poured: the player poured it (SeedLayer.Poured).
-    public Dictionary<SeedType, float> Catch(Dictionary<SeedType, float> falling, float impactSpeed = 0f, bool poured = false)
+    // impactSpeed: how fast it was falling (for the landing bounce in the tray). poured: the player poured it (SeedLayer.Poured), in this stream.
+    public Dictionary<SeedType, float> Catch(Dictionary<SeedType, float> falling, float impactSpeed = 0f, bool poured = false, SeedStream? stream = null)
     {
         float total = falling.Values.Sum();
         float share = total <= 0f ? 0f : MathF.Min(1f, (Info.Capacity - Held) / total);
@@ -132,12 +132,12 @@ public class Feeder : Entity
         {
             if (Seed == null || Seed.IsFullyEaten)
             {
-                Seed = new Food(SeedSpot, taken, this, impactSpeed, poured: poured);
+                Seed = new Food(SeedSpot, taken, this, impactSpeed, poured: poured, stream: stream);
                 World.Instance.AddEntity(Seed);
             }
             else
             {
-                Seed.AddSeed(taken, impactSpeed, poured);
+                Seed.AddSeed(taken, impactSpeed, poured, stream);
             }
         }
         return spilled;

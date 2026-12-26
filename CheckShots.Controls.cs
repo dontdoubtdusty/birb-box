@@ -300,6 +300,135 @@ public static partial class CheckShots
 
         shots.Scene("reactions", ReactionScene);
         shots.Scene("hawk-few", () => HawkOverFewBirds(run));
+        shots.Scene("after-meal", () => PerchAfterMeal(run));
+    }
+
+    // A meal at a pile, a tray and a tube, one bird each, and the flight up to a rock after it (BirdMover.TryPerchAfterMeal, made
+    // certain here): just off, halfway, sitting and back down. Fails when a bird doesn't go, jumps on the way, freezes in the
+    // air when frightened there, moves its home or doesn't come down again. Last, as it empties its patch of garden.
+    private static void PerchAfterMeal(ToolRun run)
+    {
+        const float MostStep = 0.45f;    // the most a bird may move in one frame
+        Vector2 spot = ClearGround(4.5f, avoidFeeders: true) ?? throw new InvalidOperationException("no clear ground for the meal");
+        float cover = engine.Weather.FairCover, chance = SimTuning.Now.MealPerchChance;
+        bool drops = SimTuning.Now.NaturalDrops;
+        void Must(bool ok, string what) { if (!ok) throw new InvalidOperationException(what); }
+        void Clear(Func<Entity, bool> which)
+        {
+            foreach (Entity thing in World.Instance.Entities.Where(which).ToList()) World.Instance.RemoveEntity(thing);
+            World.Instance.FlushChanges();
+        }
+        // A small rock touching the big one, on the side of the bird's home: whichever way it faces up there, it must come down
+        // clear of the corner between them (birds used to get stuck there, walking into the stone until they left hungry).
+        void ComeDownBesideTwoRocks()
+        {
+            Clear(e => e is Bird);
+            Rock big = World.Instance.GetAllEntities<Rock>().Single();
+            Rock small = new(new Vector3(big.Position.X - big.Radius - 0.45f, 0f, big.Position.Z), 0.45f, 7);
+            World.Instance.AddEntity(small);
+            Bird bird = new Bird(Species.Emberwing, "") { Quiet = true, State = BirdState.Wandering };
+            bird.EatUp();
+            World.Instance.AddEntity(bird);
+            World.Instance.FlushChanges();
+            float closest = float.MaxValue;
+            for (int i = 0; i < 12; i++)
+            {
+                float x = big.Position.X, z = big.Position.Z + big.Radius + 0.5f;
+                bird.Position = new Vector3(x, bird.StandY(x, z), z);
+                bird.SetHome(big.Position + new Vector3(-5f, 0f, 0f));
+                bird.Mover.StartRoost();
+                for (int step = 0; step < 600 && !bird.Mover.IsSittingUp; step++) bird.Mover.UpdateWalking(Step);
+                bird.Mover.EndRoost();
+                for (int step = 0; step < 600 && (bird.Mover.IsPerched || bird.Mover.Flitting); step++)
+                {
+                    if (bird.Mover.IsPerched) bird.Heading = i * MathF.Tau / 12f;
+                    bird.Mover.UpdateWalking(Step);
+                }
+                Must(!bird.IsFlying, "the bird did not come down beside two rocks");
+                closest = MathF.Min(closest, MathF.Max(MathEx.FlatDistance(bird.Position, small.Position) - small.Radius, MathEx.FlatDistance(bird.Position, big.Position) - big.Radius));
+            }
+            run.Report.Line("After a meal", $"coming down beside two rocks, 12 ways: never nearer than {closest:0.00} to both");
+            Must(closest > 0.7f, $"a bird came down in the corner between two rocks, {closest:0.00} from both");
+        }
+
+        try
+        {
+            FairCover(0f);
+            Hour(12f);
+            (SimTuning.Now.MealPerchChance, SimTuning.Now.NaturalDrops) = (1f, false);
+            engine.View.JumpTo(spot);
+            engine.View.Zoom = 1.8f;
+            Close();
+            Clear(e => e is Bird or Rock or Food { Feeder: null });
+            World.Instance.AddEntity(new Rock(new Vector3(spot.X + 1.4f, 0f, spot.Y - 0.9f), 1.1f, 11));
+            World.Instance.FlushChanges();
+
+            Bare(() =>
+            {
+                Close();
+                foreach ((string from, Species kind) in new[] { ("ground", Species.DuskDove), ("tray", Species.Emberwing), ("tube", Species.Gildfinch) })
+                {
+                    Clear(e => e is Bird or Food { Feeder: null });
+                    Bird first = new Bird(kind, kind.Name);
+                    first.UseLook(kind.Looks[0]);
+                    BirdSave save = first.ToSave();
+                    (save.Hunger, save.Thirst, save.Rest) = (1f, 1f, 1f);
+                    save.Traits = new();
+                    Bird bird = Bird.FromSave(save);
+                    bird.Quiet = true;
+                    Vector2 table = spot + new Vector2(-1.7f, 0.9f);
+                    if (from == "ground") World.Instance.AddEntity(new Food(Terrain.OnGround(new Vector3(table.X, 0f, table.Y)), new() { [bird.FavoriteSeed] = 6f }));
+                    else PlaceFeeder(from == "tray" ? FeederStyle.Tray : FeederStyle.Tube, table, bird.FavoriteSeed);
+                    Clear(e => e is Bird);
+                    bird.Position = new Vector3(table.X + 1.1f, bird.StandY(table.X + 1.1f, table.Y + 0.6f), table.Y + 0.6f);
+                    (bird.State, bird.Heading) = (BirdState.Wandering, 0.5f);
+                    bird.ArriveHungry();
+                    World.Instance.AddEntity(bird);
+                    World.Instance.FlushChanges();
+
+                    AdvanceUntil(() => bird.State == BirdState.Eating, 60f, $"the meal at the {from}");
+                    AdvanceUntil(() => bird.State != BirdState.Eating, 120f, $"the end of the meal at the {from}");
+                    Must(bird.Mover.IsPerched && bird.Mover.Flitting, $"a full bird did not set off for the rock from the {from}");
+                    Vector3 start = bird.Position, homeBefore = bird.Home;
+                    float most = 0f, seconds = 0f;
+                    Vector3 last = start;
+                    void Watch() { most = MathF.Max(most, Vector3.Distance(last, bird.Position)); last = bird.Position; seconds += Step; }
+                    void Picture(string name) { engine.Paused = true; shots.Picture($"after-meal-{from}-{name}"); engine.Paused = false; }
+                    float Flown() => MathEx.FlatDistance(start, bird.Position) / MathEx.FlatDistance(start, bird.Mover.PerchRock!.Position);
+
+                    FramesUntil(() => { Watch(); return Flown() > 0.12f; }, 200, "the take-off"); Picture("off");
+                    FramesUntil(() => { Watch(); return Flown() > 0.45f; }, 200, "the flight"); Picture("halfway");
+                    if (from == "ground")
+                    {
+                        bird.Freeze(0.5f);
+                        Vector3 at = bird.Position;
+                        Frames(5);
+                        Must(bird.Position != at, "a frightened bird hung still in the air");
+                    }
+                    last = bird.Position;
+                    FramesUntil(() => { Watch(); return bird.Mover.IsSittingUp; }, 300, "the landing on the rock");
+                    Must(most < MostStep, $"a bird moved {most:0.00} in one frame on its way up");
+                    Frames(120); Picture("sitting");
+                    Must(bird.Home == homeBefore && MathEx.FlatDistance(bird.Home, start) < 0.5f, "its home did not stay where it ate");
+                    AdvanceUntil(() => !bird.IsFlying, 60f, "the bird coming down");
+                    Must(!bird.Mover.IsPerched, "the bird is still up on the rock");
+                    if (from == "ground") Picture("down");
+                    run.Report.Line("After a meal", $"from the {from}: {MathEx.FlatDistance(start, last):0.0} away, {seconds:0.0} s up, most in one frame {most:0.00}");
+                    Clear(e => e is Bird or Feeder || e is Food);
+                }
+                ComeDownBesideTwoRocks();
+            });
+        }
+        finally
+        {
+            engine.Paused = false;
+            (SimTuning.Now.MealPerchChance, SimTuning.Now.NaturalDrops) = (chance, drops);
+            Clear(e => e is Bird);
+            engine.View.Zoom = 1f;
+            engine.View.JumpTo(home);
+            FairCover(cover);
+            Far();
+        }
     }
 
     // The things birds do for a reason (Bird.Acts.cs), each brought about the way the game does: regulars flying in, the
