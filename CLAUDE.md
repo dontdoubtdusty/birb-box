@@ -76,13 +76,12 @@ Flat project: all `.cs` files in the repo root, no namespaces. `resources/**` is
 - `README.md` follows `claude/readme-format.md` (user-facing only, Drowse format); convert an old README the next time you work here.
 
 ## Wrap up
-When I say "wrap up", do all of these. `node ../claude/tools/wrap-up.js . --did "..." --next "..." --bump minor|patch|none` does the mechanical part of steps 1, 2 and 4 (file map counts and marks, the log row, counter and archive, the version) and prints what is left.
-1. Update claude/file-map.md if files changed: sort the NEW rows into their sections, fix the rows marked CHECK and remove the mark, remove GONE rows.
-2. Add a dated row to claude/session-log.md (one or two lines: what was done, what is next), add 1 to the session counter, update its Open reminders, and move rows past the last 15 to `claude/archive/session-log-archive.md`.
-3. Propose claude/vision.md updates if a change made it wrong or finished a backlog item. Add new decisions and rejections to `claude/decisions.md` and any fix that took more than one round to `claude/lessons.md`.
-4. Bump the version per `claude/versioning.md` if it was not bumped already (minor for a finished feature, patch for tweaks).
-5. Optionally suggest 1-2 small "try it yourself" tasks. Never block on them.
-6. Give me a short summary.
+When I say "wrap up", follow `../claude/wrap-up.md`. Extra here:
+- Propose `claude/vision.md` updates if a change made it wrong or finished a backlog item, and check the mechanics page (`claude/design-doc.html`).
+- Do the "File health" check below.
+- Optionally suggest 1-2 small "try it yourself" tasks. Never block on them.
+
+Only this repo at hand (no `../claude/`): add a dated row to `claude/session-log.md` and 1 to its counter, sort out `claude/file-map.md`, write down decisions and lessons, bump the version if it was not, and give a short summary. Never write commit or push state in the log, and put checks on the board card, not in the reminders.
 
 ## Instructions
 When I write "Instructions:", read `claude/instructions-for-claude.md` first and act on it together with the rest of my message.

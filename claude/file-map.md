@@ -1,5 +1,5 @@
 # Birb Cube File Map
-<!-- file-map.js ran 2026-12-26T17:34:15Z -->
+<!-- file-map.js ran 2026-12-26T18:06:06Z -->
 
 One entry per file: what it does today. At session start read only "Where to find things" (the last section) and the sections your task touches, then open only the files the task needs. Update it when a file is added, split, renamed or deleted, and when a file's job changes. Describe the current state only; history lives in git, the session log and `claude/archive/`.
 
@@ -86,7 +86,7 @@ Line counts are rough (counted by file-map.js, 2026-12-26). Files over ~400 line
 | `SeedStream.cs` | 83 | The falling seed of one poured pile, for drawing only (5.98.0): when each grain leaves the lip, where the lip was then, how fast it falls and when it lands. Made and timed by `FoodSpawner`, fed the lip by `Pouring`, drawn by `AddStreams` in `SeedDrawing.cs`; `SeedLayer.Stream` lets the heap show a grain only once it has landed. |
 | `FoodSpawner.cs` | 107 | Makes food: poured piles (`PileAmount`, `ThrowFood`, which starts a `SeedStream`), wild seed that falls from above (`DropWild`, for the windfall), scatter buttons, natural drops (toward the middle, never in a rock or the pool). `ClearGroundSeed` cheat. |
 | `Feather.cs` | 126 | CHECK: A feather a bird drops after a full meal, of its own species. Pops out, floats down swaying (never faster than `FallSpeed`), lands (never in a rock; washes up from the pool), lies flat, fades after `SimTuning.FeatherLifetime` in view. Clicking it adds to the purse, plays a sound and logs "Collected an Ember Plume." Saved (`FeatherSave`). Drawn in `WorldDrawer.DrawFeathers`. Since 5.56.0: out of view it does not fade but waits, up to `MaxWait` (10 min) in all, and shows on the world map. |
-| `Feeder.cs` | 315 | A placed feeder (`Look`: a tube's color): catches seed, keeps it fresh, can be moved. Perches (`TakePerch`, `HasRoomFor`) for feeders that have them; a tray gives the nearest side with room (`FreeSide`). `FeederPlacer` refuses spots near another feeder, a rock or the water. |
+| `Feeder.cs` | 315 | A placed feeder (`Look`: a tube's color): catches seed (told which pour it came from, `SeedStream`), keeps it fresh, can be moved. Perches (`TakePerch`, `HasRoomFor`) for feeders that have them; a tray gives the nearest side with room (`FreeSide`). `FeederPlacer` refuses spots near another feeder, a rock or the water. |
 | `Feeders.cs` | 85 | CHECK: Feeder types (Tray, Tube: 2 perches on one rod), each with its price and `PaidIn`, the key of the species whose feathers pay for it. `AppealFor` asks the species. `WorldScale` 3. |
 
 ## Birds: behavior (simulation)
@@ -333,8 +333,6 @@ Run only in Claude's Linux workspace; `BirdsApp.csproj` leaves `tools\` out of t
 | `claude/tools-plan.md` | The tools plan (card `tools`): Phases 0a to 12, what goes in the root kit, Birb Engine and here, the owner's answers. |
 | `claude/versioning.md`, `claude/readme-format.md` | CHECK: Whole-file copies of the GitHub root masters; never edited here. |
 | `claude/research/` | Findings, one dated file per topic. Trees and perches (2026-12-26): what will make birds use them. |
-| `claude/next-session-perches.md` | Handoff: birds fly up to a perch after a meal, step 1 of card `trees` (2026-12-26). |
-| `claude/next-session-research.md` | The brief for the research session of 2026-12-26. Done, can be deleted. |
 | `claude/archive/` | Old session rows (`history-to-session-35.md`, `session-log-before-2026-11-29.md`), cut doc sections, and the retired plan (`next-session-plan-2026-11-09.md`). Search when needed. |
 | `tools/blender/old/` | The five unused early `.glb` birds (`birb`, `cardinal`, `cardinal_f`, `dove`, `finch`), moved out of `resources/` on 2026-11-29 so they no longer ship. |
 | `screenshots/` | Four Oct 19 screenshots (tracked). New ones are `birbcube_<date>.png`. |
@@ -354,7 +352,6 @@ Found by `../claude/tools/file-map.js` and not yet sorted: move each row to its 
 
 | File | Lines | What it does |
 |---|---|---|
-| `claude/next-session.md` | 12 | What could come next, not yet agreed as an order (2026-12-25). |
 
 ## Where to find things
 
