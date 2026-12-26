@@ -49,4 +49,4 @@ Bump it here and nowhere else. Two-part numbers (`v0.45`) are read as `0.45.0` a
 The number itself lives only in the code, never in these notes, so it cannot go stale here. A new project adds its row here the day it gets a version.
 
 ## Copies
-The master copy is `GitHub/claude/versioning.md`. Copies live in each project's `claude/` folder (so a session opened inside one repo, or a cloud session that only clones that repo, still has the rules); change the master first, then copy it over every copy. Copies are whole-file copies, never edited in place: anything only one project needs goes in that project's `CLAUDE.md` instead.
+The master copy is `GitHub/claude/versioning.md`. Whole-file copies live only in the `claude/` folder of projects opened in cloud sessions, listed in `GitHub/claude/cloud-projects.txt` (a cloud session clones just that repo); every other project uses the master. Change the master first, then copy it over every copy. Never edit a copy in place: anything only one project needs goes in that project's `CLAUDE.md` instead.
