@@ -277,8 +277,7 @@ public static class Glossary
     private static TipText TierTip(FeatherTier tier)
     {
         string body = $"Dropped by {tier.Name.ToLower()} birds after a full meal ([feathers|feathers]); rarer kinds drop less often. " +
-            "Spend them at the store (flip the rocker on the control deck to SHOP) on seed, feeders and the lure crate. The " +
-            "ledger on its counter trades 3 of one kind for 1 of the next kind up, or back.";
+            "Spend them at the store (flip the rocker on the control deck to SHOP) on seed, feeders and the lure crate.";
         List<TipRow> rows = Birds.All
             .Where(species => species.CanAppear && species.Tier == tier.Index)
             .Select(species => new TipRow($"[{SpeciesKey(species)}]", ""))

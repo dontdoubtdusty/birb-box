@@ -6,11 +6,11 @@ using System.Numerics;
 //    Gaps get a little jitter. Only one event runs at a time and the countdown waits for it to end, so events never clump.
 //  - Each category has its own cooldown, so a Big event never follows a Big one closely.
 //  - Among the events allowed right now (StoryEvent.CanFire) it rolls by weight (StoryEvent.Weight): a quiet garden leans
-//    toward gifts, a crowded one toward the hawk or a murmuration.
+//    toward gifts, a crowded one toward the hawk.
 //  - No difficulty or pity tracking: there is nothing to fail. An event's size follows what's there, never your progress.
 //  - While you watch, most events center on the patch in view; otherwise anywhere. They happen with the box off too, and
 //    are logged. In view, they also put a label in the hologram (TakeAnnouncements).
-// State only. Only the pacer's timers are saved; a running event is dropped on save and load (see AfterLoad).
+// State only. Only the pacer's timers are saved; a running event is dropped on save and load.
 public class Storyteller
 {
     public static Storyteller Instance { get; private set; } = null!;
@@ -24,7 +24,7 @@ public class Storyteller
 
     private readonly ViewWindow view;
     private readonly FoodSpawner food;
-    private readonly List<StoryEvent> events = new() { new HawkShadow(), new Murmuration(), new Windfall() };
+    private readonly List<StoryEvent> events = new() { new HawkShadow(), new Windfall() };
     private readonly Dictionary<StoryCategory, float> cooldowns = new();
     private readonly List<(string Text, Vector3 Position)> announcements = new();
     private bool watching;
@@ -134,7 +134,7 @@ public class Storyteller
         StoryContext ctx = new() { Food = food };
         foreach (Bird bird in World.Instance.GetAllEntities<Bird>())
         {
-            if (bird.State == BirdState.Leaving || bird.FlockMember) continue;
+            if (bird.State == BirdState.Leaving) continue;
             ctx.Birds.Add(bird);
             if (!bird.IsFlying && !bird.Asleep && bird.State != BirdState.Arriving) ctx.GroundBirds++;
         }
@@ -212,14 +212,5 @@ public class Storyteller
         {
             if (Enum.TryParse(name, out StoryCategory category)) cooldowns[category] = left;
         }
-    }
-
-    // After a load: a passing flock that was saved mid-visit moves on at once, all together.
-    public static void AfterLoad()
-    {
-        List<Bird> flock = World.Instance.GetAllEntities<Bird>().Where(bird => bird.FlockMember && bird.State != BirdState.Leaving).ToList();
-        if (flock.Count == 0) return;
-        foreach (Bird bird in flock) bird.StartLeaving(null, returns: false);
-        EventLog.Add("The visiting flock moved on.");
     }
 }

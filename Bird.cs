@@ -89,8 +89,7 @@ public partial class Bird : Entity
     private bool removed = false;
 
     // STORYTELLER EVENTS (see Storyteller.cs)
-    public bool FlockMember { get; private set; }      // passing through with a murmuration: stays hungry, no feathers, never a regular
-    public bool Quiet { get; set; }                     // gets no "entered / left the chat" label (flock birds, birds scattered by the hawk)
+    public bool Quiet { get; set; }                     // gets no "entered / left the chat" label (birds scattered by the hawk)
     private float frozenTimer;                          // > 0: keeping dead still (the Hawk's Shadow, close thunder; Bird.Acts.cs)
     public bool Frozen => frozenTimer > 0f;
     // RECORDS: what it lived through ("Fled the Hawk's Shadow, day 12"), newest last; saved and carried with regulars
@@ -235,7 +234,6 @@ public partial class Bird : Entity
         Rest = Rest,
         Napping = Napping,
         Records = records.Count > 0 ? new(records) : null,
-        Flock = FlockMember,
         Spots = SaveSpots(),
     };
 
@@ -273,7 +271,6 @@ public partial class Bird : Entity
         bird.leftForNight = save.NightAway;
         if (save.Records != null) bird.records.AddRange(save.Records.TakeLast(MaxRecords));
         bird.RestoreSpots(save.Spots);    // null in a save from before 5.47.0: no spots learned yet
-        if (save.Flock) bird.JoinFlock();    // a flock saved mid-visit; Storyteller.AfterLoad sends it off
         if (save.Roosting && bird.State == BirdState.Wandering)
         {
             bird.Roosting = true;
@@ -387,7 +384,7 @@ public partial class Bird : Entity
     // Every so often a wandering bird may lose interest and leave. Much likelier when nothing it eats is lying about.
     private void CheckInterest(float dt)
     {
-        if (State != BirdState.Wandering || IsFlying || Asleep || FlockMember) return;    // a flock leaves together (Murmuration)
+        if (State != BirdState.Wandering || IsFlying || Asleep) return;
 
         interestTimer -= dt;
         if (interestTimer > 0f) return;
@@ -471,12 +468,12 @@ public partial class Bird : Entity
     }
 
     // returns: false when it's gone for good (old age), so it never comes back as a regular.
-    // reason: the log line, or null to leave quietly (an event writes its own line). A flock bird never comes back.
+    // reason: the log line, or null to leave quietly (an event writes its own line).
     public void StartLeaving(string? reason, bool returns = true)
     {
         if (State == BirdState.Leaving) return;
 
-        returnsLater = returns && !FlockMember;
+        returnsLater = returns;
         State = BirdState.Leaving;
         Roosting = false;
         Napping = false;
@@ -498,20 +495,9 @@ public partial class Bird : Entity
         Mover.EndRoost();
     }
 
-    // Becomes one of a passing flock (Murmuration): unnamed, unlabeled, wide awake and not thirsty, never a regular.
-    public void JoinFlock()
-    {
-        FlockMember = true;
-        Quiet = true;
-        returnsLater = false;
-        Thirst = 1f;
-        Rest = 1f;
-    }
-
-    // Adds a line to what it lived through, with the day: "Fled the Hawk's Shadow, day 12". Flock birds keep none.
+    // Adds a line to what it lived through, with the day: "Fled the Hawk's Shadow, day 12".
     public void AddRecord(string what)
     {
-        if (FlockMember) return;
         records.Add($"{what}, day {WorldClock.Instance.DayNumber}");
         if (records.Count > MaxRecords) records.RemoveAt(0);
     }

@@ -274,6 +274,7 @@ public class SaveGame
             if (feather.Landed) feather.Position = Terrain.OnGround(feather.Position, Feather.RestHeight);
             world.AddEntity(Feather.FromSave(feather, species));
         }
+        data.Birds.RemoveAll(save => save.Flock);    // a passing flock from before 5.95 has flown on
         foreach (BirdSave save in KeepKnownSpecies(data.Birds, away: false))
         {
             Bird bird = Bird.FromSave(save);
@@ -282,7 +283,6 @@ public class SaveGame
             world.AddEntity(bird);
         }
         world.FlushChanges();
-        Storyteller.AfterLoad();    // a flock saved mid-visit moves on
     }
 
     // Birds of a species that's gone (its file deleted or renamed), or that has no look left to wear, leave for good:
@@ -430,7 +430,7 @@ public class BirdSave
     public float? Rest { get; set; }
     public bool Napping { get; set; }
     public List<string>? Records { get; set; }       // what it lived through (Bird.Records); null when none, or before 5.22
-    public bool Flock { get; set; }                  // passing through with a murmuration (sent off on load)
+    public bool Flock { get; set; }                  // only in saves from before 5.95: one of a passing flock, left out on load
     public List<FeedingSpot>? Spots { get; set; }    // where it learned you feed it (Bird.Spots.cs); null when none, or before 5.47.0
 }
 

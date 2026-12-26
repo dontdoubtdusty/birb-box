@@ -35,7 +35,7 @@ public class Shopkeeper
     private int season;                        // the season it's minding, counted from the world's first (WorldClock.SeasonNumber)
     private int lookIndex;                     // which of its species' looks it wears
 
-    // Idle life: the keeper moves between standing, looking around and pecking at the ledger
+    // Idle life: the keeper moves between standing, looking around and pecking at the counter
     private BirdPose pose = BirdPose.Idle;
     private float poseTimer;
     private float clock;

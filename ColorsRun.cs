@@ -36,8 +36,8 @@ public static class ColorsRun
         // The deck's BIRB and SHOP words, unlit, on its panel (the room's light shifts both a little).
         pairs.Add("deck.word", Rocker.WordBrass, ControlDeck.Panel, true);
 
-        // The cards float over the garden, and the store's tags and ledger over the store, so both backdrops. The bird
-        // and feeder cards, tags and ledger use the nearly solid CardFill; tips are solid.
+        // The cards float over the garden, and the store's tags over the store, so both backdrops. The bird
+        // and feeder cards and tags use the nearly solid CardFill; tips are solid.
         foreach (var (name, behind) in new[] { ("dark", DarkBackdrop), ("bright", BrightBackdrop) })
         {
             pairs.Add($"card-{name}.text", Palette.Text, Palette.CardFill, false, behind);                       // need labels, tip text, the answers to a click (ClickNotes)
@@ -50,15 +50,12 @@ public static class ColorsRun
             foreach (Species species in Birds.All)
                 pairs.Add($"card-{name}.name-{species.Key}", species.Color, Palette.CardFill, true, behind);    // the bird's name, in its species color
 
-            // Price tags (PriceTag) and the ledger (Ledger): seed product names and feather prices in their colors
+            // Price tags (PriceTag): seed product names and feather prices in their colors
             foreach (SeedType seed in Seeds.All)
                 pairs.Add($"tag-{name}.product-{seed}", Seeds.Get(seed).Color, Palette.CardFill, true, behind);
             foreach (FeatherTier tier in FeatherTiers.All)
                 pairs.Add($"tag-{name}.price-{tier.Name}", tier.Color, Palette.CardFill, true, behind);
             pairs.Add($"tag-{name}.warning", PriceTag.Warning, Palette.CardFill, false, behind);                  // "You have 2."
-            pairs.Add($"ledger-{name}.row-picked", Palette.Text, Raylib.Fade(accent, 0.35f), false, Palette.CardFill, behind);
-            pairs.Add($"ledger-{name}.row-hovered", Palette.Text, Raylib.Fade(accent, 0.18f), false, Palette.CardFill, behind);
-            pairs.Add($"ledger-{name}.disabled-button", Palette.DimText, Raylib.Fade(accent, 0.08f), false, Palette.CardFill, behind);
 
             // Hover tags over the room (the radio): the plain panel
             pairs.Add($"room-tag-{name}.text", Palette.Text, Palette.PanelFill, false, behind);

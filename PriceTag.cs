@@ -105,10 +105,6 @@ public class PriceTag
             {
                 UiText.Draw(ShelfItem.MixText, x + Pad, y + Pad + 102, SmallText, Palette.DimText);
             }
-            else if (purse.Total >= 1 && purse.CollectedCount > 1)
-            {
-                UiText.Draw("The ledger trades between tiers.", x + Pad, y + Pad + 102, SmallText, Palette.DimText);
-            }
         }
         else if (item.IsFeeder)
         {

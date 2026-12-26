@@ -93,10 +93,9 @@ public partial class GameEngine
             DrawTips(accent);
         UiSpace.End();
         Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
-        Ledger.Draw(Store, Camera.HologramCamera, accent);    // and the ledger's to the book
         Radio.DrawLabel(Camera.Camera, accent);
         UiSpace.Begin();
-            if (!Menu.IsOpen && !Designer.IsOpen) ClickNotes.Draw(accent);    // after the tag and ledger, so neither covers it
+            if (!Menu.IsOpen && !Designer.IsOpen) ClickNotes.Draw(accent);    // after the tag, so it is not covered
         UiSpace.End();
         drawPhases.Mark("panels");
 

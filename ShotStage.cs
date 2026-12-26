@@ -157,10 +157,6 @@ public static class ShotStage
     internal static Bird? NearestBird(Vector2 spot) =>
         World.Instance.GetAllEntities<Bird>().OrderBy(b => Vector2.Distance(MathEx.Flat(b.Position), spot)).FirstOrDefault();
 
-    // How many murmuration birds are inside the cube.
-    internal static int FlockInView() =>
-        World.Instance.GetAllEntities<Bird>().Count(b => b.FlockMember && engine.View.Contains(b.Position));
-
     // A spot well inside the world with no water within the reach and no rock close by (and, if asked, no feeder
     // within a few steps), nearest the middle first.
     internal static Vector2? ClearGround(float waterReach, bool avoidFeeders)

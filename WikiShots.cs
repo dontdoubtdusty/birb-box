@@ -123,7 +123,7 @@ public static class WikiShots
             engine.View.Zoom = 1f;
         });
 
-        // The two big events, fired the way the tools panel does, over the feeders.
+        // The hawk, fired the way the tools panel does, over the feeders.
         shots.Always("hawk", () =>
         {
             engine.View.JumpTo(home);
@@ -135,17 +135,6 @@ public static class WikiShots
             // It flies in from past the world's edge; take the picture as it crosses the middle of the view.
             AdvanceUntil(() => engine.Story.Running is HawkShadow h && Vector2.Distance(h.Position, engine.View.Center) < 2f, 40f, "the shadow reaching the view");
             shots.Picture("hawk");
-        });
-        shots.Always("murmuration", () =>
-        {
-            WaitForQuiet();
-            engine.FoodSpawner.ScatterInView(12, engine.View);
-            engine.Story.Fire("murmuration", ViewMiddle());
-            if (engine.Story.Running == null) throw new InvalidOperationException("the murmuration would not fire");
-            // The picture once most of the flock is down in view.
-            AdvanceUntil(() => FlockInView() >= 6, 60f, "the flock arriving");
-            Advance(3f);
-            shots.Picture("murmuration");
         });
 
         // The store, with feathers held so its shelves are stocked, turned to face the camera.

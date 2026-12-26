@@ -22,7 +22,18 @@
   - [ ] F. Reeds, lily pads, stepping stones
   - [ ] Checks: nothing floats or sinks, clicks on slopes, nobody walks the deep middle, draw ms
 
+- **Retire the old bird builder** `oldbuilder` [Upkeep, Species, Designer]: owner's pick, 2026-12-26 (`decisions.md`). The shelved Designer, the recipes and the part-built birds go to `shelved/`, like the TV. Also the next step of card `storybook`.
+  - [ ] Move the sculpted birds' sizes out of the old parts first (`BirdBody`, `BirbShape.GetBounds`, `StarterBirbs`): same sizes to the digit before and after, crowd and load checks pass
+  - [ ] Bramble Jay and Verdewing keep visiting (their species files stay; their looks come from `BirdSculpt.ForSpecies`)
+  - [ ] Then shelve `BirbDesigner`, `RecipeGallery`, `Recipes`, `BirbRecipe`, what is left of `PartKit`, the "Storybook birds" switch, `resources/recipes`; look for other users first (`tools/BirbCheck`, wiki pictures use the Designer's preview for bird portraits)
+  - [ ] The wiki page "Your own species" and the owner's old designs (Emberwing Cock, Emberwing Square, Swiftling): keep the files in `shelved/`
+- **Better modeling tools** `modeltools` [Tools, Look]: owner picked all four, 2026-12-26. Reports: `../birb-references/mockups/2026-12-25-blender-workflow/`. Done: the prop step list (`making-a-prop.md`), the Gemini tool fixes (kit 1.2.0).
+  - [ ] One tool for props: `dotnet run -- prop <name>` in `tools/BirbCheck` (the room's shaders and lights, 8 sides, from the seat, beside a photo) plus Blender flaw pictures (normal colors, rim, clay, silhouette, each join) as a script in `../claude/kit/models/`. The lights come from `Backdrop.cs`, not typed again
+  - [ ] Trial: melted joins (`openvdb` in Blender 5.3) on the Gildfinch's chin; the owner sees smoothed and unsmoothed side by side (card `birdflaws`) and picks
+
 ## Needs testing
+- **No ledger, no Murmuration** `dropped` [Store, Events]: 5.95.0 (2026-12-26). Put away in `shelved/`; reasons in `decisions.md`.
+  - [ ] Go to the store. Does the counter look right without the book, and do you miss trading feathers?
 - **The DDD radio, the new mug, no TV** `radiomug` [Look, Room, Sound]: 5.93.0 and 5.94.0 (2026-12-26). Picks and the owner's words: `decisions.md`, 2026-12-26. Shots scenes `radio` and `deck`. The shelved TV: `shelved/README.md`.
   - [ ] Turn the radio on and press station forward and back a few times. Does the needle swing to each station, and does the sound follow?
   - [ ] From your chair, can you read the radio's buttons and dial well enough to use them?
@@ -133,10 +144,10 @@ Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs tes
   - [x] 5.85.2: `--run load-check` (`LoadCheck.cs`) covers locked, broken and partly unknown saves, on a made garden or `--save <file>`
   - [ ] Let it load every save in tests/saves/, pass/fail per file
 - **Player-placed rocks** `playerrocks` [Rocks]: Player can add rocks, big and small. Open: control (in-world, as the project prefers, or an ImGui stand-in first), moving and removing, limits. Build after 5.16 and 5.17 compile and pass testing. Rocks already save; birds, food, pool and lush ring must respect new ones. Estimate 80-150k tokens.
-- **Step 11: Storyteller, more events** `s11` [High, Step 11, Simulation]: The pacer, Hawk's Shadow, Murmuration, Windfall and bird records are built (5.22, see its test card). Still to come: Rare visitor (needs per-species conditions), Lost fledgling (needs a young-bird behavior), Gilded Hour (light effect plus extra feathers), Squabble (with 12b), then the migration stopover (reuse Murmuration). Questions: `archive/next-session-plan-2026-11-09.md`, Step 11.
+- **Step 11: Storyteller, more events** `s11` [High, Step 11, Simulation]: The pacer, Hawk's Shadow, Windfall and bird records are built (5.22; the Murmuration is shelved since 5.95.0). Still to come: Rare visitor (needs per-species conditions), Lost fledgling (needs a young-bird behavior), Gilded Hour (light effect plus extra feathers), Squabble (with 12b), then the migration stopover (start from `shelved/murmuration`). Questions: `archive/next-session-plan-2026-11-09.md`, Step 11.
   - [x] Answer the questions: which events, how often, how they're announced, out of view too
   - [x] Storyteller pacer with cooldowns
-  - [x] First events: Hawk's Shadow, Murmuration, Windfall
+  - [x] First events: Hawk's Shadow, Windfall
   - [x] Tools panel buttons to fire each event
   - [x] Events survive save and load, or drop cleanly
   - [x] Checks: events never clump, each ends cleanly (tested Nov 5)
@@ -197,7 +208,7 @@ Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs tes
   - [ ] Same layout as the day set: forest_night_bed.ogg plus forest_night_N.wav one-shots in resources/sounds/ambience/
   - [ ] Crossfade day and night beds through dusk and dawn (Ambience.cs now fades the day bed out with WorldClock Darkness; the night bed would fade in as it falls)
   - [ ] Decide: dawn and dusk bird bouts (a bed of their own), and whether rain gets its own forest sound
-- **Migration** `migration` [Species, Seasons]: Seasonal species, plus a stopover flock at a season's turn (a storyteller event close to the Murmuration). Design: `vision.md` (Species). Build sketch, questions and checks: `archive/next-session-plan-2026-11-09.md`, Migration.
+- **Migration** `migration` [Species, Seasons]: Seasonal species, plus a stopover flock at a season's turn (a storyteller event close to the shelved Murmuration). Design: `vision.md` (Species). Build sketch, questions and checks: `archive/next-session-plan-2026-11-09.md`, Migration.
   - [ ] Answer the questions: which species when, goodbyes, flock-only species, out-of-view stopovers
   - [ ] Seasons on Species, Birds.cs, species files and the Designer
   - [ ] Arrivals and regulars follow the season

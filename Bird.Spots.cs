@@ -76,7 +76,7 @@ public partial class Bird
     // and makes that patch its home for now. False when there's none to check or it checked one a moment ago.
     private bool TryCheckSpot()
     {
-        if (spots.Count == 0 || spotCheckTimer > 0f || FlockMember) return false;
+        if (spots.Count == 0 || spotCheckTimer > 0f) return false;
         spotCheckTimer = SpotCheckRest;
 
         FeedingSpot? spot = spots.Where(s => !Mover.IsCloseTo(s.Spot, SpotReach)).MaxBy(s => s.Strength);

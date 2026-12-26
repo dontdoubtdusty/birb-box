@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.95.0 (2026-12-26)
+- The ledger is gone from the store's counter, so feathers are no longer traded from one kind to another. The lure crate still takes any mix.
+- The Murmuration no longer comes: no more passing flocks eating the seed you put out.
+
 ## 5.94.0 (2026-12-26)
 - A new radio on the table: a walnut ball with a brass rim, speaker cloth and a glowing dial across the middle, made by DDD (their mark is on the front in brass).
 - The radio has station back and station forward buttons. They go to the next station on the dial and work while the radio is off. The old button that skipped a song is gone.

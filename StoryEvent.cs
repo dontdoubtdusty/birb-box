@@ -13,7 +13,7 @@ public abstract class StoryEvent
     public abstract string Name { get; }              // shown in the tools panel
     public abstract StoryCategory Category { get; }
 
-    // Whether it could happen right now (no hawk at night, no murmuration without seed on the ground...).
+    // Whether it could happen right now (no hawk at night...).
     public abstract bool CanFire(StoryContext ctx);
 
     // How likely it is to be picked among the allowed ones, by how the garden is right now. 1 is ordinary.
@@ -32,7 +32,7 @@ public abstract class StoryEvent
 // A snapshot of the garden, taken when the Storyteller rolls for an event.
 public class StoryContext
 {
-    public List<Bird> Birds = new();       // in the garden and staying (not leaving, not a passing flock)
+    public List<Bird> Birds = new();       // in the garden and staying (not leaving)
     public int GroundBirds;                // of those, awake and not flying
     public float GroundSeed;               // fresh seed lying on the dirt (not in feeders or on sprouts)
     public bool Daytime;                   // the sun is up and it's not getting late

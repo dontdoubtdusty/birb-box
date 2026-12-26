@@ -4,8 +4,8 @@
 // rarer birds are met.
 public class FeatherPurse
 {
-    // The ledger trades this many feathers of a tier for one of the next tier up (and one for this many of the tier below).
-    public const int ExchangeRate = 3;
+    // How many feathers of a tier one of the next tier up is worth, when a price takes any mix (WorthOf).
+    public const int TierStep = 3;
 
     private readonly int[] counts = new int[FeatherTiers.All.Length];
     private readonly bool[] collected = new bool[FeatherTiers.All.Length];
@@ -46,11 +46,11 @@ public class FeatherPurse
     }
 
     // What one feather of a tier counts for when a price takes any mix: a Common is 1, and each tier up is worth
-    // ExchangeRate of the one below, the same as the ledger, so trading before you pay never changes what you can buy.
+    // TierStep of the one below.
     public static int WorthOf(FeatherTier tier)
     {
         int worth = 1;
-        for (int i = 0; i < tier.Index; i++) worth *= ExchangeRate;
+        for (int i = 0; i < tier.Index; i++) worth *= TierStep;
         return worth;
     }
 
@@ -72,26 +72,6 @@ public class FeatherPurse
             if (amount <= 0) break;
         }
         if (amount < 0) Add(FeatherTiers.All[0], -amount);
-        return true;
-    }
-
-    // What trading from one tier to another would give: the number of feathers taken and the number received.
-    // Only neighbouring tiers trade. Up costs ExchangeRate for 1; down gives ExchangeRate for 1. Null if not allowed.
-    public static (int Give, int Get)? TradeBetween(FeatherTier give, FeatherTier get)
-    {
-        if (get.Index == give.Index + 1) return (ExchangeRate, 1);
-        if (get.Index == give.Index - 1) return (1, ExchangeRate);
-        return null;
-    }
-
-    // The ledger's trade. The other tier must already be collected. False (and nothing changes) if the trade isn't
-    // allowed or there aren't enough to give.
-    public bool Exchange(FeatherTier give, FeatherTier get)
-    {
-        if (TradeBetween(give, get) is not (int takes, int receives)) return false;
-        if (!Has(get) || counts[give.Index] < takes) return false;
-        counts[give.Index] -= takes;
-        counts[get.Index] += receives;
         return true;
     }
 

@@ -40,7 +40,7 @@ public static class GameRules
         }),
         ("birds within the limit", () =>
         {
-            int count = World.Instance.GetAllEntities<Bird>().Count(b => !b.FlockMember);
+            int count = World.Instance.GetAllEntities<Bird>().Count;
             return count > SimTuning.Now.MaxBirds ? $"{count} birds, the limit is {SimTuning.Now.MaxBirds}" : null;
         }),
         ("seed piles within the limit", () =>

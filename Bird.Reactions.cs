@@ -117,12 +117,12 @@ public partial class Bird
     // (SimTuning.SquabbleChance, times both birds' Boldness). One roll per arrival.
     private void TryStartSquabble()
     {
-        if (TargetFood is not Food food || squabbleCooldown > 0f || FlockMember || !IsFresh(food)) return;
+        if (TargetFood is not Food food || squabbleCooldown > 0f || !IsFresh(food)) return;
 
         foreach (Bird other in World.Instance.GetAllEntities<Bird>())
         {
             if (other == this || other.TargetFood != food || other.State != BirdState.Eating) continue;
-            if (other.rival != null || other.squabbleCooldown > 0f || other.FlockMember || other.IsFlying) continue;
+            if (other.rival != null || other.squabbleCooldown > 0f || other.IsFlying) continue;
             if (!Mover.IsCloseTo(other.Position, RivalReach)) continue;
 
             float chance = SimTuning.Now.SquabbleChance * (Nature.Boldness + other.Nature.Boldness) * 0.5f;
@@ -191,10 +191,9 @@ public partial class Bird
 
     // ---------------- THE MARK ----------------
 
-    // Starts the mark over its head. Flock birds passing through show none.
+    // Starts the mark over its head.
     private void ShowMark(BirdMark mark)
     {
-        if (FlockMember) return;
         Mark = mark;
         MarkAge = 0f;
     }

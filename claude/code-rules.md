@@ -13,7 +13,7 @@ section 2 on 2026-11-29 (the rest of that plan is `archive/next-session-plan-202
 
 **The weather is read, not pushed:** anything that cares asks `Weather.Instance` (`Rain`, `IsRaining`, `GroundWet`, `SpoilFactor`, `Cloud`, `Wind`); birds check `Bird.MindsRain`. Storms (`Storm`) and rainbows (`Rainbow`) follow it; wind and snow should too: a number on `Weather`, a uniform in `RainDrawing.SetWeatherUniforms`, particles in the grain batches in box space.
 
-**A storyteller event** is a `StoryEvent` subclass (`CanFire`, `Weight`, `Start`, `Update` returning false when done, `Drop` for save and load) in one `StoryCategory` (Big, Gift, Small), added to the list in `Storyteller`. `HawkShadow`, `Murmuration` and `Windfall` are the examples. Running events are not saved; they drop cleanly.
+**A storyteller event** is a `StoryEvent` subclass (`CanFire`, `Weight`, `Start`, `Update` returning false when done, `Drop` for save and load) in one `StoryCategory` (Big, Gift, Small), added to the list in `Storyteller`. `HawkShadow` and `Windfall` are the examples. Running events are not saved; they drop cleanly.
 
 **New physical controls get a hand by asking `Hands`:** `Hands.Press`, `Hands.GripKnob` or `Hands.HoldRing` every frame the control is hovered or held, `Hands.Tap` on a quick click. No reaches while the ring turns (`HandsFree` in `FrameInput`).
 

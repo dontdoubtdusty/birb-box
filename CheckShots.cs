@@ -273,7 +273,7 @@ public static partial class CheckShots
         // it, then a third from a trait listed on the scale's tip.
         shots.Scene("tips", () =>
         {
-            Bird bird = World.Instance.GetAllEntities<Bird>().FirstOrDefault(b => !b.FlockMember && b.Personality.Count > 0) ?? throw new InvalidOperationException("no bird with a trait");
+            Bird bird = World.Instance.GetAllEntities<Bird>().FirstOrDefault(b => b.Personality.Count > 0) ?? throw new InvalidOperationException("no bird with a trait");
             try
             {
                 engine.SelectedBird = bird;
@@ -303,7 +303,7 @@ public static partial class CheckShots
         // own tip with the kinds that eat it; and the Fond of line's seed tip on its own.
         shots.Scene("card-tips", () =>
         {
-            Bird bird = World.Instance.GetAllEntities<Bird>().FirstOrDefault(b => !b.FlockMember) ?? throw new InvalidOperationException("no bird");
+            Bird bird = World.Instance.GetAllEntities<Bird>().FirstOrDefault() ?? throw new InvalidOperationException("no bird");
             try
             {
                 engine.SelectedBird = bird;
@@ -489,8 +489,8 @@ public static partial class CheckShots
         });
 
         // The store (decisions 2026-12-13): a feeder's price tag with no feathers ("You have 0."); the stocked store at
-        // noon; a jar's tag you can afford; the ledger with one trade picked and others you can't afford; a hovered
-        // speed button; at night. Tags and the ledger open by clicking, as a player would. The feathers, the hour and the
+        // noon; a jar's tag you can afford; a hovered
+        // speed button; at night. Tags open by clicking, as a player would. The feathers, the hour and the
         // box's turn (the store and the garden share the dial) are put back afterwards.
         shots.Scene("store", () =>
         {
@@ -523,19 +523,7 @@ public static partial class CheckShots
                 ParkMouse();
                 shots.Picture("store-tag-seed");
 
-                // Trades: Common for Uncommon (picked), Uncommon for Common, and two you can't afford (no Rare, one Uncommon)
                 engine.Store.SelectedItem = null;    // the tag hangs over the counter
-                Frames(1);
-                ClickItem(engine.Store.LedgerBook);
-                Rectangle row = engine.Ledger.RowRect(0);
-                Input.SetMousePosition((int)(row.X + row.Width / 2), (int)(row.Y + row.Height / 2));
-                Click();
-                Rectangle hover = engine.Ledger.RowRect(1);
-                Input.SetMousePosition((int)(hover.X + hover.Width / 2), (int)(hover.Y + hover.Height / 2));
-                Frames(2);
-                shots.Picture("store-ledger");
-                engine.Ledger.Close();
-
                 Vector2 speed = engine.Sides.SpeedButtonCenter(3) * UiSpace.Scale;    // 2x: hovered, not lit
                 Input.SetMousePosition((int)speed.X, (int)speed.Y);
                 Frames(2);
@@ -549,7 +537,6 @@ public static partial class CheckShots
             finally
             {
                 engine.Store.SelectedItem = null;
-                engine.Ledger.Close();
                 engine.Feathers.Restore(feathersBefore, null);
                 Hour(12f);
                 engine.Mode.SwitchTo(BoxScene.Birds);
@@ -847,7 +834,7 @@ public static partial class CheckShots
         Frames(2);    // the store picks up the hover
         string hovered = engine.Store.HoveredItem?.KindName ?? "nothing";
         Click();
-        bool opened = item.Kind == ItemKind.Ledger ? engine.Ledger.IsOpen : engine.Store.SelectedItem?.Key == item.Key;
+        bool opened = engine.Store.SelectedItem?.Key == item.Key;
         if (!opened) throw new InvalidOperationException($"clicking the {item.KindName} at {at} did not open it (under the mouse: {hovered})");
     }
 

@@ -286,14 +286,13 @@ public class BirdSpawner
     }
 
     // Starts the bird high up and a way off, flying down to land at this spot (moved off any rock and out of the water).
-    // fromAngle: which side it comes in from (radians around the spot); random if not given. A flock shares one.
     // distance and the heights: how far off and how high it starts (a bird drawn by a pour glides in low from farther out).
-    public static void FlyDownTo(Bird bird, Vector3 landing, float? fromAngle = null, float distance = 15f, float minHeight = 10f, float maxHeight = 13f)
+    public static void FlyDownTo(Bird bird, Vector3 landing, float distance = 15f, float minHeight = 10f, float maxHeight = 13f)
     {
         landing = Obstacles.PushOut(landing, 0.3f, 0.4f);
         landing.Y = bird.StandY(landing.X, landing.Z);
 
-        float angle = fromAngle ?? Rng.Range(0f, MathF.PI * 2f);
+        float angle = Rng.Range(0f, MathF.PI * 2f);
         Vector3 start = landing + new Vector3(MathF.Sin(angle) * distance, 0, MathF.Cos(angle) * distance);
         start.Y = Rng.Range(minHeight, maxHeight);
 

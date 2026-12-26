@@ -1,0 +1,951 @@
+diff --git a/Bird.Acts.cs b/Bird.Acts.cs
+index ca21b84..98c225f 100644
+--- a/Bird.Acts.cs
++++ b/Bird.Acts.cs
+@@ -58,7 +58,6 @@ public partial class Bird
+     // Its favorite seed, from you. The heart is shown by UpdateEating.
+     private void ShowDelight()
+     {
+-        if (FlockMember) return;
+         StartAct(BirdPose.Delight);
+         Sounds.PlayCall(this, BirdCall.Delight);
+     }
+diff --git a/Bird.Needs.cs b/Bird.Needs.cs
+index c8c5296..8a225ce 100644
+--- a/Bird.Needs.cs
++++ b/Bird.Needs.cs
+@@ -181,15 +181,10 @@ public partial class Bird
+ 
+             if (Hunger >= Nature.FullAt)
+             {
+-                if (ateYoursThisMeal && !FlockMember) LearnSpot(TargetFood.Position);    // you fed it here (Bird.Spots.cs)
++                if (ateYoursThisMeal) LearnSpot(TargetFood.Position);    // you fed it here (Bird.Spots.cs)
+                 TargetFood = null;
+                 State = BirdState.Wandering;
+                 SetHome(Position);
+-                if (FlockMember)
+-                {
+-                    ArriveHungry();    // a passing flock strips the seed: it never stays full, and leaves no feathers
+-                    return;
+-                }
+                 if (Rng.Chance(SimTuning.Now.FeatherDropChance * Species.FeatherTier.DropFactor * Nature.FeatherDrop * (IsNamed || Visits > 1 ? RegularFeatherBonus : 1f)))
+                 {
+                     World.Instance.AddEntity(new Feather(Position + new Vector3(0, 0.3f, 0), Species));
+diff --git a/Bird.Reactions.cs b/Bird.Reactions.cs
+index 6a831cd..31854b4 100644
+--- a/Bird.Reactions.cs
++++ b/Bird.Reactions.cs
+@@ -117,12 +117,12 @@ public partial class Bird
+     // (SimTuning.SquabbleChance, times both birds' Boldness). One roll per arrival.
+     private void TryStartSquabble()
+     {
+-        if (TargetFood is not Food food || squabbleCooldown > 0f || FlockMember || !IsFresh(food)) return;
++        if (TargetFood is not Food food || squabbleCooldown > 0f || !IsFresh(food)) return;
+ 
+         foreach (Bird other in World.Instance.GetAllEntities<Bird>())
+         {
+             if (other == this || other.TargetFood != food || other.State != BirdState.Eating) continue;
+-            if (other.rival != null || other.squabbleCooldown > 0f || other.FlockMember || other.IsFlying) continue;
++            if (other.rival != null || other.squabbleCooldown > 0f || other.IsFlying) continue;
+             if (!Mover.IsCloseTo(other.Position, RivalReach)) continue;
+ 
+             float chance = SimTuning.Now.SquabbleChance * (Nature.Boldness + other.Nature.Boldness) * 0.5f;
+@@ -191,10 +191,9 @@ public partial class Bird
+ 
+     // ---------------- THE MARK ----------------
+ 
+-    // Starts the mark over its head. Flock birds passing through show none.
++    // Starts the mark over its head.
+     private void ShowMark(BirdMark mark)
+     {
+-        if (FlockMember) return;
+         Mark = mark;
+         MarkAge = 0f;
+     }
+diff --git a/Bird.Spots.cs b/Bird.Spots.cs
+index 247dedd..f12fce7 100644
+--- a/Bird.Spots.cs
++++ b/Bird.Spots.cs
+@@ -76,7 +76,7 @@ public partial class Bird
+     // and makes that patch its home for now. False when there's none to check or it checked one a moment ago.
+     private bool TryCheckSpot()
+     {
+-        if (spots.Count == 0 || spotCheckTimer > 0f || FlockMember) return false;
++        if (spots.Count == 0 || spotCheckTimer > 0f) return false;
+         spotCheckTimer = SpotCheckRest;
+ 
+         FeedingSpot? spot = spots.Where(s => !Mover.IsCloseTo(s.Spot, SpotReach)).MaxBy(s => s.Strength);
+diff --git a/Bird.cs b/Bird.cs
+index 307e098..6995d10 100644
+--- a/Bird.cs
++++ b/Bird.cs
+@@ -89,8 +89,7 @@ public partial class Bird : Entity
+     private bool removed = false;
+ 
+     // STORYTELLER EVENTS (see Storyteller.cs)
+-    public bool FlockMember { get; private set; }      // passing through with a murmuration: stays hungry, no feathers, never a regular
+-    public bool Quiet { get; set; }                     // gets no "entered / left the chat" label (flock birds, birds scattered by the hawk)
++    public bool Quiet { get; set; }                     // gets no "entered / left the chat" label (birds scattered by the hawk)
+     private float frozenTimer;                          // > 0: keeping dead still (the Hawk's Shadow, close thunder; Bird.Acts.cs)
+     public bool Frozen => frozenTimer > 0f;
+     // RECORDS: what it lived through ("Fled the Hawk's Shadow, day 12"), newest last; saved and carried with regulars
+@@ -235,7 +234,6 @@ public partial class Bird : Entity
+         Rest = Rest,
+         Napping = Napping,
+         Records = records.Count > 0 ? new(records) : null,
+-        Flock = FlockMember,
+         Spots = SaveSpots(),
+     };
+ 
+@@ -273,7 +271,6 @@ public partial class Bird : Entity
+         bird.leftForNight = save.NightAway;
+         if (save.Records != null) bird.records.AddRange(save.Records.TakeLast(MaxRecords));
+         bird.RestoreSpots(save.Spots);    // null in a save from before 5.47.0: no spots learned yet
+-        if (save.Flock) bird.JoinFlock();    // a flock saved mid-visit; Storyteller.AfterLoad sends it off
+         if (save.Roosting && bird.State == BirdState.Wandering)
+         {
+             bird.Roosting = true;
+@@ -387,7 +384,7 @@ public partial class Bird : Entity
+     // Every so often a wandering bird may lose interest and leave. Much likelier when nothing it eats is lying about.
+     private void CheckInterest(float dt)
+     {
+-        if (State != BirdState.Wandering || IsFlying || Asleep || FlockMember) return;    // a flock leaves together (Murmuration)
++        if (State != BirdState.Wandering || IsFlying || Asleep) return;
+ 
+         interestTimer -= dt;
+         if (interestTimer > 0f) return;
+@@ -471,12 +468,12 @@ public partial class Bird : Entity
+     }
+ 
+     // returns: false when it's gone for good (old age), so it never comes back as a regular.
+-    // reason: the log line, or null to leave quietly (an event writes its own line). A flock bird never comes back.
++    // reason: the log line, or null to leave quietly (an event writes its own line).
+     public void StartLeaving(string? reason, bool returns = true)
+     {
+         if (State == BirdState.Leaving) return;
+ 
+-        returnsLater = returns && !FlockMember;
++        returnsLater = returns;
+         State = BirdState.Leaving;
+         Roosting = false;
+         Napping = false;
+@@ -498,20 +495,9 @@ public partial class Bird : Entity
+         Mover.EndRoost();
+     }
+ 
+-    // Becomes one of a passing flock (Murmuration): unnamed, unlabeled, wide awake and not thirsty, never a regular.
+-    public void JoinFlock()
+-    {
+-        FlockMember = true;
+-        Quiet = true;
+-        returnsLater = false;
+-        Thirst = 1f;
+-        Rest = 1f;
+-    }
+-
+-    // Adds a line to what it lived through, with the day: "Fled the Hawk's Shadow, day 12". Flock birds keep none.
++    // Adds a line to what it lived through, with the day: "Fled the Hawk's Shadow, day 12".
+     public void AddRecord(string what)
+     {
+-        if (FlockMember) return;
+         records.Add($"{what}, day {WorldClock.Instance.DayNumber}");
+         if (records.Count > MaxRecords) records.RemoveAt(0);
+     }
+diff --git a/BirdSpawner.cs b/BirdSpawner.cs
+index 4f9ad70..8495828 100644
+--- a/BirdSpawner.cs
++++ b/BirdSpawner.cs
+@@ -286,14 +286,13 @@ public class BirdSpawner
+     }
+ 
+     // Starts the bird high up and a way off, flying down to land at this spot (moved off any rock and out of the water).
+-    // fromAngle: which side it comes in from (radians around the spot); random if not given. A flock shares one.
+     // distance and the heights: how far off and how high it starts (a bird drawn by a pour glides in low from farther out).
+-    public static void FlyDownTo(Bird bird, Vector3 landing, float? fromAngle = null, float distance = 15f, float minHeight = 10f, float maxHeight = 13f)
++    public static void FlyDownTo(Bird bird, Vector3 landing, float distance = 15f, float minHeight = 10f, float maxHeight = 13f)
+     {
+         landing = Obstacles.PushOut(landing, 0.3f, 0.4f);
+         landing.Y = bird.StandY(landing.X, landing.Z);
+ 
+-        float angle = fromAngle ?? Rng.Range(0f, MathF.PI * 2f);
++        float angle = Rng.Range(0f, MathF.PI * 2f);
+         Vector3 start = landing + new Vector3(MathF.Sin(angle) * distance, 0, MathF.Cos(angle) * distance);
+         start.Y = Rng.Range(minHeight, maxHeight);
+ 
+diff --git a/BugKey.cs b/BugKey.cs
+index 715385f..becde1d 100644
+--- a/BugKey.cs
++++ b/BugKey.cs
+@@ -63,7 +63,7 @@ public static class BugKey
+     {
+         ImGuiNET.ImGuiIOPtr io = ImGuiNET.ImGui.GetIO();
+         return $"blocked by: ImGui {io.WantCaptureMouse}, tip {engine.Tips.Covers(UiSpace.Mouse)}, card {engine.Hud.IsMouseOver(engine)}, " +
+-               $"side columns {engine.Sides.IsMouseOver()}, price tag {engine.Tag.IsMouseOver(engine.Store)}, ledger {engine.Ledger.IsMouseOver()}, " +
++               $"side columns {engine.Sides.IsMouseOver()}, price tag {engine.Tag.IsMouseOver(engine.Store)}, " +
+                $"radio {engine.Radio.UsingMouse}, room hidden {engine.Camera.RoomHidden}, menu {engine.Menu.IsOpen}, " +
+                $"ImGui keyboard {io.WantCaptureKeyboard}, ring turning {engine.Camera.IsTurning}, holding {engine.Camera.IsHolding}";
+     }
+diff --git a/ChatMessages.cs b/ChatMessages.cs
+index 526e158..a5ac7e6 100644
+--- a/ChatMessages.cs
++++ b/ChatMessages.cs
+@@ -10,7 +10,7 @@ using Raylib_cs;
+ //  - marks: a small sparkle (pale hologram tint) or a pink heart that pops up over a bird as it starts eating seed you poured
+ //    (the heart when it's its favorite seed), rises a little and fades (Bird.Mark, Bird.Reactions.cs).
+ //  - event labels ("A hawk's shadow passes over"): a Storyteller event happening in view, in plain text, where it centers.
+-// Quiet birds (a passing flock, birds the hawk scattered) get no entered / left labels; flock birds get no name tags.
++// Quiet birds (those the hawk scattered) get no entered / left labels.
+ // Labels fade out, and dim near the hologram's edge like everything else in the fog.
+ // Each label's text is drawn once into its own small texture, then shown on a flat rectangle
+ // that always faces the camera. To stay readable over grass, dirt and birds, every label sits on a
+@@ -151,7 +151,7 @@ public class ChatMessages
+             firstUpdate = false;
+         }
+ 
+-        // Quiet birds (a passing flock, birds scattered by the hawk) never get one
++        // Quiet birds (those scattered by the hawk) never get one
+         foreach (Bird bird in birds)
+         {
+             if (announcedBirds.Contains(bird.EntityID)) continue;
+@@ -224,7 +224,6 @@ public class ChatMessages
+ 
+             if (!view.IsShown(bird.Position, 0.5f)) continue;
+             if (messages.Any(msg => !msg.Leaving && msg.Bird == bird)) continue;
+-            if (bird.FlockMember) continue;    // a passing flock has no names worth showing
+             labeledBirds.Add(bird);
+         }
+     }
+diff --git a/CheckShots.Garden.cs b/CheckShots.Garden.cs
+index d83191d..644322f 100644
+--- a/CheckShots.Garden.cs
++++ b/CheckShots.Garden.cs
+@@ -242,7 +242,7 @@ public static partial class CheckShots
+             Bare(() =>
+             {
+                 Close();
+-                int before = World.Instance.GetAllEntities<Bird>().Count(b => !b.FlockMember && b.State != BirdState.Leaving);
++                int before = World.Instance.GetAllEntities<Bird>().Count(b => b.State != BirdState.Leaving);
+                 engine.Story.Fire("hawk", ViewMiddle());
+                 HawkShadow hawk = engine.Story.Running as HawkShadow ?? throw new InvalidOperationException("the hawk would not fire");
+                 AdvanceUntil(() => Vector2.Distance(hawk.Position, engine.View.Center) < 1.5f, 40f, "the shadow reaching the view");
+diff --git a/CheckShots.cs b/CheckShots.cs
+index fd3dd4d..7899cd2 100644
+--- a/CheckShots.cs
++++ b/CheckShots.cs
+@@ -273,7 +273,7 @@ public static partial class CheckShots
+         // it, then a third from a trait listed on the scale's tip.
+         shots.Scene("tips", () =>
+         {
+-            Bird bird = World.Instance.GetAllEntities<Bird>().FirstOrDefault(b => !b.FlockMember && b.Personality.Count > 0) ?? throw new InvalidOperationException("no bird with a trait");
++            Bird bird = World.Instance.GetAllEntities<Bird>().FirstOrDefault(b => b.Personality.Count > 0) ?? throw new InvalidOperationException("no bird with a trait");
+             try
+             {
+                 engine.SelectedBird = bird;
+@@ -303,7 +303,7 @@ public static partial class CheckShots
+         // own tip with the kinds that eat it; and the Fond of line's seed tip on its own.
+         shots.Scene("card-tips", () =>
+         {
+-            Bird bird = World.Instance.GetAllEntities<Bird>().FirstOrDefault(b => !b.FlockMember) ?? throw new InvalidOperationException("no bird");
++            Bird bird = World.Instance.GetAllEntities<Bird>().FirstOrDefault() ?? throw new InvalidOperationException("no bird");
+             try
+             {
+                 engine.SelectedBird = bird;
+@@ -489,8 +489,8 @@ public static partial class CheckShots
+         });
+ 
+         // The store (decisions 2026-12-13): a feeder's price tag with no feathers ("You have 0."); the stocked store at
+-        // noon; a jar's tag you can afford; the ledger with one trade picked and others you can't afford; a hovered
+-        // speed button; at night. Tags and the ledger open by clicking, as a player would. The feathers, the hour and the
++        // noon; a jar's tag you can afford; a hovered
++        // speed button; at night. Tags open by clicking, as a player would. The feathers, the hour and the
+         // box's turn (the store and the garden share the dial) are put back afterwards.
+         shots.Scene("store", () =>
+         {
+@@ -523,19 +523,7 @@ public static partial class CheckShots
+                 ParkMouse();
+                 shots.Picture("store-tag-seed");
+ 
+-                // Trades: Common for Uncommon (picked), Uncommon for Common, and two you can't afford (no Rare, one Uncommon)
+                 engine.Store.SelectedItem = null;    // the tag hangs over the counter
+-                Frames(1);
+-                ClickItem(engine.Store.LedgerBook);
+-                Rectangle row = engine.Ledger.RowRect(0);
+-                Input.SetMousePosition((int)(row.X + row.Width / 2), (int)(row.Y + row.Height / 2));
+-                Click();
+-                Rectangle hover = engine.Ledger.RowRect(1);
+-                Input.SetMousePosition((int)(hover.X + hover.Width / 2), (int)(hover.Y + hover.Height / 2));
+-                Frames(2);
+-                shots.Picture("store-ledger");
+-                engine.Ledger.Close();
+-
+                 Vector2 speed = engine.Sides.SpeedButtonCenter(3) * UiSpace.Scale;    // 2x: hovered, not lit
+                 Input.SetMousePosition((int)speed.X, (int)speed.Y);
+                 Frames(2);
+@@ -549,7 +537,6 @@ public static partial class CheckShots
+             finally
+             {
+                 engine.Store.SelectedItem = null;
+-                engine.Ledger.Close();
+                 engine.Feathers.Restore(feathersBefore, null);
+                 Hour(12f);
+                 engine.Mode.SwitchTo(BoxScene.Birds);
+@@ -847,7 +834,7 @@ public static partial class CheckShots
+         Frames(2);    // the store picks up the hover
+         string hovered = engine.Store.HoveredItem?.KindName ?? "nothing";
+         Click();
+-        bool opened = item.Kind == ItemKind.Ledger ? engine.Ledger.IsOpen : engine.Store.SelectedItem?.Key == item.Key;
++        bool opened = engine.Store.SelectedItem?.Key == item.Key;
+         if (!opened) throw new InvalidOperationException($"clicking the {item.KindName} at {at} did not open it (under the mouse: {hovered})");
+     }
+ 
+diff --git a/ColorsRun.cs b/ColorsRun.cs
+index 93f7018..726b161 100644
+--- a/ColorsRun.cs
++++ b/ColorsRun.cs
+@@ -36,8 +36,8 @@ public static class ColorsRun
+         // The deck's BIRB and SHOP words, unlit, on its panel (the room's light shifts both a little).
+         pairs.Add("deck.word", Rocker.WordBrass, ControlDeck.Panel, true);
+ 
+-        // The cards float over the garden, and the store's tags and ledger over the store, so both backdrops. The bird
+-        // and feeder cards, tags and ledger use the nearly solid CardFill; tips are solid.
++        // The cards float over the garden, and the store's tags over the store, so both backdrops. The bird
++        // and feeder cards and tags use the nearly solid CardFill; tips are solid.
+         foreach (var (name, behind) in new[] { ("dark", DarkBackdrop), ("bright", BrightBackdrop) })
+         {
+             pairs.Add($"card-{name}.text", Palette.Text, Palette.CardFill, false, behind);                       // need labels, tip text, the answers to a click (ClickNotes)
+@@ -50,15 +50,12 @@ public static class ColorsRun
+             foreach (Species species in Birds.All)
+                 pairs.Add($"card-{name}.name-{species.Key}", species.Color, Palette.CardFill, true, behind);    // the bird's name, in its species color
+ 
+-            // Price tags (PriceTag) and the ledger (Ledger): seed product names and feather prices in their colors
++            // Price tags (PriceTag): seed product names and feather prices in their colors
+             foreach (SeedType seed in Seeds.All)
+                 pairs.Add($"tag-{name}.product-{seed}", Seeds.Get(seed).Color, Palette.CardFill, true, behind);
+             foreach (FeatherTier tier in FeatherTiers.All)
+                 pairs.Add($"tag-{name}.price-{tier.Name}", tier.Color, Palette.CardFill, true, behind);
+             pairs.Add($"tag-{name}.warning", PriceTag.Warning, Palette.CardFill, false, behind);                  // "You have 2."
+-            pairs.Add($"ledger-{name}.row-picked", Palette.Text, Raylib.Fade(accent, 0.35f), false, Palette.CardFill, behind);
+-            pairs.Add($"ledger-{name}.row-hovered", Palette.Text, Raylib.Fade(accent, 0.18f), false, Palette.CardFill, behind);
+-            pairs.Add($"ledger-{name}.disabled-button", Palette.DimText, Raylib.Fade(accent, 0.08f), false, Palette.CardFill, behind);
+ 
+             // Hover tags over the room (the radio): the plain panel
+             pairs.Add($"room-tag-{name}.text", Palette.Text, Palette.PanelFill, false, behind);
+diff --git a/FeatherPurse.cs b/FeatherPurse.cs
+index bd1aae2..f020361 100644
+--- a/FeatherPurse.cs
++++ b/FeatherPurse.cs
+@@ -4,8 +4,8 @@
+ // rarer birds are met.
+ public class FeatherPurse
+ {
+-    // The ledger trades this many feathers of a tier for one of the next tier up (and one for this many of the tier below).
+-    public const int ExchangeRate = 3;
++    // How many feathers of a tier one of the next tier up is worth, when a price takes any mix (WorthOf).
++    public const int TierStep = 3;
+ 
+     private readonly int[] counts = new int[FeatherTiers.All.Length];
+     private readonly bool[] collected = new bool[FeatherTiers.All.Length];
+@@ -46,11 +46,11 @@ public class FeatherPurse
+     }
+ 
+     // What one feather of a tier counts for when a price takes any mix: a Common is 1, and each tier up is worth
+-    // ExchangeRate of the one below, the same as the ledger, so trading before you pay never changes what you can buy.
++    // TierStep of the one below.
+     public static int WorthOf(FeatherTier tier)
+     {
+         int worth = 1;
+-        for (int i = 0; i < tier.Index; i++) worth *= ExchangeRate;
++        for (int i = 0; i < tier.Index; i++) worth *= TierStep;
+         return worth;
+     }
+ 
+@@ -75,26 +75,6 @@ public class FeatherPurse
+         return true;
+     }
+ 
+-    // What trading from one tier to another would give: the number of feathers taken and the number received.
+-    // Only neighbouring tiers trade. Up costs ExchangeRate for 1; down gives ExchangeRate for 1. Null if not allowed.
+-    public static (int Give, int Get)? TradeBetween(FeatherTier give, FeatherTier get)
+-    {
+-        if (get.Index == give.Index + 1) return (ExchangeRate, 1);
+-        if (get.Index == give.Index - 1) return (1, ExchangeRate);
+-        return null;
+-    }
+-
+-    // The ledger's trade. The other tier must already be collected. False (and nothing changes) if the trade isn't
+-    // allowed or there aren't enough to give.
+-    public bool Exchange(FeatherTier give, FeatherTier get)
+-    {
+-        if (TradeBetween(give, get) is not (int takes, int receives)) return false;
+-        if (!Has(get) || counts[give.Index] < takes) return false;
+-        counts[give.Index] -= takes;
+-        counts[get.Index] += receives;
+-        return true;
+-    }
+-
+     // Cheat: this many of every tier's feather.
+     public void AddToAll(int amount)
+     {
+diff --git a/FeatherTiers.cs b/FeatherTiers.cs
+index 6f2dec8..747e580 100644
+--- a/FeatherTiers.cs
++++ b/FeatherTiers.cs
+@@ -7,8 +7,8 @@ public class FeatherTier
+ {
+     public readonly int Index;         // position in FeatherTiers.All; saved with species files and the purse
+     public readonly string Name;       // "Common": shown when picking a species' rarity
+-    public readonly string FeatherName;    // "Common Feather": shown in the HUD, the store and the ledger
+-    public readonly Color Color;       // the HUD dot, the ledger and the price tag
++    public readonly string FeatherName;    // "Common Feather": shown in the HUD and the store
++    public readonly Color Color;       // the HUD dot and the price tag
+     public readonly float DropFactor;  // times the chance of a drop after a meal (SimTuning.FeatherDropChance)
+ 
+     public FeatherTier(int index, string name, string featherName, Color color, float dropFactor)
+diff --git a/GameEngine.Clicks.cs b/GameEngine.Clicks.cs
+index 2f6acf2..6b45e8f 100644
+--- a/GameEngine.Clicks.cs
++++ b/GameEngine.Clicks.cs
+@@ -52,9 +52,9 @@ public partial class GameEngine
+         return true;
+     }
+ 
+-    // In the store, clicking a jar, sack or feeder hangs its price tag where you clicked; the ledger on the counter opens
+-    // the feather swap, and the signpost's arrows swap which seeds are in the stalls.
+-    // Clicking anything else just closes an open tag or ledger; only the rocker leaves the store.
++    // In the store, clicking a jar, sack or feeder hangs its price tag where you clicked, and the
++    // signpost's arrows swap which seeds are in the stalls.
++    // Clicking anything else just closes an open tag; only the rocker leaves the store.
+     private void ClickInStore()
+     {
+         ShelfItem? hit = Store.HoveredItem;
+@@ -62,11 +62,6 @@ public partial class GameEngine
+         {
+             case null:
+                 Store.SelectedItem = null;
+-                Ledger.Close();
+-                break;
+-            case ItemKind.Ledger:
+-                Store.SelectedItem = null;
+-                Ledger.Open(Input.GetMousePosition());
+                 break;
+             case ItemKind.PageBack:
+                 Store.TurnPage(-1);
+@@ -75,7 +70,6 @@ public partial class GameEngine
+                 Store.TurnPage(1);
+                 break;
+             default:
+-                Ledger.Close();
+                 Store.SelectedItem = hit;
+                 Tag.HangAt(Input.GetMousePosition());
+                 break;
+diff --git a/GameEngine.Drawing.cs b/GameEngine.Drawing.cs
+index 044e874..0037c25 100644
+--- a/GameEngine.Drawing.cs
++++ b/GameEngine.Drawing.cs
+@@ -93,10 +93,9 @@ public partial class GameEngine
+             DrawTips(accent);
+         UiSpace.End();
+         Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
+-        Ledger.Draw(Store, Camera.HologramCamera, accent);    // and the ledger's to the book
+         Radio.DrawLabel(Camera.Camera, accent);
+         UiSpace.Begin();
+-            if (!Menu.IsOpen && !Designer.IsOpen) ClickNotes.Draw(accent);    // after the tag and ledger, so neither covers it
++            if (!Menu.IsOpen && !Designer.IsOpen) ClickNotes.Draw(accent);    // after the tag, so it is not covered
+         UiSpace.End();
+         drawPhases.Mark("panels");
+ 
+diff --git a/GameEngine.cs b/GameEngine.cs
+index 7298bf0..b1797bc 100644
+--- a/GameEngine.cs
++++ b/GameEngine.cs
+@@ -11,7 +11,7 @@ public partial class GameEngine
+     public static GameEngine Instance { get; private set; } = null!;
+ 
+     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
+-    public const string Version = "Birb Cube 5.94.0 Alpha";
++    public const string Version = "Birb Cube 5.95.0 Alpha";
+ 
+     // SYSTEMS
+     public World World { get; private set; }
+@@ -34,7 +34,6 @@ public partial class GameEngine
+     public BoxMode Mode { get; private set; }
+     public SeedStore Store { get; private set; }
+     public PriceTag Tag { get; private set; }
+-    public Ledger Ledger { get; private set; }
+     public BirbDesigner Designer { get; private set; }
+     public FeederPlacer Placer { get; private set; }
+     public Radio Radio { get; private set; }
+@@ -152,7 +151,6 @@ public partial class GameEngine
+         Mode = new BoxMode();
+         Store = new SeedStore();
+         Tag = new PriceTag();
+-        Ledger = new Ledger();
+         Designer = new BirbDesigner();
+         Placer = new FeederPlacer();
+         Radio = new Radio();
+@@ -520,7 +518,7 @@ public partial class GameEngine
+         Hud.UpdateTyping(this);
+         input.MouseOverImGui = ImGui.GetIO().WantCaptureMouse;
+         input.MouseOverTip = Tips.Covers(UiSpace.Mouse);
+-        input.MouseBlocked = input.MouseOverImGui || input.MouseOverTip || Hud.IsMouseOver(this) || Sides.IsMouseOver() || Tag.IsMouseOver(Store) || Ledger.IsMouseOver();
++        input.MouseBlocked = input.MouseOverImGui || input.MouseOverTip || Hud.IsMouseOver(this) || Sides.IsMouseOver() || Tag.IsMouseOver(Store);
+         input.KeyboardBlocked = input.TypingName || ImGui.GetIO().WantCaptureKeyboard;
+ 
+         if (!input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.F))
+@@ -582,17 +580,12 @@ public partial class GameEngine
+         Rocker.Update(dt, Mode.Heading, input.RockerHalf, holding: Camera.IsHolding && input.BoxReady && !Mode.IsSwitching);
+         input.InStore = Mode.InStore;
+         input.BirdsShowing = Mode.Showing == BoxScene.Birds && !Mode.IsSwitching && input.BoxReady;
+-        if (!Projector.IsOn)    // no price tag or ledger hanging off a switched-off box
+-        {
+-            Store.SelectedItem = null;
+-            Ledger.Close();
+-        }
++        if (!Projector.IsOn) Store.SelectedItem = null;    // no price tag hanging off a switched-off box
+ 
+         Store.Update(dt, showing: input.InStore);
+         bool storeActive = input.InStore && input.BoxReady && !Mode.IsSwitching && !input.MouseBlocked && !input.MouseOverRocker;
+         Store.UpdateHover(Mouse.RayInHologram(), active: storeActive);
+         Tag.Update(Store);
+-        Ledger.Update(Store);
+     }
+ 
+     // The camera, the wheel, double-clicks, the ring and panning.
+@@ -782,7 +775,6 @@ public partial class GameEngine
+     {
+         if (Mode.InStore) Store.OnEnter();
+         else Store.OnLeave();
+-        Ledger.Close();
+     }
+ 
+     // ---------------- ASKED FOR BY THE PANELS ----------------
+diff --git a/GameRules.cs b/GameRules.cs
+index fc2688a..73e522e 100644
+--- a/GameRules.cs
++++ b/GameRules.cs
+@@ -40,7 +40,7 @@ public static class GameRules
+         }),
+         ("birds within the limit", () =>
+         {
+-            int count = World.Instance.GetAllEntities<Bird>().Count(b => !b.FlockMember);
++            int count = World.Instance.GetAllEntities<Bird>().Count;
+             return count > SimTuning.Now.MaxBirds ? $"{count} birds, the limit is {SimTuning.Now.MaxBirds}" : null;
+         }),
+         ("seed piles within the limit", () =>
+diff --git a/Glossary.cs b/Glossary.cs
+index 602f7f9..bc8eb97 100644
+--- a/Glossary.cs
++++ b/Glossary.cs
+@@ -277,8 +277,7 @@ public static class Glossary
+     private static TipText TierTip(FeatherTier tier)
+     {
+         string body = $"Dropped by {tier.Name.ToLower()} birds after a full meal ([feathers|feathers]); rarer kinds drop less often. " +
+-            "Spend them at the store (flip the rocker on the control deck to SHOP) on seed, feeders and the lure crate. The " +
+-            "ledger on its counter trades 3 of one kind for 1 of the next kind up, or back.";
++            "Spend them at the store (flip the rocker on the control deck to SHOP) on seed, feeders and the lure crate.";
+         List<TipRow> rows = Birds.All
+             .Where(species => species.CanAppear && species.Tier == tier.Index)
+             .Select(species => new TipRow($"[{SpeciesKey(species)}]", ""))
+diff --git a/HawkShadow.cs b/HawkShadow.cs
+index d3696ff..8f6d35c 100644
+--- a/HawkShadow.cs
++++ b/HawkShadow.cs
+@@ -262,11 +262,11 @@ public class HawkShadow : StoryEvent
+         }
+     }
+ 
+-    // Birds going about their day: not arriving, leaving, flying between places, roosting for the night or passing in a flock.
++    // Birds going about their day: not arriving, leaving, flying between places, or roosting for the night.
+     // A bird eating up on a feeder counts. Close thunderclaps use the same test (SkyEvents).
+     public static bool CanReact(Bird bird)
+     {
+-        if (bird.FlockMember || bird.Roosting) return false;
++        if (bird.Roosting) return false;
+         if (bird.State is BirdState.Arriving or BirdState.Leaving) return false;
+         if (bird.IsFlying && bird.State != BirdState.Eating) return false;
+         return true;
+diff --git a/MarketStall.cs b/MarketStall.cs
+index e60c031..8850d6e 100644
+--- a/MarketStall.cs
++++ b/MarketStall.cs
+@@ -3,7 +3,7 @@ using Raylib_cs;
+ 
+ // The still half of the Gilded Granary: a small market square you can walk all the way around. Four stalls with striped
+ // awnings stand around a lantern pole, with the counter in the front gap and the deliveries waiting in the back one.
+-// StoreRenderer owns it and draws what changes (goods, the keeper, the ledger, the signpost); SeedStore holds the layout.
++// StoreRenderer owns it and draws what changes (goods, the keeper, the signpost); SeedStore holds the layout.
+ //
+ // Everything that never moves is built once into a few meshes (StoreMesh). An awning takes the color of the seed it sells
+ // and is gray over an empty stall, so its colored stripes are a mesh of their own; so are the parts that light up.
+diff --git a/PlaytestBot.cs b/PlaytestBot.cs
+index c2571be..ce8154a 100644
+--- a/PlaytestBot.cs
++++ b/PlaytestBot.cs
+@@ -280,7 +280,7 @@ public static class PlaytestBot
+     // Turns to the birds: half the time it follows one at 2x for a while, else it centres the view on the crowd.
+     private static void LookAround()
+     {
+-        List<Bird> birds = World.Instance.GetAllEntities<Bird>().Where(b => !b.FlockMember).ToList();
++        IReadOnlyList<Bird> birds = World.Instance.GetAllEntities<Bird>();
+         if (birds.Count == 0) return;
+         if (choose.Next(2) == 0)
+         {
+@@ -371,8 +371,8 @@ public static class PlaytestBot
+         }
+     }
+ 
+-    // Garden birds that are not on their way out and not part of a passing flock.
+-    private static int StayingBirds() => World.Instance.GetAllEntities<Bird>().Count(b => !b.FlockMember && b.State != BirdState.Leaving);
++    // Garden birds that are not on their way out.
++    private static int StayingBirds() => World.Instance.GetAllEntities<Bird>().Count(b => b.State != BirdState.Leaving);
+ 
+     // The columns of the Resources table, sampled every five sim minutes.
+     private static void DeclareResources()
+diff --git a/PriceTag.cs b/PriceTag.cs
+index 07b855b..c12f2d1 100644
+--- a/PriceTag.cs
++++ b/PriceTag.cs
+@@ -105,10 +105,6 @@ public class PriceTag
+             {
+                 UiText.Draw(ShelfItem.MixText, x + Pad, y + Pad + 102, SmallText, Palette.DimText);
+             }
+-            else if (purse.Total >= 1 && purse.CollectedCount > 1)
+-            {
+-                UiText.Draw("The ledger trades between tiers.", x + Pad, y + Pad + 102, SmallText, Palette.DimText);
+-            }
+         }
+         else if (item.IsFeeder)
+         {
+diff --git a/SaveGame.cs b/SaveGame.cs
+index f790433..36d258d 100644
+--- a/SaveGame.cs
++++ b/SaveGame.cs
+@@ -274,6 +274,7 @@ public class SaveGame
+             if (feather.Landed) feather.Position = Terrain.OnGround(feather.Position, Feather.RestHeight);
+             world.AddEntity(Feather.FromSave(feather, species));
+         }
++        data.Birds.RemoveAll(save => save.Flock);    // a passing flock from before 5.95 has flown on
+         foreach (BirdSave save in KeepKnownSpecies(data.Birds, away: false))
+         {
+             Bird bird = Bird.FromSave(save);
+@@ -282,7 +283,6 @@ public class SaveGame
+             world.AddEntity(bird);
+         }
+         world.FlushChanges();
+-        Storyteller.AfterLoad();    // a flock saved mid-visit moves on
+     }
+ 
+     // Birds of a species that's gone (its file deleted or renamed), or that has no look left to wear, leave for good:
+@@ -430,7 +430,7 @@ public class BirdSave
+     public float? Rest { get; set; }
+     public bool Napping { get; set; }
+     public List<string>? Records { get; set; }       // what it lived through (Bird.Records); null when none, or before 5.22
+-    public bool Flock { get; set; }                  // passing through with a murmuration (sent off on load)
++    public bool Flock { get; set; }                  // only in saves from before 5.95: one of a passing flock, left out on load
+     public List<FeedingSpot>? Spots { get; set; }    // where it learned you feed it (Bird.Spots.cs); null when none, or before 5.47.0
+ }
+ 
+diff --git a/SeedStore.cs b/SeedStore.cs
+index 8cd7b6f..710dfef 100644
+--- a/SeedStore.cs
++++ b/SeedStore.cs
+@@ -6,7 +6,7 @@ using Raylib_cs;
+ // but it's still a ship's store underneath.
+ //
+ // This class is the store's state: how it's turned, what's on the shelves, which item the mouse is on,
+-// the shopkeeper, and buying. StoreRenderer draws it; PriceTag shows the selected item's price; Ledger swaps feathers.
++// the shopkeeper, and buying. StoreRenderer draws it; PriceTag shows the selected item's price.
+ //
+ // Store space: (0, 0, 0) is the middle of the box's floor, before the store is turned by Yaw.
+ // The shop was laid out small, so store space is scaled up by Scale to fill the box.
+@@ -39,9 +39,8 @@ public class SeedStore
+     // What's for sale: the jars and sacks on this page, the lure seed on the crate, and the two feeders.
+     public List<ShelfItem> Stock { get; } = new();
+ 
+-    // Things you click that aren't for sale: the ledger on the counter and the signpost's two arrows.
++    // Things you click that aren't for sale: the signpost's two arrows, when there are more seeds than stalls.
+     public List<ShelfItem> Controls { get; } = new();
+-    public ShelfItem LedgerBook { get; }
+ 
+     // The seeds with a stall on this page, in the order of SlotAngles.
+     public List<SeedType> PageSeeds { get; } = new();
+@@ -94,11 +93,6 @@ public class SeedStore
+ 
+     public bool VisitedBefore { get; set; } = false;    // the welcome line is only said on the first visit
+ 
+-    public SeedStore()
+-    {
+-        LedgerBook = new ShelfItem(SeedType.Wild, CounterSpot + new Vector3(0f, CounterTop, 0.08f), ItemKind.Ledger) { Key = "ledger" };
+-    }
+-
+     // showing: the box is showing the store, so a shift change gets a line in the log.
+     public void Update(float dt, bool showing)
+     {
+@@ -304,7 +298,6 @@ public class SeedStore
+         SelectedItem = selectedKey == null ? null : Stock.Find(item => item.Key == selectedKey);
+ 
+         Controls.Clear();
+-        Controls.Add(LedgerBook);
+         if (PageCount > 1)
+         {
+             Controls.Add(new ShelfItem(SeedType.Wild, SignpostSpot + new Vector3(0f, BackBoardHeight, 0f), ItemKind.PageBack) { Key = "back" });
+@@ -364,9 +357,9 @@ public class SeedStore
+     }
+ }
+ 
+-public enum ItemKind { Jar, Sack, Feeder, Ledger, PageBack, PageNext }
++public enum ItemKind { Jar, Sack, Feeder, PageBack, PageNext }
+ 
+-// One thing in the store you can click: a jar or sack of seed, a feeder, or a control (the ledger, a page arrow).
++// One thing in the store you can click: a jar or sack of seed, a feeder, or a control (a page arrow).
+ // A sack holds five jars' worth of seed for the price of four.
+ public class ShelfItem
+ {
+@@ -393,7 +386,7 @@ public class ShelfItem
+ 
+     public bool IsSack => Kind == ItemKind.Sack;
+     public bool IsFeeder => Kind == ItemKind.Feeder;
+-    public bool IsControl => Kind >= ItemKind.Ledger;
++    public bool IsControl => Kind >= ItemKind.PageBack;
+     public bool OnShelf => RestockTimer <= 0f;
+     public float Amount => IsSack ? SackAmount : JarAmount;
+     public string KindName => Kind.ToString();
+@@ -416,7 +409,6 @@ public class ShelfItem
+     public string Title => Kind switch
+     {
+         ItemKind.Feeder => $"the {Feeders.Get(Feeder).Name}",
+-        ItemKind.Ledger => "the ledger",
+         ItemKind.PageBack or ItemKind.PageNext => "the page arrow",
+         _ => $"a {KindName.ToLower()} of {Seeds.Get(Seed).Name}",
+     };
+@@ -427,7 +419,6 @@ public class ShelfItem
+     {
+         ItemKind.Sack => 0.17f,
+         ItemKind.Feeder => (Feeder == FeederStyle.Tube ? 0.5f : 0.2f) * ModelToStore,
+-        ItemKind.Ledger => 0.03f,
+         ItemKind.PageBack or ItemKind.PageNext => 0f,
+         _ => 0.12f,
+     };
+@@ -435,7 +426,6 @@ public class ShelfItem
+     {
+         ItemKind.Sack => 0.18f,
+         ItemKind.Feeder => (Feeder == FeederStyle.Tube ? 0.26f : 0.4f) * ModelToStore,
+-        ItemKind.Ledger => 0.16f,
+         ItemKind.PageBack or ItemKind.PageNext => 0.11f,
+         _ => 0.13f,
+     };
+diff --git a/Shopkeeper.cs b/Shopkeeper.cs
+index 5bd3703..8205db7 100644
+--- a/Shopkeeper.cs
++++ b/Shopkeeper.cs
+@@ -35,7 +35,7 @@ public class Shopkeeper
+     private int season;                        // the season it's minding, counted from the world's first (WorldClock.SeasonNumber)
+     private int lookIndex;                     // which of its species' looks it wears
+ 
+-    // Idle life: the keeper moves between standing, looking around and pecking at the ledger
++    // Idle life: the keeper moves between standing, looking around and pecking at the counter
+     private BirdPose pose = BirdPose.Idle;
+     private float poseTimer;
+     private float clock;
+diff --git a/ShotStage.cs b/ShotStage.cs
+index 94bf8cc..5e50f18 100644
+--- a/ShotStage.cs
++++ b/ShotStage.cs
+@@ -157,10 +157,6 @@ public static class ShotStage
+     internal static Bird? NearestBird(Vector2 spot) =>
+         World.Instance.GetAllEntities<Bird>().OrderBy(b => Vector2.Distance(MathEx.Flat(b.Position), spot)).FirstOrDefault();
+ 
+-    // How many murmuration birds are inside the cube.
+-    internal static int FlockInView() =>
+-        World.Instance.GetAllEntities<Bird>().Count(b => b.FlockMember && engine.View.Contains(b.Position));
+-
+     // A spot well inside the world with no water within the reach and no rock close by (and, if asked, no feeder
+     // within a few steps), nearest the middle first.
+     internal static Vector2? ClearGround(float waterReach, bool avoidFeeders)
+diff --git a/SimTuning.cs b/SimTuning.cs
+index 8d3a566..0fac700 100644
+--- a/SimTuning.cs
++++ b/SimTuning.cs
+@@ -74,7 +74,7 @@ public class SimTuning
+     public float StoryPace = 1f;                   // times as often as below; 0 turns events off
+     public float StoryQuietMinutes = 5f;           // sim minutes of quiet before each beat (give or take 30%)
+     public float StoryRestMinutes = 10f;           // the longer rest after a Big beat (give or take 20%)
+-    public float BigCooldownMinutes = 20f;         // at least this long between two Big events (hawk, murmuration)
++    public float BigCooldownMinutes = 20f;         // at least this long between two Big events (the hawk)
+     public float GiftCooldownMinutes = 6f;         // and between two Gifts or Small ones
+ 
+     // How much of the regrowth the given season allows (1 is the plain rate).
+diff --git a/SmokeTest.cs b/SmokeTest.cs
+index 731a37f..b01d652 100644
+--- a/SmokeTest.cs
++++ b/SmokeTest.cs
+@@ -98,17 +98,11 @@ public static class SmokeTest
+         run.Report.Check("it goes on when switched on again", engine.SimTime > stopped && engine.SimTime < stopped + OffSeconds, $"{engine.SimTime - stopped:0.0} s later");
+     }
+ 
+-    // The lure's price can't be beaten at the ledger, and paying it takes exactly what it costs, change included.
++    // Paying the lure's price with a mix takes exactly what it costs, change included.
+     private static void CheckLurePrice(Report report)
+     {
+         FeatherTier common = FeatherTiers.All[0], uncommon = FeatherTiers.All[1];
+-        int price = ShelfItem.LureCratePrice, rate = FeatherPurse.ExchangeRate;
+-
+-        FeatherPurse traded = new();
+-        traded.Add(common, 0);
+-        traded.Add(uncommon, price / rate - 1);    // one Uncommon short
+-        while (traded.Exchange(uncommon, common)) { }
+-        report.Check("trading down does not make the lure cheaper", !traded.TrySpendWorth(price), $"{price / rate - 1} Uncommon traded into {traded.CountOf(common)} Common, price {price}");
++        int price = ShelfItem.LureCratePrice, rate = FeatherPurse.TierStep;
+ 
+         FeatherPurse mixed = new();
+         mixed.Add(common, 1);
+diff --git a/StoreRenderer.cs b/StoreRenderer.cs
+index 036ac99..5753d59 100644
+--- a/StoreRenderer.cs
++++ b/StoreRenderer.cs
+@@ -7,7 +7,7 @@ using Raylib_cs;
+ //
+ // Positions and sizes below are in store units; the helpers at the bottom scale them up by SeedStore.Scale.
+ // MarketStall builds and draws the market square itself. This class draws what changes on top of it: the goods for sale,
+-// the ledger, the signpost, the shopkeeper, and the lamp's light.
++// the signpost, the shopkeeper, and the lamp's light.
+ //
+ // The seed for sale is made of the seeds' own models (StoreSeed), in jars of the tube feeder's glass (FeederModel).
+ public class StoreRenderer
+@@ -15,8 +15,6 @@ public class StoreRenderer
+     // COLORS
+     private static readonly Color WoodLight = new Color(138, 94, 58, 255);
+     private static readonly Color WoodTrim = new Color(78, 50, 30, 255);
+-    private static readonly Color LedgerCover = new Color(104, 38, 34, 255);
+-    private static readonly Color Paper = new Color(226, 214, 182, 255);
+ 
+     // THE LAMP: the lantern on the pole (it comes on at night, see SeedStore.LampLevel)
+     private static readonly Vector3 LampLight = new Vector3(3.6f, 2.5f, 1.3f);      // its light at full, a warm incandescent (strong, as it falls off fast)
+@@ -164,7 +162,7 @@ public class StoreRenderer
+         Rlgl.EnableDepthMask();
+     }
+ 
+-    // The ledger book on the counter and, when there are more seeds than stalls, the signpost with its two arrow boards.
++    // The signpost with its two arrow boards, when there are more seeds than stalls.
+     // The hovered one is drawn lighter; an arrow with nowhere to go is dark.
+     private void DrawControls()
+     {
+@@ -172,15 +170,6 @@ public class StoreRenderer
+         {
+             bool lit = control == store.HoveredItem;
+             Vector3 p = control.Position;
+-            if (control.Kind == ItemKind.Ledger)
+-            {
+-                Box(p + new Vector3(0, 0.015f, 0), new Vector3(0.26f, 0.03f, 0.18f), Lighten(LedgerCover, lit));
+-                Box(p + new Vector3(0, 0.04f, 0), new Vector3(0.23f, 0.03f, 0.155f), Lighten(Paper, lit));
+-                Box(p + new Vector3(-0.115f, 0.03f, 0), new Vector3(0.03f, 0.055f, 0.18f), Lighten(LedgerCover, lit));
+-                Box(p + new Vector3(0.1f, 0.036f, 0.09f), new Vector3(0.025f, 0.012f, 0.03f), Lighten(Palette.BrassLight, lit));
+-                continue;
+-            }
+-
+             // A board on the signpost with a stepped point: "More" to the right, "Back" to the left
+             bool next = control.Kind == ItemKind.PageNext;
+             float way = next ? 1f : -1f;
+diff --git a/StoryEvent.cs b/StoryEvent.cs
+index 4161b92..cd36263 100644
+--- a/StoryEvent.cs
++++ b/StoryEvent.cs
+@@ -13,7 +13,7 @@ public abstract class StoryEvent
+     public abstract string Name { get; }              // shown in the tools panel
+     public abstract StoryCategory Category { get; }
+ 
+-    // Whether it could happen right now (no hawk at night, no murmuration without seed on the ground...).
++    // Whether it could happen right now (no hawk at night...).
+     public abstract bool CanFire(StoryContext ctx);
+ 
+     // How likely it is to be picked among the allowed ones, by how the garden is right now. 1 is ordinary.
+@@ -32,7 +32,7 @@ public abstract class StoryEvent
+ // A snapshot of the garden, taken when the Storyteller rolls for an event.
+ public class StoryContext
+ {
+-    public List<Bird> Birds = new();       // in the garden and staying (not leaving, not a passing flock)
++    public List<Bird> Birds = new();       // in the garden and staying (not leaving)
+     public int GroundBirds;                // of those, awake and not flying
+     public float GroundSeed;               // fresh seed lying on the dirt (not in feeders or on sprouts)
+     public bool Daytime;                   // the sun is up and it's not getting late
+diff --git a/Storyteller.cs b/Storyteller.cs
+index 89c0e40..5bf329d 100644
+--- a/Storyteller.cs
++++ b/Storyteller.cs
+@@ -6,11 +6,11 @@ using System.Numerics;
+ //    Gaps get a little jitter. Only one event runs at a time and the countdown waits for it to end, so events never clump.
+ //  - Each category has its own cooldown, so a Big event never follows a Big one closely.
+ //  - Among the events allowed right now (StoryEvent.CanFire) it rolls by weight (StoryEvent.Weight): a quiet garden leans
+-//    toward gifts, a crowded one toward the hawk or a murmuration.
++//    toward gifts, a crowded one toward the hawk.
+ //  - No difficulty or pity tracking: there is nothing to fail. An event's size follows what's there, never your progress.
+ //  - While you watch, most events center on the patch in view; otherwise anywhere. They happen with the box off too, and
+ //    are logged. In view, they also put a label in the hologram (TakeAnnouncements).
+-// State only. Only the pacer's timers are saved; a running event is dropped on save and load (see AfterLoad).
++// State only. Only the pacer's timers are saved; a running event is dropped on save and load.
+ public class Storyteller
+ {
+     public static Storyteller Instance { get; private set; } = null!;
+@@ -24,7 +24,7 @@ public class Storyteller
+ 
+     private readonly ViewWindow view;
+     private readonly FoodSpawner food;
+-    private readonly List<StoryEvent> events = new() { new HawkShadow(), new Murmuration(), new Windfall() };
++    private readonly List<StoryEvent> events = new() { new HawkShadow(), new Windfall() };
+     private readonly Dictionary<StoryCategory, float> cooldowns = new();
+     private readonly List<(string Text, Vector3 Position)> announcements = new();
+     private bool watching;
+@@ -134,7 +134,7 @@ public class Storyteller
+         StoryContext ctx = new() { Food = food };
+         foreach (Bird bird in World.Instance.GetAllEntities<Bird>())
+         {
+-            if (bird.State == BirdState.Leaving || bird.FlockMember) continue;
++            if (bird.State == BirdState.Leaving) continue;
+             ctx.Birds.Add(bird);
+             if (!bird.IsFlying && !bird.Asleep && bird.State != BirdState.Arriving) ctx.GroundBirds++;
+         }
+@@ -213,13 +213,4 @@ public class Storyteller
+             if (Enum.TryParse(name, out StoryCategory category)) cooldowns[category] = left;
+         }
+     }
+-
+-    // After a load: a passing flock that was saved mid-visit moves on at once, all together.
+-    public static void AfterLoad()
+-    {
+-        List<Bird> flock = World.Instance.GetAllEntities<Bird>().Where(bird => bird.FlockMember && bird.State != BirdState.Leaving).ToList();
+-        if (flock.Count == 0) return;
+-        foreach (Bird bird in flock) bird.StartLeaving(null, returns: false);
+-        EventLog.Add("The visiting flock moved on.");
+-    }
+ }
+diff --git a/WikiShots.cs b/WikiShots.cs
+index 08bb53b..aa3f10e 100644
+--- a/WikiShots.cs
++++ b/WikiShots.cs
+@@ -123,7 +123,7 @@ public static class WikiShots
+             engine.View.Zoom = 1f;
+         });
+ 
+-        // The two big events, fired the way the tools panel does, over the feeders.
++        // The hawk, fired the way the tools panel does, over the feeders.
+         shots.Always("hawk", () =>
+         {
+             engine.View.JumpTo(home);
+@@ -136,17 +136,6 @@ public static class WikiShots
+             AdvanceUntil(() => engine.Story.Running is HawkShadow h && Vector2.Distance(h.Position, engine.View.Center) < 2f, 40f, "the shadow reaching the view");
+             shots.Picture("hawk");
+         });
+-        shots.Always("murmuration", () =>
+-        {
+-            WaitForQuiet();
+-            engine.FoodSpawner.ScatterInView(12, engine.View);
+-            engine.Story.Fire("murmuration", ViewMiddle());
+-            if (engine.Story.Running == null) throw new InvalidOperationException("the murmuration would not fire");
+-            // The picture once most of the flock is down in view.
+-            AdvanceUntil(() => FlockInView() >= 6, 60f, "the flock arriving");
+-            Advance(3f);
+-            shots.Picture("murmuration");
+-        });
+ 
+         // The store, with feathers held so its shelves are stocked, turned to face the camera.
+         shots.Always("store", () =>

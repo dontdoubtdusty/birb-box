@@ -58,7 +58,6 @@ public partial class Bird
     // Its favorite seed, from you. The heart is shown by UpdateEating.
     private void ShowDelight()
     {
-        if (FlockMember) return;
         StartAct(BirdPose.Delight);
         Sounds.PlayCall(this, BirdCall.Delight);
     }

@@ -63,7 +63,7 @@ public static class BugKey
     {
         ImGuiNET.ImGuiIOPtr io = ImGuiNET.ImGui.GetIO();
         return $"blocked by: ImGui {io.WantCaptureMouse}, tip {engine.Tips.Covers(UiSpace.Mouse)}, card {engine.Hud.IsMouseOver(engine)}, " +
-               $"side columns {engine.Sides.IsMouseOver()}, price tag {engine.Tag.IsMouseOver(engine.Store)}, ledger {engine.Ledger.IsMouseOver()}, " +
+               $"side columns {engine.Sides.IsMouseOver()}, price tag {engine.Tag.IsMouseOver(engine.Store)}, " +
                $"radio {engine.Radio.UsingMouse}, room hidden {engine.Camera.RoomHidden}, menu {engine.Menu.IsOpen}, " +
                $"ImGui keyboard {io.WantCaptureKeyboard}, ring turning {engine.Camera.IsTurning}, holding {engine.Camera.IsHolding}";
     }

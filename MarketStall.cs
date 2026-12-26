@@ -3,7 +3,7 @@ using Raylib_cs;
 
 // The still half of the Gilded Granary: a small market square you can walk all the way around. Four stalls with striped
 // awnings stand around a lantern pole, with the counter in the front gap and the deliveries waiting in the back one.
-// StoreRenderer owns it and draws what changes (goods, the keeper, the ledger, the signpost); SeedStore holds the layout.
+// StoreRenderer owns it and draws what changes (goods, the keeper, the signpost); SeedStore holds the layout.
 //
 // Everything that never moves is built once into a few meshes (StoreMesh). An awning takes the color of the seed it sells
 // and is gray over an empty stall, so its colored stripes are a mesh of their own; so are the parts that light up.

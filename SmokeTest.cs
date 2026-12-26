@@ -98,17 +98,11 @@ public static class SmokeTest
         run.Report.Check("it goes on when switched on again", engine.SimTime > stopped && engine.SimTime < stopped + OffSeconds, $"{engine.SimTime - stopped:0.0} s later");
     }
 
-    // The lure's price can't be beaten at the ledger, and paying it takes exactly what it costs, change included.
+    // Paying the lure's price with a mix takes exactly what it costs, change included.
     private static void CheckLurePrice(Report report)
     {
         FeatherTier common = FeatherTiers.All[0], uncommon = FeatherTiers.All[1];
-        int price = ShelfItem.LureCratePrice, rate = FeatherPurse.ExchangeRate;
-
-        FeatherPurse traded = new();
-        traded.Add(common, 0);
-        traded.Add(uncommon, price / rate - 1);    // one Uncommon short
-        while (traded.Exchange(uncommon, common)) { }
-        report.Check("trading down does not make the lure cheaper", !traded.TrySpendWorth(price), $"{price / rate - 1} Uncommon traded into {traded.CountOf(common)} Common, price {price}");
+        int price = ShelfItem.LureCratePrice, rate = FeatherPurse.TierStep;
 
         FeatherPurse mixed = new();
         mixed.Add(common, 1);

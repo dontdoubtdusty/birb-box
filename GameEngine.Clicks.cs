@@ -52,9 +52,9 @@ public partial class GameEngine
         return true;
     }
 
-    // In the store, clicking a jar, sack or feeder hangs its price tag where you clicked; the ledger on the counter opens
-    // the feather swap, and the signpost's arrows swap which seeds are in the stalls.
-    // Clicking anything else just closes an open tag or ledger; only the rocker leaves the store.
+    // In the store, clicking a jar, sack or feeder hangs its price tag where you clicked, and the
+    // signpost's arrows swap which seeds are in the stalls.
+    // Clicking anything else just closes an open tag; only the rocker leaves the store.
     private void ClickInStore()
     {
         ShelfItem? hit = Store.HoveredItem;
@@ -62,11 +62,6 @@ public partial class GameEngine
         {
             case null:
                 Store.SelectedItem = null;
-                Ledger.Close();
-                break;
-            case ItemKind.Ledger:
-                Store.SelectedItem = null;
-                Ledger.Open(Input.GetMousePosition());
                 break;
             case ItemKind.PageBack:
                 Store.TurnPage(-1);
@@ -75,7 +70,6 @@ public partial class GameEngine
                 Store.TurnPage(1);
                 break;
             default:
-                Ledger.Close();
                 Store.SelectedItem = hit;
                 Tag.HangAt(Input.GetMousePosition());
                 break;

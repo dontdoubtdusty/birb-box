@@ -280,7 +280,7 @@ public static class PlaytestBot
     // Turns to the birds: half the time it follows one at 2x for a while, else it centres the view on the crowd.
     private static void LookAround()
     {
-        List<Bird> birds = World.Instance.GetAllEntities<Bird>().Where(b => !b.FlockMember).ToList();
+        IReadOnlyList<Bird> birds = World.Instance.GetAllEntities<Bird>();
         if (birds.Count == 0) return;
         if (choose.Next(2) == 0)
         {
@@ -371,8 +371,8 @@ public static class PlaytestBot
         }
     }
 
-    // Garden birds that are not on their way out and not part of a passing flock.
-    private static int StayingBirds() => World.Instance.GetAllEntities<Bird>().Count(b => !b.FlockMember && b.State != BirdState.Leaving);
+    // Garden birds that are not on their way out.
+    private static int StayingBirds() => World.Instance.GetAllEntities<Bird>().Count(b => b.State != BirdState.Leaving);
 
     // The columns of the Resources table, sampled every five sim minutes.
     private static void DeclareResources()

@@ -11,7 +11,7 @@ public partial class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.94.0 Alpha";
+    public const string Version = "Birb Cube 5.95.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -34,7 +34,6 @@ public partial class GameEngine
     public BoxMode Mode { get; private set; }
     public SeedStore Store { get; private set; }
     public PriceTag Tag { get; private set; }
-    public Ledger Ledger { get; private set; }
     public BirbDesigner Designer { get; private set; }
     public FeederPlacer Placer { get; private set; }
     public Radio Radio { get; private set; }
@@ -152,7 +151,6 @@ public partial class GameEngine
         Mode = new BoxMode();
         Store = new SeedStore();
         Tag = new PriceTag();
-        Ledger = new Ledger();
         Designer = new BirbDesigner();
         Placer = new FeederPlacer();
         Radio = new Radio();
@@ -520,7 +518,7 @@ public partial class GameEngine
         Hud.UpdateTyping(this);
         input.MouseOverImGui = ImGui.GetIO().WantCaptureMouse;
         input.MouseOverTip = Tips.Covers(UiSpace.Mouse);
-        input.MouseBlocked = input.MouseOverImGui || input.MouseOverTip || Hud.IsMouseOver(this) || Sides.IsMouseOver() || Tag.IsMouseOver(Store) || Ledger.IsMouseOver();
+        input.MouseBlocked = input.MouseOverImGui || input.MouseOverTip || Hud.IsMouseOver(this) || Sides.IsMouseOver() || Tag.IsMouseOver(Store);
         input.KeyboardBlocked = input.TypingName || ImGui.GetIO().WantCaptureKeyboard;
 
         if (!input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.F))
@@ -582,17 +580,12 @@ public partial class GameEngine
         Rocker.Update(dt, Mode.Heading, input.RockerHalf, holding: Camera.IsHolding && input.BoxReady && !Mode.IsSwitching);
         input.InStore = Mode.InStore;
         input.BirdsShowing = Mode.Showing == BoxScene.Birds && !Mode.IsSwitching && input.BoxReady;
-        if (!Projector.IsOn)    // no price tag or ledger hanging off a switched-off box
-        {
-            Store.SelectedItem = null;
-            Ledger.Close();
-        }
+        if (!Projector.IsOn) Store.SelectedItem = null;    // no price tag hanging off a switched-off box
 
         Store.Update(dt, showing: input.InStore);
         bool storeActive = input.InStore && input.BoxReady && !Mode.IsSwitching && !input.MouseBlocked && !input.MouseOverRocker;
         Store.UpdateHover(Mouse.RayInHologram(), active: storeActive);
         Tag.Update(Store);
-        Ledger.Update(Store);
     }
 
     // The camera, the wheel, double-clicks, the ring and panning.
@@ -782,7 +775,6 @@ public partial class GameEngine
     {
         if (Mode.InStore) Store.OnEnter();
         else Store.OnLeave();
-        Ledger.Close();
     }
 
     // ---------------- ASKED FOR BY THE PANELS ----------------

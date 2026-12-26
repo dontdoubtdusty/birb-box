@@ -242,7 +242,7 @@ public static partial class CheckShots
             Bare(() =>
             {
                 Close();
-                int before = World.Instance.GetAllEntities<Bird>().Count(b => !b.FlockMember && b.State != BirdState.Leaving);
+                int before = World.Instance.GetAllEntities<Bird>().Count(b => b.State != BirdState.Leaving);
                 engine.Story.Fire("hawk", ViewMiddle());
                 HawkShadow hawk = engine.Story.Running as HawkShadow ?? throw new InvalidOperationException("the hawk would not fire");
                 AdvanceUntil(() => Vector2.Distance(hawk.Position, engine.View.Center) < 1.5f, 40f, "the shadow reaching the view");

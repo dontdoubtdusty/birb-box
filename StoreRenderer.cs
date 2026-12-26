@@ -7,7 +7,7 @@ using Raylib_cs;
 //
 // Positions and sizes below are in store units; the helpers at the bottom scale them up by SeedStore.Scale.
 // MarketStall builds and draws the market square itself. This class draws what changes on top of it: the goods for sale,
-// the ledger, the signpost, the shopkeeper, and the lamp's light.
+// the signpost, the shopkeeper, and the lamp's light.
 //
 // The seed for sale is made of the seeds' own models (StoreSeed), in jars of the tube feeder's glass (FeederModel).
 public class StoreRenderer
@@ -15,8 +15,6 @@ public class StoreRenderer
     // COLORS
     private static readonly Color WoodLight = new Color(138, 94, 58, 255);
     private static readonly Color WoodTrim = new Color(78, 50, 30, 255);
-    private static readonly Color LedgerCover = new Color(104, 38, 34, 255);
-    private static readonly Color Paper = new Color(226, 214, 182, 255);
 
     // THE LAMP: the lantern on the pole (it comes on at night, see SeedStore.LampLevel)
     private static readonly Vector3 LampLight = new Vector3(3.6f, 2.5f, 1.3f);      // its light at full, a warm incandescent (strong, as it falls off fast)
@@ -164,7 +162,7 @@ public class StoreRenderer
         Rlgl.EnableDepthMask();
     }
 
-    // The ledger book on the counter and, when there are more seeds than stalls, the signpost with its two arrow boards.
+    // The signpost with its two arrow boards, when there are more seeds than stalls.
     // The hovered one is drawn lighter; an arrow with nowhere to go is dark.
     private void DrawControls()
     {
@@ -172,15 +170,6 @@ public class StoreRenderer
         {
             bool lit = control == store.HoveredItem;
             Vector3 p = control.Position;
-            if (control.Kind == ItemKind.Ledger)
-            {
-                Box(p + new Vector3(0, 0.015f, 0), new Vector3(0.26f, 0.03f, 0.18f), Lighten(LedgerCover, lit));
-                Box(p + new Vector3(0, 0.04f, 0), new Vector3(0.23f, 0.03f, 0.155f), Lighten(Paper, lit));
-                Box(p + new Vector3(-0.115f, 0.03f, 0), new Vector3(0.03f, 0.055f, 0.18f), Lighten(LedgerCover, lit));
-                Box(p + new Vector3(0.1f, 0.036f, 0.09f), new Vector3(0.025f, 0.012f, 0.03f), Lighten(Palette.BrassLight, lit));
-                continue;
-            }
-
             // A board on the signpost with a stepped point: "More" to the right, "Back" to the left
             bool next = control.Kind == ItemKind.PageNext;
             float way = next ? 1f : -1f;

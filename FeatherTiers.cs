@@ -7,8 +7,8 @@ public class FeatherTier
 {
     public readonly int Index;         // position in FeatherTiers.All; saved with species files and the purse
     public readonly string Name;       // "Common": shown when picking a species' rarity
-    public readonly string FeatherName;    // "Common Feather": shown in the HUD, the store and the ledger
-    public readonly Color Color;       // the HUD dot, the ledger and the price tag
+    public readonly string FeatherName;    // "Common Feather": shown in the HUD and the store
+    public readonly Color Color;       // the HUD dot and the price tag
     public readonly float DropFactor;  // times the chance of a drop after a meal (SimTuning.FeatherDropChance)
 
     public FeatherTier(int index, string name, string featherName, Color color, float dropFactor)

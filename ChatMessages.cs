@@ -10,7 +10,7 @@ using Raylib_cs;
 //  - marks: a small sparkle (pale hologram tint) or a pink heart that pops up over a bird as it starts eating seed you poured
 //    (the heart when it's its favorite seed), rises a little and fades (Bird.Mark, Bird.Reactions.cs).
 //  - event labels ("A hawk's shadow passes over"): a Storyteller event happening in view, in plain text, where it centers.
-// Quiet birds (a passing flock, birds the hawk scattered) get no entered / left labels; flock birds get no name tags.
+// Quiet birds (those the hawk scattered) get no entered / left labels.
 // Labels fade out, and dim near the hologram's edge like everything else in the fog.
 // Each label's text is drawn once into its own small texture, then shown on a flat rectangle
 // that always faces the camera. To stay readable over grass, dirt and birds, every label sits on a
@@ -151,7 +151,7 @@ public class ChatMessages
             firstUpdate = false;
         }
 
-        // Quiet birds (a passing flock, birds scattered by the hawk) never get one
+        // Quiet birds (those scattered by the hawk) never get one
         foreach (Bird bird in birds)
         {
             if (announcedBirds.Contains(bird.EntityID)) continue;
@@ -224,7 +224,6 @@ public class ChatMessages
 
             if (!view.IsShown(bird.Position, 0.5f)) continue;
             if (messages.Any(msg => !msg.Leaving && msg.Bird == bird)) continue;
-            if (bird.FlockMember) continue;    // a passing flock has no names worth showing
             labeledBirds.Add(bird);
         }
     }

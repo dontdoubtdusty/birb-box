@@ -262,11 +262,11 @@ public class HawkShadow : StoryEvent
         }
     }
 
-    // Birds going about their day: not arriving, leaving, flying between places, roosting for the night or passing in a flock.
+    // Birds going about their day: not arriving, leaving, flying between places, or roosting for the night.
     // A bird eating up on a feeder counts. Close thunderclaps use the same test (SkyEvents).
     public static bool CanReact(Bird bird)
     {
-        if (bird.FlockMember || bird.Roosting) return false;
+        if (bird.Roosting) return false;
         if (bird.State is BirdState.Arriving or BirdState.Leaving) return false;
         if (bird.IsFlying && bird.State != BirdState.Eating) return false;
         return true;

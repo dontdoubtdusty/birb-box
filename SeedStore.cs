@@ -6,7 +6,7 @@ using Raylib_cs;
 // but it's still a ship's store underneath.
 //
 // This class is the store's state: how it's turned, what's on the shelves, which item the mouse is on,
-// the shopkeeper, and buying. StoreRenderer draws it; PriceTag shows the selected item's price; Ledger swaps feathers.
+// the shopkeeper, and buying. StoreRenderer draws it; PriceTag shows the selected item's price.
 //
 // Store space: (0, 0, 0) is the middle of the box's floor, before the store is turned by Yaw.
 // The shop was laid out small, so store space is scaled up by Scale to fill the box.
@@ -39,9 +39,8 @@ public class SeedStore
     // What's for sale: the jars and sacks on this page, the lure seed on the crate, and the two feeders.
     public List<ShelfItem> Stock { get; } = new();
 
-    // Things you click that aren't for sale: the ledger on the counter and the signpost's two arrows.
+    // Things you click that aren't for sale: the signpost's two arrows, when there are more seeds than stalls.
     public List<ShelfItem> Controls { get; } = new();
-    public ShelfItem LedgerBook { get; }
 
     // The seeds with a stall on this page, in the order of SlotAngles.
     public List<SeedType> PageSeeds { get; } = new();
@@ -93,11 +92,6 @@ public class SeedStore
     private float lampSteady;                        // the brightness without the stutter
 
     public bool VisitedBefore { get; set; } = false;    // the welcome line is only said on the first visit
-
-    public SeedStore()
-    {
-        LedgerBook = new ShelfItem(SeedType.Wild, CounterSpot + new Vector3(0f, CounterTop, 0.08f), ItemKind.Ledger) { Key = "ledger" };
-    }
 
     // showing: the box is showing the store, so a shift change gets a line in the log.
     public void Update(float dt, bool showing)
@@ -304,7 +298,6 @@ public class SeedStore
         SelectedItem = selectedKey == null ? null : Stock.Find(item => item.Key == selectedKey);
 
         Controls.Clear();
-        Controls.Add(LedgerBook);
         if (PageCount > 1)
         {
             Controls.Add(new ShelfItem(SeedType.Wild, SignpostSpot + new Vector3(0f, BackBoardHeight, 0f), ItemKind.PageBack) { Key = "back" });
@@ -364,9 +357,9 @@ public class SeedStore
     }
 }
 
-public enum ItemKind { Jar, Sack, Feeder, Ledger, PageBack, PageNext }
+public enum ItemKind { Jar, Sack, Feeder, PageBack, PageNext }
 
-// One thing in the store you can click: a jar or sack of seed, a feeder, or a control (the ledger, a page arrow).
+// One thing in the store you can click: a jar or sack of seed, a feeder, or a control (a page arrow).
 // A sack holds five jars' worth of seed for the price of four.
 public class ShelfItem
 {
@@ -393,7 +386,7 @@ public class ShelfItem
 
     public bool IsSack => Kind == ItemKind.Sack;
     public bool IsFeeder => Kind == ItemKind.Feeder;
-    public bool IsControl => Kind >= ItemKind.Ledger;
+    public bool IsControl => Kind >= ItemKind.PageBack;
     public bool OnShelf => RestockTimer <= 0f;
     public float Amount => IsSack ? SackAmount : JarAmount;
     public string KindName => Kind.ToString();
@@ -416,7 +409,6 @@ public class ShelfItem
     public string Title => Kind switch
     {
         ItemKind.Feeder => $"the {Feeders.Get(Feeder).Name}",
-        ItemKind.Ledger => "the ledger",
         ItemKind.PageBack or ItemKind.PageNext => "the page arrow",
         _ => $"a {KindName.ToLower()} of {Seeds.Get(Seed).Name}",
     };
@@ -427,7 +419,6 @@ public class ShelfItem
     {
         ItemKind.Sack => 0.17f,
         ItemKind.Feeder => (Feeder == FeederStyle.Tube ? 0.5f : 0.2f) * ModelToStore,
-        ItemKind.Ledger => 0.03f,
         ItemKind.PageBack or ItemKind.PageNext => 0f,
         _ => 0.12f,
     };
@@ -435,7 +426,6 @@ public class ShelfItem
     {
         ItemKind.Sack => 0.18f,
         ItemKind.Feeder => (Feeder == FeederStyle.Tube ? 0.26f : 0.4f) * ModelToStore,
-        ItemKind.Ledger => 0.16f,
         ItemKind.PageBack or ItemKind.PageNext => 0.11f,
         _ => 0.13f,
     };

@@ -22,7 +22,7 @@
 #   # at the start of a line   a comment, ignored.
 #
 # Rule for writing pages: plain words, for players. Say what things are, what tends to cause what, and what to do.
-# Numbers only where the game shows them too (prices, the ledger's rate, counts on screen) or where they are part of
+# Numbers only where the game shows them too (prices, counts on screen) or where they are part of
 # the design (five days to a season). No odds, thresholds or tuning numbers: those change and live in the code.
 # Flavor goes in names, not in the instructions (vision.md, Readability rule). Describe how something looks only when
 # it helps the player find or recognize it ("the red power button" yes, "a rose glow into warm gold" no). Keep it
@@ -178,7 +178,7 @@ The Esc menu's Accessibility page has two settings. Both are kept with your othe
 Off, red-weak (protanopia), green-weak (deuteranopia) or blue-weak (tritanopia). The aid works over the whole screen, menus and panels included: it shifts the colors that kind of eye mixes up into ones it can tell apart, so the seed bags, the hologram and the bird colors stay different from each other. Pick the one that matches your eyes; if you are not sure, try each and keep the one where the seed bags' colored stripes look most different.
 
 ## Text size
-100%, 125% or 150%. It changes the [[panels|side columns]] (the bucket, the stats, the map), the bird and feeder cards, the Esc menu and the tool windows. The side columns grow only as far as the window has room, so a small window shows them a little smaller than asked; fullscreen gives them the most room. When the Esc menu would not fit, its buttons go into two columns. Labels on things in the room (the pedestal, the radio, price tags and the ledger) stay as they are.
+100%, 125% or 150%. It changes the [[panels|side columns]] (the bucket, the stats, the map), the bird and feeder cards, the Esc menu and the tool windows. The side columns grow only as far as the window has room, so a small window shows them a little smaller than asked; fullscreen gives them the most room. When the Esc menu would not fit, its buttons go into two columns. Labels on things in the room (the pedestal, the radio and price tags) stay as they are.
 
 ## Keyboard
 Birb Cube is played with the mouse: picking birds, pouring seed and turning the cube all need it. The keyboard has shortcuts (see [[controls]]), but there is no way to play with the keyboard alone. The [[menu|Esc menu]], this Accessibility page included, can be used from the keyboard.
@@ -522,7 +522,7 @@ Some calls have a reason: two notes from a [[regulars|regular]] that is back, on
 == records | Records | Birds
 @info Kept: The last few things a bird lived through
 @cat Birds, Events
-@see card, hawk, murmuration
+@see card, hawk
 Each bird keeps a short record of what has happened to it, shown at the bottom of its [[card]] with the day: "Froze under the Hawk's Shadow, day 4". A regular brings its record back with it.
 
 == species | Species | Species
@@ -698,7 +698,7 @@ Birds also remember where they ate your seed: see [[spots]].
 @info Shown: The right column
 @info Spent at: The Gilded Granary
 @cat Feathers and the store
-@see granary, ledger, species
+@see granary, species
 Feathers are what you pay with at the [[granary]]. A bird that finishes a full meal sometimes drops one of its own. It lies on the ground until it fades. Out of view it does not fade: it waits, shown as a small diamond on the map, for up to about ten minutes. Click it to pick it up. The log says whose it was, for example "Collected an Ember Plume (Common)".
 
 Each feather counts by its species' rarity:
@@ -716,7 +716,7 @@ The right column lists each kind once you have collected your first, with a coun
 @info Open: The SHOP side of the rocker
 @info Pays in: Feathers
 @cat Feathers and the store
-@see feathers, seed, feeders, ledger, lure
+@see feathers, seed, feeders, lure
 The Gilded Granary is a small open-air market the cube can show in place of the garden: four stalls with striped awnings around a lantern pole. Turn it like the garden to look at it from any side. Flip the rocker on the [[deck|control deck]] to SHOP; flip it to BIRB to go back, or click the Garden Cam in the right column.
 
 ## The stalls
@@ -730,23 +730,12 @@ Click a jar or sack to see its price tag, with Buy and Cancel. Bought seed goes 
 The two [[feeders]] stand on the paving at the left and right, between the stalls.
 
 ## The counter
-A birb sits behind the counter and watches what you look at. Each [[seasons|season]] has its own shopkeeper, who stays until the next season begins, even if you close the game in between. The ledger book on the counter opens the [[ledger]], for trading feathers.
+A birb sits behind the counter and watches what you look at. Each [[seasons|season]] has its own shopkeeper, who stays until the next season begins, even if you close the game in between.
 
 ## The lure crate
 The crate by the counter holds a jar of a rare bird's lure seed for 90 Common Feathers, or a mix worth as much: something to save up for. See [[lure]].
 
 When it is night in the garden, the lantern and the strings of lights over the stalls come on.
-
-== ledger | The ledger | Feathers and the store
-@image shot:store-night
-@caption The Gilded Granary lamp-lit at night
-@info Where: The book on the store's counter
-@info Rate: 3 feathers for 1 of the next kind up
-@cat Feathers and the store
-@see feathers, granary
-Click the ledger book on the [[granary|Gilded Granary's]] counter to trade feathers between neighboring kinds: 3 Common Feathers for 1 Uncommon, 3 Uncommon for 1 Rare, or the other way, 1 for 3. Pick a trade from the list, then press Trade. Only kinds you have already collected are offered.
-
-When a price tag says you are short, the ledger may help.
 
 == lure | Lure seed | Feathers and the store
 @info Example: Blue Barley, for the Frostcrest
@@ -755,7 +744,7 @@ When a price tag says you are short, the ledger may help.
 @see frostcrest, granary, seed
 A rare species can't be drawn by ordinary seed. Each rare species has a lure seed, and until one of its birds has been seen in the cube, only that seed draws it. The [[frostcrest]]'s lure is Blue Barley.
 
-Since you can't have its Rare Feathers before you have met it, the store sells the lure on the crate by the counter for 90 Common Feathers. Any mix pays: an Uncommon Feather counts as 3, the same as at the [[ledger]], so trading first gains nothing. If a feather is worth more than what is left to pay, you get the difference back in Common Feathers. Once you hold a Rare Feather, the lure gets a stall like any other seed, priced in Rare Feathers.
+Since you can't have its Rare Feathers before you have met it, the store sells the lure on the crate by the counter for 90 Common Feathers. Any mix pays: an Uncommon Feather counts as 3, and a Rare one as 9. If a feather is worth more than what is left to pay, you get the difference back in Common Feathers. Once you hold a Rare Feather, the lure gets a stall like any other seed, priced in Rare Feathers.
 
 Pour the lure seed and wait. A lured bird flies straight in. Once one has been spotted, the species also comes for its other seeds.
 
@@ -763,11 +752,11 @@ Pour the lure seed and wait. A lured bird flies straight in. Once one has been s
 @info Events: Big, Gift and Small
 @info Danger: None
 @cat Events
-@see hawk, murmuration, windfall
+@see hawk, windfall
 Every so often something happens in the garden. The Storyteller paces these events: a quiet stretch, a small event, quiet again, a bigger one, then a guaranteed rest. Only one happens at a time.
-- Big: the [[hawk|Hawk's Shadow]] and the [[murmuration|Murmuration]].
+- Big: the [[hawk|Hawk's Shadow]].
 - Gift: the [[windfall|Windfall]].
-Events fit the moment: no hawk at night, no murmuration without seed on the ground, and a quiet garden leans toward gifts while a crowded one leans toward the big events. They never get harsher as your garden grows, and you never have to respond to one. While you watch, they tend to happen where you are looking; while you are away, they still happen and are logged.
+Events fit the moment: there is no hawk at night, and a windfall comes only by day. They never get harsher as your garden grows, and you never have to respond to one. While you watch, they tend to happen where you are looking; while you are away, they still happen and are logged.
 
 Birds react to events by their [[traits]], and remember them in their [[records]]. A short label in the cube names an event as it starts.
 
@@ -786,17 +775,6 @@ A hawk's shadow crosses the garden in a straight line. It is the only danger in 
 One of the birds close together gives a sharp call. When a frozen bird relaxes, it shakes itself and fluffs up.
 
 Birds that scattered fly back near their homes one by one, about half a minute after the shadow has passed. Hawks come 45 minutes or more apart. Each bird that reacted gets a line in its [[records|record]].
-
-== murmuration | Murmuration | Events
-@image shot:murmuration
-@caption A flock sweeping in for the seed
-@info Kind: Big event
-@info Needs: Seed on the ground
-@cat Events
-@see storyteller, seed
-A big flock of one common species flies in from one side, eats the seed on the ground, and leaves together a minute or so later, or as soon as its seed is gone. The more seed is lying about, the bigger the flock. The species is the one the seed on the ground draws most.
-
-Flock birds aren't individuals: no names, no chat lines, no feathers, and they never become regulars. Garden birds that watched from close by get a line in their [[records|record]].
 
 == windfall | Windfall | Events
 @info Kind: Gift

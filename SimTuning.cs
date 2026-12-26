@@ -74,7 +74,7 @@ public class SimTuning
     public float StoryPace = 1f;                   // times as often as below; 0 turns events off
     public float StoryQuietMinutes = 5f;           // sim minutes of quiet before each beat (give or take 30%)
     public float StoryRestMinutes = 10f;           // the longer rest after a Big beat (give or take 20%)
-    public float BigCooldownMinutes = 20f;         // at least this long between two Big events (hawk, murmuration)
+    public float BigCooldownMinutes = 20f;         // at least this long between two Big events (the hawk)
     public float GiftCooldownMinutes = 6f;         // and between two Gifts or Small ones
 
     // How much of the regrowth the given season allows (1 is the plain rate).

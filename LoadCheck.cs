@@ -126,6 +126,13 @@ public static class LoadCheck
             save["Seed"]!.AsArray().First(pile => pile!["Layers"]!.AsArray().Count > 0)!["Layers"]!.AsArray().Add(new JsonObject { ["Seed"] = "Sunflower", ["Amount"] = 1, ["Age"] = 0 }),
             () => Describe() == gardenIs);
 
+        Changed("a passing flock saved before 5.95 is gone, the garden's birds stay", save =>
+        {
+            JsonNode passing = FirstBird(save).DeepClone();
+            passing["Flock"] = true;
+            save["Birds"]!.AsArray().Add(passing);
+        }, () => Describe() == gardenIs);
+
         // Told, and the file as it was is kept, since the next save no longer holds what was left out
         string changed = Change(save => save["Feeders"]!.AsArray().Add(FeederAt("Dome", 9f)));
         Start(changed);

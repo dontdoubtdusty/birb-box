@@ -181,15 +181,10 @@ public partial class Bird
 
             if (Hunger >= Nature.FullAt)
             {
-                if (ateYoursThisMeal && !FlockMember) LearnSpot(TargetFood.Position);    // you fed it here (Bird.Spots.cs)
+                if (ateYoursThisMeal) LearnSpot(TargetFood.Position);    // you fed it here (Bird.Spots.cs)
                 TargetFood = null;
                 State = BirdState.Wandering;
                 SetHome(Position);
-                if (FlockMember)
-                {
-                    ArriveHungry();    // a passing flock strips the seed: it never stays full, and leaves no feathers
-                    return;
-                }
                 if (Rng.Chance(SimTuning.Now.FeatherDropChance * Species.FeatherTier.DropFactor * Nature.FeatherDrop * (IsNamed || Visits > 1 ? RegularFeatherBonus : 1f)))
                 {
                     World.Instance.AddEntity(new Feather(Position + new Vector3(0, 0.3f, 0), Species));
