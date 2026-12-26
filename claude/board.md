@@ -23,6 +23,10 @@
   - [ ] Checks: nothing floats or sinks, clicks on slopes, nobody walks the deep middle, draw ms
 
 ## Needs testing
+- **The DDD radio, the new mug, no TV** `radiomug` [Look, Room, Sound]: 5.93.0 and 5.94.0 (2026-12-26). Picks and the owner's words: `decisions.md`, 2026-12-26. Shots scenes `radio` and `deck`. The shelved TV: `shelved/README.md`.
+  - [ ] Turn the radio on and press station forward and back a few times. Does the needle swing to each station, and does the sound follow?
+  - [ ] From your chair, can you read the radio's buttons and dial well enough to use them?
+  - [ ] Look at the mug on the table. Do you like the print, the coffee and the thinner steam?
 - **New crest, power button and icon; off means off** `crestlogo` [Look, Room, Simulation]: 5.88.0 (2026-12-25). Owner's words and picks: `decisions.md`, 2026-12-25. One shape file, `resources/crest.svg`.
   - [x] Switch the cube off while birds are about, wait a minute, switch it on: everything stood still and it was silent while off
   - [ ] Switch it off during rain or right after a clap of thunder: the sound fades within about a second
@@ -44,9 +48,6 @@
 - **Video clips** `clips` [Tools]: 5.87.0, Birb Engine `ClipRecorder`; planned clips `--run film` (`FilmRun.cs`).
   - [x] Press Shift+F10, play a little, press F10. Are there two new files in your Videos folder, under Birb Cube, and did the game stay smooth?
   - FAILED, the Tony Stark clip (owner, in game, 2026-12-25, no note): film it again. It needs restaging.
-- **Hand and cube gone after Alt+Tab** `alttab` [Bug, Hands]: owner, 2026-12-23: switched away from the room before the first click; back again, no hand on the power button (it still showed on the ring) and no cube. NOT fixed, cause unknown: 12 tries on 5.73.0 (real Alt+Tab, lost focus, minimized, during the splash and in the room) all worked. 5.74.0 adds the F8 bug report (`BugKey.cs`), whose state lines tell a wrong pointer position from something blocking the mouse.
-  - Marked Pass on 2026-12-25 without a note, but nothing was fixed, so the card stays open (Claude's suggestion).
-  - [ ] Only if it happens again: the hand or the cube is gone after you switch back to the game. Keep the pointer on the red button, press F8, then Enter. Leave this unmarked until then.
 
 ## Up next
 

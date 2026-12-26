@@ -31,9 +31,7 @@ public partial class GameEngine
         drawPhases.Begin();
         Raylib.BeginDrawing();
             Color accent = Palette.ToColor(Renderer.HoloColor);
-            TableSet.PrepareDraw();    // the TV paints its screen before the 3D passes
-            drawPhases.Mark("TV screen");
-            Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Designer, TableSet, Projector, Hands, Rocker);
+            Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Designer, Radio, Projector, Hands, Rocker);
             drawPhases.Mark("renderer");
             if (!HideUi) DrawPanels(accent);
             else Tips.Close();
@@ -96,7 +94,7 @@ public partial class GameEngine
         UiSpace.End();
         Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
         Ledger.Draw(Store, Camera.HologramCamera, accent);    // and the ledger's to the book
-        TableSet.DrawLabel(Camera.Camera, accent);
+        Radio.DrawLabel(Camera.Camera, accent);
         UiSpace.Begin();
             if (!Menu.IsOpen && !Designer.IsOpen) ClickNotes.Draw(accent);    // after the tag and ledger, so neither covers it
         UiSpace.End();
@@ -105,7 +103,7 @@ public partial class GameEngine
         ImGuiHost.Begin();    // fed from Birb Engine Input, so a replay drives the ImGui windows too
             // Not under the checklist either: ImGui reads the mouse itself, so its windows would take the list's clicks
             if (!Menu.IsOpen && !Designer.IsOpen && !Checks.IsOpen) UI.Draw(this);
-            if (!Menu.IsOpen && !Designer.IsOpen && !Checks.IsOpen && OnTable == TableSetKind.Radio) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
+            if (!Menu.IsOpen && !Designer.IsOpen && !Checks.IsOpen) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
             if (!Menu.IsOpen) Designer.DrawWindow(this);
         ImGuiHost.End();
         drawPhases.Mark("ImGui");

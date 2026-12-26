@@ -152,15 +152,19 @@ public class RadioPlayer
         }
     }
 
-    // The next button: skips to the next song on a folder station. Live web stations can't be skipped.
-    public void NextTrack()
+    // The back and forward buttons: moves the needle to the next station up (1) or down (-1) the dial, and round to the
+    // other end after the last one. Works while switched off too. Skips folders where nothing will play.
+    public void StepStation(int direction)
     {
-        if (!On || current == null || current.IsWeb || current.Dead) return;
-        StopDecoder();
-        current.StartNextSong(Now);
+        const float SameSpot = 0.0005f;    // closer than this counts as already there
+        bool on = On;
+        StopPreview();
+        SetOn(on);    // leaving a preview may have switched it off
+        List<RadioStation> playable = stations.Where(s => !s.Dead).OrderBy(s => s.Position * direction).ToList();
+        if (playable.Count == 0) return;
+        RadioStation next = playable.Find(s => (s.Position - Tuning) * direction > SameSpot) ?? playable[0];
+        Tuning = next.Position;
     }
-
-    public bool CanSkip => current != null && !current.IsWeb;
 
     // ---------------- PREVIEW ----------------
 

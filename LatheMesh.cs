@@ -9,7 +9,8 @@ using Raylib_cs;
 public static class LatheMesh
 {
     // bake: an optional move applied to every vertex and normal before upload (for example, laying the spin axis down).
-    public static Model Build(Vector2[] profile, int segments, Shader shader, Matrix4x4? bake = null)
+    // smooth: shade gentle bends along the profile round (sharp ones stay sharp); without it every band is flat.
+    public static Model Build(Vector2[] profile, int segments, Shader shader, Matrix4x4? bake = null, bool smooth = false)
     {
         int bands = profile.Length - 1;
         Mesh mesh = new Mesh
@@ -34,8 +35,8 @@ public static class LatheMesh
         for (int b = 0; b < bands; b++)
         {
             Vector2 p0 = profile[b], p1 = profile[b + 1];
-            // The band's slope turned a quarter to the right: its normal as (outward, up)
-            Vector2 n = Vector2.Normalize(new Vector2(p1.Y - p0.Y, -(p1.X - p0.X)));
+            Vector2 n = BandNormal(profile, b);
+            Vector2 n0 = smooth ? Blend(n, profile, b - 1) : n, n1 = smooth ? Blend(n, profile, b + 1) : n;    // at the band's two ends
 
             for (int s = 0; s < segments; s++)
             {
@@ -43,9 +44,10 @@ public static class LatheMesh
                 {
                     float angle = (s + cornerAngle[k]) * MathF.Tau / segments;
                     Vector2 p = cornerPoint[k] == 0 ? p0 : p1;
+                    Vector2 bend = cornerPoint[k] == 0 ? n0 : n1;
                     float c = MathF.Cos(angle), sn = MathF.Sin(angle);
                     vertices[v] = new Vector3(c * p.X, p.Y, sn * p.X);
-                    normals[v] = new Vector3(c * n.X, n.Y, sn * n.X);    // smooth around, flat along the profile
+                    normals[v] = new Vector3(c * bend.X, bend.Y, sn * bend.X);    // always smooth around
                     if (bake is Matrix4x4 m)
                     {
                         vertices[v] = Vector3.Transform(vertices[v], m);
@@ -60,5 +62,21 @@ public static class LatheMesh
         Model model = Raylib.LoadModelFromMesh(mesh);
         Raylib.SetMaterialShader(ref model, 0, ref shader);
         return model;
+    }
+
+    // A band's slope turned a quarter to the right: its normal as (outward, up).
+    private static Vector2 BandNormal(Vector2[] profile, int band)
+    {
+        Vector2 along = profile[band + 1] - profile[band];
+        return Vector2.Normalize(new Vector2(along.Y, -along.X));
+    }
+
+    // A band's normal where it meets a neighbor: halfway between the two if the bend is gentle, else its own.
+    private static Vector2 Blend(Vector2 normal, Vector2[] profile, int neighbor)
+    {
+        const float SharpestSmooth = 0.75f;    // cosine of the sharpest bend still shaded round (about 40 degrees)
+        if (neighbor < 0 || neighbor >= profile.Length - 1) return normal;
+        Vector2 other = BandNormal(profile, neighbor);
+        return Vector2.Dot(normal, other) < SharpestSmooth ? normal : Vector2.Normalize(normal + other);
     }
 }

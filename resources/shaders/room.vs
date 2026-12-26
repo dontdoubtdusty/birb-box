@@ -13,7 +13,7 @@ uniform mat4 matModel;
 uniform mat4 matNormal;
 
 out vec3 fragPosition;
-out vec3 fragNormal;
+centroid out vec3 fragNormal;    // centroid: read inside the triangle, or smooth edges get white specks
 out vec3 objPosition;
 out vec2 skinMask;
 

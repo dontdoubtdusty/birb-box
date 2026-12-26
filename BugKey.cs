@@ -64,7 +64,7 @@ public static class BugKey
         ImGuiNET.ImGuiIOPtr io = ImGuiNET.ImGui.GetIO();
         return $"blocked by: ImGui {io.WantCaptureMouse}, tip {engine.Tips.Covers(UiSpace.Mouse)}, card {engine.Hud.IsMouseOver(engine)}, " +
                $"side columns {engine.Sides.IsMouseOver()}, price tag {engine.Tag.IsMouseOver(engine.Store)}, ledger {engine.Ledger.IsMouseOver()}, " +
-               $"radio or TV {engine.TableSet.UsingMouse}, room hidden {engine.Camera.RoomHidden}, menu {engine.Menu.IsOpen}, " +
+               $"radio {engine.Radio.UsingMouse}, room hidden {engine.Camera.RoomHidden}, menu {engine.Menu.IsOpen}, " +
                $"ImGui keyboard {io.WantCaptureKeyboard}, ring turning {engine.Camera.IsTurning}, holding {engine.Camera.IsHolding}";
     }
 
@@ -87,7 +87,7 @@ public static class BugKey
     private static string World(GameEngine engine)
     {
         return $"world: day {engine.Clock.Days:0.00}, hour {engine.Clock.Hour:0.0}, birds {engine.World.GetAllEntities<Bird>().Count()}, " +
-               $"paused {engine.Paused}, speed {engine.SimSpeed:0.##}, on the table {engine.OnTable}, running for {Raylib.GetTime():0} s";
+               $"paused {engine.Paused}, speed {engine.SimSpeed:0.##}, running for {Raylib.GetTime():0} s";
     }
 
     // Windows' own idea of where the pointer is, in screen pixels.

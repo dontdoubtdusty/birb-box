@@ -5,7 +5,7 @@ using BirbEngine;
 // The room the Birb Cube sits in: a cabin on a space station during the night cycle.
 // A dark dining table with a woven runner, a chair at each end, and a panelled back wall
 // with a wide window, two warm lamps and the Royal Guild of Fowlers' crest.
-// The things sitting on the table (mug, books, candle holder...) are in TableProps; the radio or TV beside the pedestal is in Radio and Tv (see ITableSet).
+// The things sitting on the table (mug, books, candle holder...) are in TableProps; the radio beside the pedestal is in Radio.
 //
 // It's drawn straight to the screen first; the hologram scene is laid over it afterward,
 // so nothing in here can appear in front of the pedestals. It never turns with the hologram.
@@ -53,7 +53,6 @@ public class Backdrop
     private int locLampSpot, locLampLight;
     private int locViewPos, locMaterial, locDissolve;
     private int locHoloLight, locHoloLightColor, locLensLight, locLensLightColor, locWellRadius;
-    private int locScreenLight, locScreenFacing, locScreenLightColor;
     public UnitShapes Shapes { get; } = new UnitShapes();
     public TableProps Props { get; } = new TableProps();
     private Model[] crest = null!;    // the ring and the bird
@@ -75,17 +74,13 @@ public class Backdrop
         locLensLight = Raylib.GetShaderLocation(roomShader, "lensLight");
         locLensLightColor = Raylib.GetShaderLocation(roomShader, "lensLightColor");
         locWellRadius = Raylib.GetShaderLocation(roomShader, "wellRadius");
-        locScreenLight = Raylib.GetShaderLocation(roomShader, "screenLight");
-        locScreenFacing = Raylib.GetShaderLocation(roomShader, "screenFacing");
-        locScreenLightColor = Raylib.GetShaderLocation(roomShader, "screenLightColor");
-        SetScreenLight(Vector3.Zero, Vector3.UnitZ, Vector3.Zero);
         Raylib.SetShaderValue(roomShader, Raylib.GetShaderLocation(roomShader, "tableY"), TableY, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(roomShader, Raylib.GetShaderLocation(roomShader, "floorY"), FloorY, ShaderUniformDataType.Float);
         SetMaterial(RoomMaterial.Paint);
         SetDissolve(0f);
 
         Shapes.Load(roomShader);
-        Props.Load();
+        Props.Load(roomShader);
         crest = CrestShape.MakeRelief(CrestSize, CrestDepth, CrestBevel, roomShader);
         Space.Load(PlanetLook.ForTools());    // the player's own is picked once the settings are read (GameEngine.Run)
     }
@@ -138,15 +133,6 @@ public class Backdrop
 
     // The Birb Cube's own light on the room: where it comes from and how bright (color times power; black when off).
     // Set once a frame, before the room and the pedestal are drawn (see room.fs).
-    // A TV screen's light on the room: where it comes from, which way the screen faces (no light behind it),
-    // and how bright (black for none). Set once a frame by the set on the table, before the room is drawn.
-    public void SetScreenLight(Vector3 light, Vector3 facing, Vector3 color)
-    {
-        Raylib.SetShaderValue(roomShader, locScreenLight, light, ShaderUniformDataType.Vec3);
-        Raylib.SetShaderValue(roomShader, locScreenFacing, facing, ShaderUniformDataType.Vec3);
-        Raylib.SetShaderValue(roomShader, locScreenLightColor, color, ShaderUniformDataType.Vec3);
-    }
-
     public void SetProjectorLights(Vector3 holoLight, Vector3 holoColor, Vector3 lensLight, Vector3 lensColor, float wellRadius)
     {
         Raylib.SetShaderValue(roomShader, locHoloLight, holoLight, ShaderUniformDataType.Vec3);
@@ -156,7 +142,7 @@ public class Backdrop
         Raylib.SetShaderValue(roomShader, locWellRadius, wellRadius, ShaderUniformDataType.Float);
     }
 
-    public void Draw(Camera3D camera, float pedestalRadius, ITableSet tableSet)
+    public void Draw(Camera3D camera, float pedestalRadius, Radio radio)
     {
         Raylib.ClearBackground(new Color(8, 10, 16, 255));    // also clears depth, so the room sorts itself correctly
         Raylib.SetShaderValue(roomShader, locViewPos, camera.Position, ShaderUniformDataType.Vec3);
@@ -169,21 +155,22 @@ public class Backdrop
             DrawRunner();
             DrawChairs();
             Props.Draw(this);
-            tableSet.Draw(this);
+            radio.Draw(this);
 
-            // Soft shadows on the table under the pedestal and the radio or TV
+            // Soft shadows on the table under the pedestal, the radio and the mug
             Rlgl.DrawRenderBatchActive();
             Rlgl.DisableDepthMask();
             Rlgl.DisableBackfaceCulling();
             Color shadow = new Color(0, 0, 0, 255);
             DrawSoftDisc(new Vector3(0, TableY + 0.02f, 0), pedestalRadius * 1.1f, pedestalRadius * 1.6f, shadow, 0.55f);
-            DrawSoftDisc(tableSet.ShadowCenter, tableSet.ShadowRadius, tableSet.ShadowRadius * 1.73f, shadow, 0.4f);
+            DrawSoftDisc(radio.ShadowCenter, radio.ShadowRadius, radio.ShadowRadius * 1.73f, shadow, 0.4f);
+            DrawSoftDisc(TableProps.MugSpot + new Vector3(0, 0.02f, 0), TableProps.MugShadowRadius, TableProps.MugShadowRadius * 2f, shadow, 0.55f);
 
-            // Warm glow on the wall around each lamp, and around the radio's dial or the TV's glass
+            // Warm glow on the wall around each lamp, and on the radio's face
             Raylib.BeginBlendMode(BlendMode.Additive);
                 DrawWallGlow(LampLeft, 5f, LampGlow);
                 DrawWallGlow(LampRight, 5f, LampGlow);
-                tableSet.DrawGlow();
+                radio.DrawGlow();
             Raylib.EndBlendMode();
             Rlgl.DrawRenderBatchActive();
             Rlgl.EnableBackfaceCulling();

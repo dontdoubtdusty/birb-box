@@ -187,7 +187,7 @@ public class HologramRenderer
 
     // While the Birb Designer is open, its birb is drawn in place of the world's food, feathers and birds.
     public void Draw(HoloCamera holoCamera, ViewWindow view, BoxMode mode, SeedStore store, Bird? selected, Bird? hovered,
-                     BirbDesigner designer, ITableSet tableSet, Projector projector, Hands hands, Rocker rocker)
+                     BirbDesigner designer, Radio radio, Projector projector, Hands hands, Rocker rocker)
     {
         Phases.Begin();
         int width = Raylib.GetRenderWidth();
@@ -276,11 +276,10 @@ public class HologramRenderer
         Vector3 lens = Pedestal.LensSpot();
         Vector3 holoLight = new Vector3(0f, holoCamera.HoloFloorY + HoloLightHeight * holoCamera.HoloScale, 0f);
         Backdrop.SetProjectorLights(holoLight, HoloColor * projector.Cube, lens, HoloColor * projector.Beams, Pedestal.LightReach(view));
-        tableSet.LightRoom(Backdrop);    // the TV screen's light, or none
 
         // Standing in the garden the room has faded away completely, so only its haze is drawn
         if (immersion >= 0.999f) Raylib.ClearBackground(Color.Blank);
-        else Backdrop.Draw(roomCamera, Pedestal.HalfSize, tableSet);
+        else Backdrop.Draw(roomCamera, Pedestal.HalfSize, radio);
         Phases.Mark("room");
         if (ShowProjector && immersion < 0.999f)
         {

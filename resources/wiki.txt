@@ -159,7 +159,7 @@ Esc opens the menu and pauses the garden; closing it puts things back as they we
 - Resume: back to the game.
 - Wiki: opens this wiki in your browser.
 - Fullscreen or Windowed.
-- Settings: volumes (master, the hologram's hum, birds, effects), your [[cabin|hands]] (color and vitiligo), fullscreen type, name tags (birds you named, all birds, or off), hologram quality (high, medium, low), lightning glow (soft, faint, off), and what stands on the table beside the cube: the [[radio]] or the [[tv|TV]].
+- Settings: volumes (master, the hologram's hum, birds, effects), your [[cabin|hands]] (color and vitiligo), fullscreen type, name tags (birds you named, all birds, or off), hologram quality (high, medium, low), and lightning glow (soft, faint, off).
 - Accessibility: a colorblind aid and the text size; see [[accessibility]].
 - Controls: the list of keys and clicks.
 - New world: starts over with fresh ground, a new pond and creek, and no birds. It asks first. Your settings stay.
@@ -178,7 +178,7 @@ The Esc menu's Accessibility page has two settings. Both are kept with your othe
 Off, red-weak (protanopia), green-weak (deuteranopia) or blue-weak (tritanopia). The aid works over the whole screen, menus and panels included: it shifts the colors that kind of eye mixes up into ones it can tell apart, so the seed bags, the hologram and the bird colors stay different from each other. Pick the one that matches your eyes; if you are not sure, try each and keep the one where the seed bags' colored stripes look most different.
 
 ## Text size
-100%, 125% or 150%. It changes the [[panels|side columns]] (the bucket, the stats, the map), the bird and feeder cards, the Esc menu and the tool windows. The side columns grow only as far as the window has room, so a small window shows them a little smaller than asked; fullscreen gives them the most room. When the Esc menu would not fit, its buttons go into two columns. Labels on things in the room (the pedestal, the radio, the TV, price tags and the ledger) stay as they are.
+100%, 125% or 150%. It changes the [[panels|side columns]] (the bucket, the stats, the map), the bird and feeder cards, the Esc menu and the tool windows. The side columns grow only as far as the window has room, so a small window shows them a little smaller than asked; fullscreen gives them the most room. When the Esc menu would not fit, its buttons go into two columns. Labels on things in the room (the pedestal, the radio, price tags and the ledger) stay as they are.
 
 ## Keyboard
 Birb Cube is played with the mouse: picking birds, pouring seed and turning the cube all need it. The keyboard has shortcuts (see [[controls]]), but there is no way to play with the keyboard alone. The [[menu|Esc menu]], this Accessibility page included, can be used from the keyboard.
@@ -205,8 +205,8 @@ Time does not pass while the game is closed; you come back to the hour you left.
 @caption The table, the cube and the window behind
 @info Place: A small cabin on a spaceship
 @cat The cabin
-@see puck, deck, radio, tv
-You sit at a table in a small cabin on a spaceship, with a window onto the stars behind it. On the table are Birb Cube, the [[radio]] or the [[tv|TV]], and a few odds and ends.
+@see puck, deck, radio
+You sit at a table in a small cabin on a spaceship, with a window onto the stars behind it. On the table are Birb Cube, the [[radio]], and a few odds and ends.
 
 Day, night, rain and storms happen only inside the cube; the cabin stays the same.
 
@@ -249,21 +249,12 @@ The control deck is the black and wood console on the table in front of the cube
 @info Plays: Your music and web radio
 @info Dial: FM, 88 to 108
 @cat The cabin, Sound
-@see tv, cabin
-The radio beside the cube plays two kinds of station.
+@see cabin, deck
+The radio beside the cube is a walnut ball with a glowing dial across its face, made by DDD: their mark sits in brass at the bottom. It plays two kinds of station.
 - Folder stations: each sub-folder of the Radio folder next to the game is a station playing your own songs. Stations keep playing while you are tuned away, so you tune in partway through a song. A station.txt inside can set its name and frequency.
-- Web stations: live internet radio. Click the radio's tuning window to open the station finder, where you search by name, genre or country (or paste a link), listen, and add stations to your dial. Your list is kept in my-stations.json in the Radio folder, with the version before it beside it.
+- Web stations: live internet radio. Click the radio's glowing dial to open the station finder, where you search by name, genre or country (or paste a link), listen, and add stations to your dial. Your list is kept in my-stations.json in the Radio folder, with the version before it beside it.
 
-Drag the knobs or use the wheel over them. Between stations you hear static. The radio plays quieter while the Esc menu is open and inside the [[holoview]].
-
-== tv | The TV | The cabin
-@info Plays: Public-domain shows and your videos
-@info Swap: Esc menu, Settings, On the table
-@cat The cabin, Sound
-@see radio
-The TV can stand in the radio's place (choose it in the [[menu|Esc menu's]] Settings). It has power, volume and channel buttons; the wheel over it sets the volume.
-
-Each channel is set in TV/channels.txt next to the game: a public-domain collection from the Internet Archive, or a folder of your own videos. Channels keep playing while you are away from them. Empty channels show static.
+From left to right, the controls are volume, station back, power, station forward and tuning. Station back and forward go to the next station on the dial, and round to the other end after the last one. Drag the knobs or use the wheel over them. The small green light over the power button is brighter the better a station comes in. Between stations you hear static. The radio plays quieter while the Esc menu is open and inside the [[holoview]].
 
 == panels | The side columns | The cabin
 @image shot:card

@@ -7,7 +7,6 @@ using BirbEngine;
 // Separate from the world save, so starting a New world keeps them.
 // Read once on start; written when the Esc menu closes and on quit.
 // Also holds the tools panel's numbers: the SimTuning values, the hologram look, and where the radio is tuned.
-// And which set is on the table (radio or TV) with the TV's volume and channel.
 public static class Settings
 {
     public const string FileName = "birbcube-settings.json";
@@ -88,9 +87,6 @@ public static class Settings
             EdgeStrength = engine.Renderer.EdgeStrength,
             LightningGlow = engine.Renderer.LightningGlow,
             RadioDial = engine.Radio.Player.Tuning,
-            OnTable = engine.OnTable,
-            TvVolume = engine.Tv.Volume,
-            TvChannel = engine.Tv.Channel,
             ColorVision = ColorFilter.Vision,
             TextSize = BirbEngine.TextSize.Scale,
             Planet = engine.Renderer.Backdrop.Space.Look.Colors.Name,
@@ -126,9 +122,6 @@ public static class Settings
         engine.Renderer.EdgeStrength = Math.Clamp(data.EdgeStrength, 0f, 2f);
         engine.Renderer.LightningGlow = Math.Clamp(data.LightningGlow, 0f, 1f);
         if (data.RadioDial is float dial) engine.Radio.Player.Tuning = Math.Clamp(dial, 0f, 1f);
-        engine.PutOnTable(data.OnTable);
-        engine.Tv.Volume = Math.Clamp(data.TvVolume, 0f, 1f);
-        engine.Tv.Channel = Math.Clamp(data.TvChannel, Tv.LowestChannel, Tv.HighestChannel);
         ColorFilter.Vision = Enum.IsDefined(data.ColorVision) ? data.ColorVision : ColorVision.Normal;
         BirbEngine.TextSize.Set(data.TextSize);
         engine.Renderer.Backdrop.Space.LastTime = data.Planet;
@@ -170,9 +163,6 @@ public class SettingsData
     public float EdgeStrength { get; set; } = 1f;     // ...and how strong
     public float LightningGlow { get; set; } = 1f;    // the lightning's glow (Esc menu Settings): 1 soft, 0.5 faint, 0 off
     public float? RadioDial { get; set; } = null;    // 0..1 along the dial; missing means the radio's own start
-    public TableSetKind OnTable { get; set; } = TableSetKind.Radio;    // the radio or the TV beside the pedestal
-    public float TvVolume { get; set; } = 0.4f;
-    public int TvChannel { get; set; } = 3;
     public ColorVision ColorVision { get; set; } = ColorVision.Normal;    // colorblind aid over the whole screen (Birb Engine ColorFilter)
     public float TextSize { get; set; } = 1f;                            // 1, 1.25 or 1.5 (Birb Engine TextSize): ImGui and the flat panels
     public string? Planet { get; set; } = null;                          // the planet outside the window (PlanetColors.Name), so the next start brings another

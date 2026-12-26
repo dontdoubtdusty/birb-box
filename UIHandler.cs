@@ -29,7 +29,6 @@ public class UIHandler
         "Click feeder: select (its card has Move)",
         "Store: click Garden Cam to go back",
         "Radio: click buttons, drag or scroll knobs",
-        "TV: click buttons, scroll over it for volume",
         "Tab: show/hide tools   F: fullscreen",
         "F1: wiki (opens in your browser)",
         "F8: report a bug   F9: screenshot   F10: record a clip (Shift: small copy too)",

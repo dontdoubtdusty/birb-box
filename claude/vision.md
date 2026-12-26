@@ -8,7 +8,7 @@ The player sits in a small cabin on a spaceship, at a table with Birb Cube: an i
 The player has hands and interacts directly. Anything that changes the hologram is done through physical buttons, dials and switches. Reading information (bird cards, tips, the log) may stay on screen; acting on the world is done in the room. The Birb Designer and the Tab tools panel are dev tools and exempt.
 
 ## Core pass (decided Nov 11)
-FOCUS: the TV (5.39) is the last extra for now. Everything below comes before more room, decoration or TV work.
+FOCUS: everything below comes before more room or decoration work. The TV (5.39) is shelved since 5.94.0.
 Why, what was rejected and when to revisit: `decisions.md`, Direction.
 - Session shape: tend and check in (see who's visiting, feed, fix, notice something new) plus shaping the garden.
 - Progress is carried by bird lives. Stakes stay gentle: neglected birds leave and regulars stop returning; nothing dies of neglect.
@@ -34,7 +34,7 @@ Why, what was rejected and when to revisit: `decisions.md`, Direction.
 - [Built] A glowing-edged volume with no solid walls. Ground, seed, food, birds.
 - [Built] The volume is a cube that floats just above a hollow pedestal. It turns with its contents like a turntable; the birds and the store share one turn, so the ring never jumps on a scene switch.
 - [Built] The pedestal is a dark varnished wood cabinet. Only the compass ring on top (N, W, S, E and the build name) is polished brass, the shiniest thing on it; small brass fittings (buttons, logo plaque, window frames) are set into the wood. To be replaced by the Halo Puck (below).
-- [Built 5.88.0] The mark is a crested cardinal in a ring open at the top, like a power sign (`resources/crest.svg`): cast in brass on the cabin wall, lit on the power button, printed on the mug, inlaid in the puck. The app icon is an Emberwing's head. It replaces the pixel face logo.
+- [Built 5.88.0] The mark is a crested cardinal in a ring open at the top, like a power sign (`resources/crest.svg`): cast in brass on the cabin wall, lit on the power button, inlaid in the puck. The app icon is an Emberwing's head. It replaces the pixel face logo, which lives on as the mark of DDD, the maker of the radio (5.94.0).
 - [Built] A lens behind the pedestal's logo throws four thin beams up to the cube's floor corners. The logo is the power button: it presses into the wood with a click, then the projector whirs up. The box starts off, and switching it on raises the cube out of the light.
 - [Built] One BIRB / SHOP rocker switch in the wood band under the ring, above the logo: black housing, brass bezel, amber cap, the lit side's word glowing in brass lettering. The hand presses it and it clicks over. Moves to the control deck (below).
 - [Built 5.79] The deck, rocker and day dial redone from photos of 1970s consoles and an amplifier switch: rounded ribs, a thick wood front, cheeks, a sunk panel; the rocker is one bent block of clear plastic with a lamp under the pressed end, in the hologram color; the dial sits deep behind glass. Choices: `decisions.md` (2026-12-23). The lines below describe where the controls are and what they do, which has not changed.
@@ -169,8 +169,8 @@ The player should be able to get attached to birds. Most birds you see should co
 - [Built] The seed bucket (left panel) is drawn as a see-through hologram bucket that fills with seed. Meant as an in-world object later.
 
 ## The cabin
-- [Built] A table with a mug, a child's drawing, a tablet, books and a candle, plus the radio beside the pedestal.
-- [Built] The radio plays your own music folders and live web stations; a station finder (clicking the radio's dial) searches for stations and puts them on the dial. It's an ImGui window for now; since it acts on the world, its home later is the tablet.
+- [Built] A table with a red diner mug ("I (cardinal heart) Birbs"), a child's drawing, a tablet, books and a candle, plus the radio beside the pedestal.
+- [Built 5.94.0] The radio is a simple walnut ball by DDD: old-time wood, brass and cloth in the shape of a small planet. It plays your own music folders and live web stations; a station finder (clicking the radio's dial) searches for stations and puts them on the dial. It's an ImGui window for now; since it acts on the world, its home later is the tablet.
 - [Planned] The opening (owner, 2026-12-12, "eventually"): a new game begins with the Birb Cube package arriving. You unbox it and assemble it with your hands, piece by piece, until a final satisfying click says it's done and the cube hums on. Until then a new world starts gently (design page, C7).
 - [Built 5.92] A big window behind the table onto space: a painted storybook sky (one violet band of stars, the rest nearly empty; it shifts a little as you move and otherwise moves at real speed, so it looks still) and a new planet every game start, turning slowly. Four kinds: gas giants, dead rock, ice, haze. Never a world like Earth. Why: `decisions.md`, 2026-12-25.
 - [Planned] After that, one at a time: a small moon passing in front and behind, then a rare cargo ship or comet.

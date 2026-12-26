@@ -5,7 +5,7 @@ using Raylib_cs;
 
 // The Birb Cube's mark: a crested cardinal standing in a ring that is open at the top, like the sign on a power button.
 // One file, resources/crest.svg, holds the shape for every place that shows it: the brass crest on the cabin wall
-// (Backdrop), the light on the power button (ControlDeck), the mug (TableProps) and the inlay on the puck (Pedestal).
+// (Backdrop), the light on the power button (ControlDeck) and the inlay on the puck (Pedestal).
 // To change the mark, replace that file (tools/make_crest.py makes it from a traced drawing).
 public static class CrestShape
 {

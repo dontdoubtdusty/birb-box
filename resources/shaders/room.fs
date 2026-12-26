@@ -15,10 +15,9 @@
 //  - dissolve (above 0) drops a dithered share of the pixels, to fade something out without see-through overlaps
 //  - the Birb Cube's own light while it's on: one light just above the cube's floor (lighting the well,
 //    the rim and the table nearby) and one at the projector lens, which only reaches inside the well
-//  - a TV screen's light when the TV is on the table and on: only in front of the screen
 
 in vec3 fragPosition;
-in vec3 fragNormal;
+centroid in vec3 fragNormal;
 in vec2 skinMask;            // the hands: x how much this is the palm side, y the vitiligo pattern, a patch above 0.5
 in vec3 objPosition;          // the spot in the part's own (unturned) space, in room units: where its surface detail is read
 
@@ -42,9 +41,6 @@ uniform vec3 holoLightColor;  // the hologram color times how far the cube is up
 uniform vec3 lensLight;       // the projector lens on the puck
 uniform vec3 lensLightColor;  // the hologram color times how lit the lens is
 uniform float wellRadius;     // the lens's light stays inside this distance from the puck's middle
-uniform vec3 screenLight;     // just in front of the TV's glass
-uniform vec3 screenFacing;    // the way the screen faces; nothing behind it is lit
-uniform vec3 screenLightColor;    // the picture's light (black when the TV is off or the radio is out)
 
 uniform vec3 lampSpot;        // the rocker: where its lamp sits, in the part's own space
 uniform vec3 lampLight;       // and its light (black when off)
@@ -75,7 +71,7 @@ const vec3 LampColor = vec3(1.0, 0.72, 0.42);
 const float LampReach = 11.0;
 const float HoloReach = 11.0;
 const float LensReach = 10.0;
-const float ScreenReach = 9.0;
+
 
 // SKIN: plain white light from the viewer's side and above, so the hands keep the color picked for them
 const float SkinShade = 0.42;                        // the parts turned away from it
@@ -395,13 +391,6 @@ void main()
     vec3 boxLight = holoLightColor * pointLight(holoLight, normal, HoloReach, 0.0)
                   + lensLightColor * pointLight(lensLight, normal, LensReach, 0.0) * insideWell;
     color += (s.albedo + 0.15) * boxLight * 1.6;
-
-    // The TV screen's light, only on what's in front of the glass
-    if (dot(screenLightColor, screenLightColor) > 0.0)
-    {
-        float ahead = smoothstep(-0.2, 0.6, dot(normalize(fragPosition - screenLight), screenFacing));
-        color += (s.albedo + 0.1) * screenLightColor * pointLight(screenLight, normal, ScreenReach, 0.2) * ahead * 1.6;
-    }
 
     // Skin leaves the room's colored light out altogether: its own color times a plain brightness, and a soft white shine
     if (material == Skin || material == Nail)

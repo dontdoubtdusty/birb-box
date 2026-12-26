@@ -9,7 +9,7 @@ using Raylib_cs;
 public class PauseMenu
 {
     private enum Page { Main, Settings, Hands, Accessibility, Controls, ConfirmQuit, ConfirmNewWorld }
-    private enum Choice { Resume, Designer, Wiki, Fullscreen, Settings, FullscreenType, NameTags, Hands, Rainbow, GroeningYellow, SkinTone, Quality, Lightning, TableSet, Accessibility, ColorAid, TextSize, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
+    private enum Choice { Resume, Designer, Wiki, Fullscreen, Settings, FullscreenType, NameTags, Hands, Rainbow, GroeningYellow, SkinTone, Quality, Lightning, Accessibility, ColorAid, TextSize, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
 
     public bool IsOpen { get; private set; }
     public bool QuitRequested { get; private set; }
@@ -303,7 +303,6 @@ public class PauseMenu
             case Choice.SkinTone: SetColoring(engine, HandColoring.Skin); break;
             case Choice.Quality: CycleQuality(engine.Renderer); break;
             case Choice.Lightning: CycleLightning(engine.Renderer); break;
-            case Choice.TableSet: engine.PutOnTable(engine.OnTable == TableSetKind.Radio ? TableSetKind.Tv : TableSetKind.Radio); break;
             case Choice.Accessibility: GoTo(Page.Accessibility, engine); break;
             case Choice.ColorAid: ColorFilter.Cycle(); break;
             case Choice.TextSize: BirbEngine.TextSize.Cycle(); break;
@@ -345,7 +344,6 @@ public class PauseMenu
                     (Choice.Hands, "Hands"),
                     (Choice.Quality, QualityLabel(engine.Renderer.Quality)),
                     (Choice.Lightning, LightningLabel(engine.Renderer.LightningGlow)),
-                    (Choice.TableSet, engine.OnTable == TableSetKind.Tv ? "On the table: TV" : "On the table: Radio"),
                     (Choice.Back, "Back"),
                 };
             case Page.Hands:

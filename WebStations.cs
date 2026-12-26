@@ -85,7 +85,6 @@ public class WebStations
 
     private readonly ConcurrentQueue<Action> finished = new();    // results from the background, run on the main thread
     private static readonly HttpClient http = MakeClient();
-    public static HttpClient Http => http;    // also used by the TV's channels (TvChannels), same user agent
     private static readonly object serverGate = new();
     private static Task<List<string>>? serverList;
     private static volatile string? server;                        // the server that last answered, tried first

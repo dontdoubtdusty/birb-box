@@ -149,9 +149,9 @@ public static class Assets
     private static string? sandbox;
 
     // Tool runs driven by input (record, replay, chaos): everything the game reads from or writes beside the project
-    // (save, settings, Designer birbs, species and recipes, radio and TV lists, screenshots) goes to this throwaway
+    // (save, settings, Designer birbs, species and recipes, radio lists, screenshots) goes to this throwaway
     // folder instead, so a random click on Save or a settings change never touches the player's files. The folder is
-    // emptied, then given copies of the species, recipes and birbs (the world needs them) and the radio and TV lists
+    // emptied, then given copies of the species, recipes and birbs (the world needs them) and the radio lists
     // (not the music). Call before the GameEngine is made.
     public static void UseSandbox(string folder)
     {
@@ -163,7 +163,6 @@ public static class Assets
             CopyFiles(source, Path.Combine(folder, "resources", kind), "*.json");
         }
         CopyFiles(Path.Combine(from, "Radio"), Path.Combine(folder, "Radio"), "*.json", "*.txt");
-        CopyFiles(Path.Combine(from, "TV"), Path.Combine(folder, "TV"), "*.txt");
         Directory.CreateDirectory(folder);
         sandbox = folder;
     }

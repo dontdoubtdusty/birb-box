@@ -60,7 +60,7 @@ public static class ColorsRun
             pairs.Add($"ledger-{name}.row-hovered", Palette.Text, Raylib.Fade(accent, 0.18f), false, Palette.CardFill, behind);
             pairs.Add($"ledger-{name}.disabled-button", Palette.DimText, Raylib.Fade(accent, 0.08f), false, Palette.CardFill, behind);
 
-            // Hover tags over the room (radio, TV): the plain panel
+            // Hover tags over the room (the radio): the plain panel
             pairs.Add($"room-tag-{name}.text", Palette.Text, Palette.PanelFill, false, behind);
             pairs.Add($"room-tag-{name}.header", accent, Palette.PanelFill, false, behind);
             pairs.Add($"menu-{name}.text", Palette.Text, Palette.PanelFill, false, MenuShade, behind);

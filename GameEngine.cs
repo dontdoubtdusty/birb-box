@@ -11,7 +11,7 @@ public partial class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.92.0 Alpha";
+    public const string Version = "Birb Cube 5.94.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -38,9 +38,6 @@ public partial class GameEngine
     public BirbDesigner Designer { get; private set; }
     public FeederPlacer Placer { get; private set; }
     public Radio Radio { get; private set; }
-    public Tv Tv { get; private set; }
-    public TableSetKind OnTable { get; private set; } = TableSetKind.Radio;    // which one stands beside the pedestal (Esc menu)
-    public ITableSet TableSet => OnTable == TableSetKind.Tv ? Tv : Radio;
     public Projector Projector { get; private set; }
     public SaveGame Saves { get; private set; }
     public Hands Hands { get; private set; }
@@ -159,7 +156,6 @@ public partial class GameEngine
         Designer = new BirbDesigner();
         Placer = new FeederPlacer();
         Radio = new Radio();
-        Tv = new Tv();
         Projector = new Projector();
         Saves = new SaveGame();
         Hands = new Hands();
@@ -240,13 +236,12 @@ public partial class GameEngine
 
         Sounds.Load();
         LoadingScreen.Show();
-        Radio.Load();
-        Tv.Load();
         LoadingScreen.Show();
         Renderer.Load(View);
         LoadingScreen.Show();
         Hands.Load(Renderer.Backdrop);
         Rocker.Load(Renderer.Backdrop.RoomShader);    // after the Renderer, whose room shader it uses
+        Radio.Load(Renderer.Backdrop.RoomShader);     // the same
         BirbBuilder.Load(Renderer.HoloShader, Renderer.BirdShader);
         LoadingScreen.Show();
         Birds.LoadAll();    // Designer species and saves join the list before the world (and its birds) loads
@@ -278,7 +273,6 @@ public partial class GameEngine
         UiText.Unload();
         ColorFilter.Unload();
         Radio.Unload();
-        Tv.Unload();
         Sounds.Unload();
         Raylib.CloseWindow();
     }
@@ -495,20 +489,17 @@ public partial class GameEngine
     // What keeps going no matter what: sounds, the radio, the projector and the autosave.
     // The hum runs even while paused; it just ducks quieter behind the menu or the Designer, and follows the power.
     // Bird sounds fade out while the store is showing. With the box off everything of the garden fades to silence;
-    // the radio and the TV are their own devices on the table, so they play on.
+    // the radio is its own device on the table, so it plays on.
     private void UpdateBackground(float dt)
     {
-        float radioHeard = MathF.Max(Radio.Heard, Tv.Heard);    // how loud the radio or TV is now
         float creekNear = CreekSound.Nearness(Pool.Current?.CreekDistance(View.Center) ?? float.MaxValue);    // how near the view is to the creek
         phases.Mark("start of update");
         Sounds.Update(dt, Menu.IsOpen || Designer.IsOpen, Mode.Showing == BoxScene.Birds, Projector.IsOn, Projector.Lens, Weather.Rain,
-                      Camera.Immersion, 1f - Clock.Light.Darkness, radioHeard, creekNear);
+                      Camera.Immersion, 1f - Clock.Light.Darkness, Radio.Heard, creekNear);
         SeedSounds.Update(Pour, Bucket.Bucket, Menu.IsOpen || Designer.IsOpen);
         phases.Mark("Sounds");
         Radio.Update(dt, ducked: Menu.IsOpen, Camera.Immersion);    // keeps playing, quieter, behind the Esc menu and in the Hologram View
         phases.Mark("Radio");
-        Tv.Update(dt, ducked: Menu.IsOpen, Camera.Immersion);       // the one put away is off, but still cools down
-        phases.Mark("Tv");
         Projector.Update(dt);                     // keeps starting up or shutting down behind the menu too
         phases.Mark("Projector");
         Title.Update(dt, Projector.IsOn);
@@ -559,10 +550,10 @@ public partial class GameEngine
         // In the Hologram View the room has faded away, so the radio and the power button can't be reached
         bool roomHidden = Camera.RoomHidden;
 
-        // The radio or TV has the mouse while it's over it or holding one of its controls
-        TableSet.HandleInput(Mouse.RayInRoom(), input.MouseBlocked || roomHidden);
-        input.MouseBlocked |= TableSet.UsingMouse;
-        if (input.HandsFree && !roomHidden) ReachForTableSet();
+        // The radio has the mouse while it's over it or holding one of its controls
+        Radio.HandleInput(Mouse.RayInRoom(), input.MouseBlocked || roomHidden);
+        input.MouseBlocked |= Radio.UsingMouse;
+        if (input.HandsFree && !roomHidden) ReachForRadio();
 
         // The power button is the logo button on the control deck
         input.MouseOverLogo = !input.MouseBlocked && !roomHidden && ControlDeck.RayHitsPower(Mouse.RayInRoom());
@@ -736,18 +727,10 @@ public partial class GameEngine
     // The hand that turns the ring: the right one for a drag that started toward the right, else the left.
     private HandSide RingHand() => Camera.TurnStartedRight ? HandSide.Right : HandSide.Left;
 
-    // Puts the radio or the TV beside the pedestal; the other is switched off and put away.
-    public void PutOnTable(TableSetKind kind)
+    // The right hand reaches for whichever radio control the mouse is on: a finger for the buttons, a grip for the knobs.
+    private void ReachForRadio()
     {
-        if (kind == OnTable) return;
-        TableSet.SwitchOff();
-        OnTable = kind;
-    }
-
-    // The right hand reaches for whichever radio or TV control the mouse is on: a finger for the buttons, a grip for the knobs.
-    private void ReachForTableSet()
-    {
-        if (!TableSet.HandTarget(out Vector3 point, out Vector3 facing, out bool isKnob, out bool holding, out float twist)) return;
+        if (!Radio.HandTarget(out Vector3 point, out Vector3 facing, out bool isKnob, out bool holding, out float twist)) return;
         if (isKnob) Hands.GripKnob(HandSide.Right, point, facing, holding, twist);
         else Hands.Press(HandSide.Right, point, facing, holding);
     }

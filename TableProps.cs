@@ -7,7 +7,7 @@ using BirbEngine;
 //
 // Nothing can sit in front of the pedestals (the hologram scene is drawn over the room),
 // so the mug takes the front-left corner, the books sit just behind it, the candle stands right behind the books
-// (the radio or TV sits beside the pedestal on the right; see Radio and Tv), and the rest sits along the sides and back.
+// (the radio sits beside the pedestal on the right; see Radio), and the rest sits along the sides and back.
 // Only the steam and the candle's LED flame move; the room's light never changes.
 public class TableProps
 {
@@ -22,7 +22,8 @@ public class TableProps
 
     // COLORS
     private static readonly Color MugRed = new Color(123, 23, 27, 255);    // #7B171B
-    private static readonly Color Coffee = new Color(58, 34, 22, 255);
+    private static readonly Color MugCream = new Color(226, 206, 168, 255);    // inside the mug
+    private static readonly Color Coffee = new Color(30, 16, 10, 255);
     private static readonly Color Steam = new Color(210, 215, 225, 255);
     private static readonly Color TabletBody = new Color(28, 30, 36, 255);
     private static readonly Color TabletScreen = new Color(28, 80, 96, 255);
@@ -32,16 +33,30 @@ public class TableProps
     private static readonly Color Wax = new Color(225, 215, 190, 255);
     private static readonly Color Flame = new Color(255, 210, 120, 255);
 
-    private Texture2D logo;
+    private Model mugOutside, mugInside, mugHandle, mugCoffee, mugCoffeeSheen, mugShade, mugPrint;    // see MugMesh
+    private Texture2D printPicture;
 
-    public void Load()
+    // shader: the room's (room.fs).
+    public void Load(Shader shader)
     {
-        logo = CrestShape.MakeTexture();
+        printPicture = Raylib.LoadTexture(Assets.PathTo("mug-print.png"));
+        Raylib.GenTextureMipmaps(ref printPicture);
+        Raylib.SetTextureFilter(printPicture, TextureFilter.Trilinear);
+        Raylib.SetTextureWrap(printPicture, TextureWrap.Clamp);    // or its bottom row shows as a line along its top
+
+        mugOutside = MugMesh.Outside(shader);
+        mugInside = MugMesh.Inside(shader);
+        mugHandle = MugMesh.Handle(shader);
+        mugCoffee = MugMesh.Coffee(shader);
+        mugCoffeeSheen = MugMesh.CoffeeSheen();
+        mugShade = MugMesh.InsideShade();
+        mugPrint = MugMesh.Print(printPicture);
     }
 
     public void Unload()
     {
-        Raylib.UnloadTexture(logo);
+        foreach (Model part in new[] { mugOutside, mugInside, mugHandle, mugCoffee, mugCoffeeSheen, mugShade, mugPrint }) Raylib.UnloadModel(part);
+        Raylib.UnloadTexture(printPicture);
     }
 
     // Each prop sets its material (room.fs) and leaves Paint set when done.
@@ -51,7 +66,7 @@ public class TableProps
         float time = (float)Input.GetTime();
 
         backdrop.SetMaterial(RoomMaterial.Glaze);
-            DrawMug(shapes);
+            DrawMug();
         backdrop.SetMaterial(RoomMaterial.Paint);
             DrawDrawing();
         backdrop.SetMaterial(RoomMaterial.Bakelite);
@@ -71,79 +86,68 @@ public class TableProps
 
     // ---------------- MUG ----------------
 
-    // The #7B171B mug with the crest (CrestShape) on the front, half full of coffee.
-    private const float MugRadius = 0.55f, MugHeight = 1.3f;
+    // The #7B171B diner mug, cream inside, with "I (cardinal heart) Birbs" on the front.
+    internal const float MugShadowRadius = 0.42f;
+    private const float MugYaw = -20f;    // turned so the print faces the player's seat
 
-    private void DrawMug(UnitShapes shapes)
+    private void DrawMug()
     {
-        Vector3 m = MugSpot;
-        shapes.Cylinder(m, MugRadius, MugHeight, MugRed);
-        shapes.Cylinder(m + new Vector3(0, MugHeight, 0), MugRadius * 0.85f, 0.01f, Coffee);
-
-        // Handle on the right side: a C-shaped loop made of a chain of small balls,
-        // from the bottom of the mug, out to the right, and back in at the top
-        const int HandleBalls = 18;
-        Vector3 loopCenter = new Vector3(m.X + MugRadius, m.Y + 0.675f, m.Z);
-        for (int i = 0; i <= HandleBalls; i++)
-        {
-            float angle = -MathF.PI / 2f + MathF.PI * i / HandleBalls;
-            Vector3 point = loopCenter + new Vector3(MathF.Cos(angle) * 0.34f, MathF.Sin(angle) * 0.33f, 0);
-            shapes.Ball(point, new Vector3(0.075f, 0.075f, 0.09f), MugRed);
-        }
-
-        DrawLogo(m);
+        DrawMugPart(mugOutside, MugRed);
+        DrawMugPart(mugHandle, MugRed);
+        DrawMugPart(mugInside, MugCream);
+        DrawMugPart(mugCoffee, Coffee);
+        DrawMugPart(mugShade, Color.White);
+        DrawMugPart(mugCoffeeSheen, Color.White);
+        DrawMugPart(mugPrint, Color.White);
     }
 
-    // The logo printed on the front of the mug, bent around its curve.
-    // It's drawn as a strip of narrow upright pieces, each one a slice of the picture
-    // set a little further around the mug, sitting just outside its surface.
-    private void DrawLogo(Vector3 mug)
+    private static void DrawMugPart(Model part, Color color)
     {
-        const int Slices = 12;
-        float halfHeight = 0.3f;
-        float width = halfHeight * 2f * logo.Width / logo.Height;
-        float radius = MugRadius + 0.005f;
-        float wrapAngle = width / radius;              // how far around the mug the logo reaches, in radians
-        float top = mug.Y + 0.68f + halfHeight, bottom = mug.Y + 0.68f - halfHeight;
-
-        Rlgl.SetTexture(logo.Id);
-        Rlgl.Begin(DrawMode.Quads);
-            Rlgl.Color4ub(235, 225, 215, 255);
-            for (int i = 0; i < Slices; i++)
-            {
-                float u0 = (float)i / Slices, u1 = (float)(i + 1) / Slices;    // left and right edge of this slice, 0..1 across the picture
-                float a0 = (u0 - 0.5f) * wrapAngle, a1 = (u1 - 0.5f) * wrapAngle;
-                float x0 = mug.X + MathF.Sin(a0) * radius, z0 = mug.Z + MathF.Cos(a0) * radius;
-                float x1 = mug.X + MathF.Sin(a1) * radius, z1 = mug.Z + MathF.Cos(a1) * radius;
-
-                Rlgl.TexCoord2f(u0, 0); Rlgl.Vertex3f(x0, top, z0);
-                Rlgl.TexCoord2f(u0, 1); Rlgl.Vertex3f(x0, bottom, z0);
-                Rlgl.TexCoord2f(u1, 1); Rlgl.Vertex3f(x1, bottom, z1);
-                Rlgl.TexCoord2f(u1, 0); Rlgl.Vertex3f(x1, top, z1);
-            }
-        Rlgl.End();
-        Rlgl.SetTexture(0);
+        Raylib.DrawModelEx(part, MugSpot, Vector3.UnitY, MugYaw, Vector3.One, color);
+        DrawStats.CountModel();
     }
 
-    // Three wisps of puffs rising from the coffee. Each puff drifts up, swells, sways and fades,
-    // then starts again at the bottom. Many small, faint puffs overlap so they blend into a wisp.
+    // Two thin wisps rising from the coffee: upright ribbons, solid along the middle and clear at both edges, that sway
+    // more the higher they get, widen, and fade out. Slow gaps drift up through them so they come and go.
     private void DrawSteam(float time)
     {
-        Vector3 top = MugSpot + new Vector3(0, MugHeight + 0.05f, 0);
-        const int Wisps = 3, PuffsPerWisp = 12;
-        const float RiseTime = 4f, RiseHeight = 2.4f;
+        const int Wisps = 2, Steps = 28;
+        const float Height = 1.7f, Strongest = 0.18f;
+        Vector3 coffee = MugSpot + new Vector3(0, MugMesh.CoffeeAt + 0.03f, 0);
 
+        Rlgl.Begin(DrawMode.Triangles);
         for (int w = 0; w < Wisps; w++)
         {
-            for (int p = 0; p < PuffsPerWisp; p++)
+            for (int i = 0; i < Steps; i++)
             {
-                float t = (time / RiseTime + (float)p / PuffsPerWisp + w * 0.37f) % 1f;    // 0 at the coffee, 1 at the top
-                float sway = MathF.Sin(t * 6f + w * 2f) * 0.25f;
-                Vector3 pos = top + new Vector3((w - 1) * 0.18f + sway, t * RiseHeight, sway * 0.4f);
-                float fadeIn = MathF.Min(t * 5f, 1f);
-                float alpha = fadeIn * (1f - t) * 0.07f;
-                Raylib.DrawSphere(pos, 0.06f + t * 0.2f, Raylib.Fade(Steam, alpha));
+                (Vector3 low, float lowHalf, Color lowColor) = Wisp(w, (float)i / Steps);
+                (Vector3 high, float highHalf, Color highColor) = Wisp(w, (i + 1f) / Steps);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Vector3 lowEdge = low + Vector3.UnitX * (lowHalf * side), highEdge = high + Vector3.UnitX * (highHalf * side);
+                    Color clear = Raylib.Fade(Steam, 0f);
+                    // Wound to face the player on either side of the middle
+                    if (side > 0) { Corner(low, lowColor); Corner(lowEdge, clear); Corner(highEdge, clear); Corner(low, lowColor); Corner(highEdge, clear); Corner(high, highColor); }
+                    else { Corner(low, lowColor); Corner(highEdge, clear); Corner(lowEdge, clear); Corner(low, lowColor); Corner(high, highColor); Corner(highEdge, clear); }
+                }
             }
+        }
+        Rlgl.End();
+
+        // The middle of a wisp, its half width and its color at t (0 at the coffee, 1 at the top)
+        (Vector3, float, Color) Wisp(int w, float t)
+        {
+            float sway = MathF.Sin(t * 4.2f - time * 0.7f + w * 2.4f) * 0.16f + MathF.Sin(t * 9f - time * 1.1f + w) * 0.04f;
+            Vector3 middle = coffee + new Vector3((w - 0.5f) * 0.26f * (1f - 0.4f * t) + sway * t, t * Height * (1f - 0.2f * w), (w - 0.5f) * 0.12f);
+            float gaps = 0.55f + 0.45f * MathF.Sin(t * 5f - time * 0.9f + w * 3f);
+            float strength = Strongest * MathF.Min(t * 6f, 1f) * MathF.Pow(1f - t, 1.4f) * gaps;
+            return (middle, 0.05f + 0.13f * t, Raylib.Fade(Steam, strength));
+        }
+
+        static void Corner(Vector3 p, Color c)
+        {
+            Rlgl.Color4ub(c.R, c.G, c.B, c.A);
+            Rlgl.Vertex3f(p.X, p.Y, p.Z);
         }
     }
 

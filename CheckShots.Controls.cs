@@ -44,11 +44,67 @@ public static partial class CheckShots
                 Hour(23f); Set("night"); Look("dial-night", ControlDeck.FacePoint(2.35f, 0f), new Vector3(-0.5f, 2.1f, 2.5f)); Hour(12f);
                 engine.Projector.Toggle(); Frames(300); Set("off"); engine.Projector.Toggle(); Frames(300);
                 Look("crest-wall", new Vector3(Backdrop.CrestX, Backdrop.CrestY, Backdrop.BackWallZ), new Vector3(-3f, 1f, 9f));
-                Look("crest-mug", TableProps.MugSpot + Vector3.UnitY * 0.65f, new Vector3(0.3f, 0.8f, 3f));
+                Look("mug", TableProps.MugSpot + Vector3.UnitY * 0.65f, new Vector3(0.3f, 0.8f, 3f));
+                Look("mug-above", TableProps.MugSpot + Vector3.UnitY * 0.6f, new Vector3(-0.3f, 2.4f, 2f));
                 Look("crest-puck", new Vector3(0f, -1.9f, Pedestal.HalfSize), new Vector3(0.6f, 0.7f, 3f));
             });
             }
             finally { engine.Camera.ShotPose = null; Far(); }
+        });
+
+        // The radio close up, off and playing, with its back, power and forward buttons clicked where they show on screen.
+        // Fails when a button doesn't do its job, or when going forward misses a station or doesn't come round again.
+        shots.Scene("radio", () =>
+        {
+            RadioPlayer player = engine.Radio.Player;
+            (bool on, float volume, float tuning) = (player.On, player.Volume, player.Tuning);
+            var (middle, back, power, forward) = engine.Radio.PlacesForShot();
+            void Look(string name, Vector3 off) { engine.Camera.ShotPose = (middle + off, middle); Frames(3); shots.Picture(name); }
+            void Must(bool ok, string problem) { if (!ok) throw new InvalidOperationException(problem); }
+            void Push(Vector3 at)
+            {
+                Vector2 spot = Raylib.GetWorldToScreen(at, engine.Camera.Camera);
+                Input.SetMousePosition((int)spot.X, (int)spot.Y);
+                Frames(2);
+                Click();
+                Frames(20);
+            }
+            try
+            {
+                player.Volume = 0f;
+                player.SetOn(false);
+                engine.Camera.ShotPose = null; Close(); ParkMouse(); Frames(30);
+                shots.Picture("radio-seat-off");
+
+                List<float> dial = player.Stations.Where(s => !s.Dead).Select(s => s.Position).Distinct().OrderBy(x => x).ToList();
+                if (dial.Count > 1)
+                {
+                    player.Tuning = dial[0];
+                    for (int i = 1; i <= dial.Count; i++)
+                    {
+                        Push(forward);
+                        Must(MathF.Abs(player.Tuning - dial[i % dial.Count]) < 0.001f, $"forward press {i} of {dial.Count} went to {player.Tuning:0.000}, not {dial[i % dial.Count]:0.000}");
+                    }
+                    Push(back);
+                    Must(MathF.Abs(player.Tuning - dial[^1]) < 0.001f, "back from the first station did not go round to the last");
+                    Push(back);
+                    Must(MathF.Abs(player.Tuning - dial[^2]) < 0.001f, "back did not go one station down");
+                }
+                shots.Picture("radio-hover-back");
+                Push(power);
+                Must(player.On, "the power button did not switch the radio on");
+                ParkMouse(); Frames(240);
+                shots.Picture("radio-seat-on");
+                Bare(() =>
+                {
+                    Look("radio-on", new Vector3(-2.2f, 1.6f, 7.4f));
+                    Look("radio-side", new Vector3(3.6f, 2f, 6.6f));
+                    Hour(23f); Look("radio-night", new Vector3(-2.2f, 1.6f, 7.4f)); Hour(12f);
+                    player.SetOn(false); Frames(240);
+                    Look("radio-off", new Vector3(-2.2f, 1.6f, 7.4f));
+                });
+            }
+            finally { player.SetOn(on); (player.Volume, player.Tuning) = (volume, tuning); engine.Camera.ShotPose = null; Far(); ParkMouse(); }
         });
 
         // The player's hands at every job: held up on the menu's Hands page, a finger on the power button and

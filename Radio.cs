@@ -2,18 +2,20 @@ using BirbEngine;
 using System.Numerics;
 using Raylib_cs;
 
-// The cathedral radio on the table just right of the pedestal, level with its middle (so it stays in view
-// when leaning in): a walnut cabinet with a pointed-arch speaker grille,
-// a glowing tuning window, and a row of brass controls along the bottom:
-//   [volume knob]  [power button]  [next button]  [tuning knob]
+// The DDD radio on the table just right of the pedestal, level with its middle (so it stays in view when leaning in):
+// a walnut ball on a wooden ring, its front cut flat into an ivory face with speaker cloth above, a glowing tuning strip
+// across the middle like a horizon, the maker's brass emblem (the DDD face) at the bottom, and one row of controls:
+//   [volume knob]  [station back]  [power]  [station forward]  [tuning knob]
+// A small green light over the power button shows it's on, brighter the clearer the station comes in.
+// The parts' shapes are in RadioMesh.
 // Knobs turn with a drag (sideways or up/down) or the mouse wheel; buttons press on click.
-// Clicking the tuning window (the dial) opens the station finder (see StationFinder).
+// Clicking the tuning strip (the dial) opens the station finder (see StationFinder).
 // Hovering shows a small tag with what's playing. The sound itself is in RadioPlayer.
 //
 // It's part of the room (drawn in Backdrop's pass, lit by room.fs), so it never picks up the hologram's glow.
 // Positions inside the radio are "local": X across the front, Y up from the tabletop, Z out toward the viewer.
-// Scale: 1 unit is about 7.5 cm, so the radio is about 25 cm wide and 26 cm tall.
-public class Radio : ITableSet
+// Scale: 1 unit is about 7.5 cm, so the radio is about 26 cm wide and 27 cm tall.
+public class Radio
 {
     public RadioPlayer Player { get; } = new RadioPlayer();
     public StationFinder Finder { get; }
@@ -28,22 +30,17 @@ public class Radio : ITableSet
     private const float YawDegrees = -22f;
 
     // SHAPE (local units)
-    private const float Width = 3.4f, Depth = 1.5f;
-    private const float PlinthHeight = 0.12f;
-    private const float BoxTop = 1.62f;                    // top of the square part; the arch's middle
-    private const float ArchRadius = Width / 2f;
-    private const float Front = Depth / 2f;                // the cabinet's front face
-    private const float PlateTop = 1.32f;                  // the lower front panel that holds the dial and controls
-    private const float PlateFront = Front + 0.08f;
-    private const float ClothRadius = 1.45f;
-    private const float DialY = 0.95f, DialHalfWidth = 1.1f, DialHalfHeight = 0.18f;
-    private const float DialFront = PlateFront + 0.04f;
-    private const float EyeY = 1.22f;
-    private const float ControlY = 0.45f;
-    private const float KnobX = 1.18f, KnobRadius = 0.23f, KnobLength = 0.16f;
-    private const float ButtonX = 0.4f, ButtonHalfWidth = 0.25f, ButtonHalfHeight = 0.16f, ButtonDepth = 0.16f;
-    private const float ButtonTravel = 0.08f;               // how far a button sinks when pressed
-    private const float TopY = BoxTop + ArchRadius + 0.2f;  // top of the finial
+    private const float Middle = RadioMesh.MiddleY, Front = RadioMesh.Front;
+    private const float DialY = Middle + (RadioMesh.StripLow + RadioMesh.StripHigh) / 2f, DialHalfHeight = (RadioMesh.StripHigh - RadioMesh.StripLow) / 2f;
+    private const float ScaleHalfWidth = 1.1f;              // from the middle of the strip to the first and last mark
+    private const float DialFront = Front + 0.012f;
+    private const float LightY = Middle - 0.165f, LightRadius = 0.045f;
+    private const float ControlY = Middle - 0.43f;
+    private const float KnobX = 0.86f, KnobRadius = 0.21f, KnobLength = 0.2f, KnobCrown = 0.05f;
+    private const float ButtonX = 0.36f, ButtonRadius = 0.15f, ButtonDepth = 0.07f;
+    private const float ButtonTravel = 0.045f;              // how far a button sinks when pressed
+    private const float EmblemY = Middle - 0.93f, EmblemSize = 0.42f;
+    private const float TopY = Middle + RadioMesh.BallRadius;
 
     // FEEL
     private const float VolumeDragRate = 0.004f;    // volume per pixel dragged
@@ -52,19 +49,23 @@ public class Radio : ITableSet
     private const float TuneDragRate = 0.0012f;     // band per pixel dragged; fine, so you can hunt for a station
     private const float TuneWheelStep = 0.01f;
     private const float TuneSettleRate = 4f;        // let go near a station and the needle eases onto it
+    private const float NeedleRate = 12f;           // how quickly the needle swings over to a new station
     private const float LabelLinger = 1.5f;         // seconds the tag stays after the mouse leaves or a setting changes
 
     // COLORS
-    private static readonly Color Walnut = new Color(96, 58, 36, 255);
-    private static readonly Color WalnutDark = new Color(58, 36, 24, 255);
-    private static readonly Color Cloth = new Color(70, 56, 46, 255);
+    private static readonly Color Walnut = new Color(110, 66, 40, 255);
+    private static readonly Color Ivory = new Color(250, 218, 164, 255);
+    private static readonly Color ButtonIvory = new Color(255, 230, 184, 255);
+    private static readonly Color ButtonGap = new Color(120, 100, 76, 255);     // the thin dark line round a button
+    private static readonly Color Cloth = new Color(186, 142, 92, 255);
     private static readonly Color Brass = Palette.MetalBrass;
-    private static readonly Color BrassDark = new Color(120, 90, 50, 255);
-    private static readonly Color DialOff = new Color(38, 32, 26, 255);
+    private static readonly Color DialOff = new Color(74, 58, 40, 255);
     private static readonly Color DialLit = new Color(255, 196, 120, 255);
-    private static readonly Color Ink = new Color(70, 40, 20, 255);
+    private static readonly Color InkOff = new Color(48, 38, 28, 255);          // the dial's marks while it's dark
+    private static readonly Color Ink = new Color(62, 40, 26, 255);
     private static readonly Color Needle = new Color(160, 30, 24, 255);
-    private static readonly Color EyeLit = new Color(120, 255, 160, 255);
+    private static readonly Color LightOff = new Color(34, 58, 42, 255);
+    private static readonly Color LightOn = new Color(96, 236, 128, 255);
 
     // TURNING local positions into the room
     private static readonly Matrix4x4 TurnMatrix = Matrix4x4.CreateRotationY(YawDegrees * Raylib.DEG2RAD);
@@ -72,10 +73,11 @@ public class Radio : ITableSet
     private static readonly Vector3 Right = Vector3.Transform(Vector3.UnitX, TurnMatrix);
     private static readonly Vector3 Forward = Vector3.Transform(Vector3.UnitZ, TurnMatrix);
 
-    private enum Part { None, Body, Volume, Power, Next, Tuning, Dial }
+    private enum Part { None, Body, Volume, Back, Power, Forward, Tuning, Dial }
     private Part hovered = Part.None;
     private Part held = Part.None;          // a knob being dragged, or a button held down
-    private float powerPush, nextPush;      // 0 = up, 1 = pushed all the way in
+    private float backPush, powerPush, forwardPush;    // 0 = up, 1 = pushed all the way in
+    private float needle = 0.5f;            // where the needle is drawn along the dial; swings after Player.Tuning
     private bool tuningSettles;             // the needle is easing onto the nearest station
     private float labelTimer;
     private float grabAngle;                // a held knob's angle when it was grabbed, so the hand turns with it
@@ -84,23 +86,33 @@ public class Radio : ITableSet
     public bool UsingMouse => hovered != Part.None || held != Part.None;
     public float Heard => Player.On ? Player.Volume * Player.Volume * Player.Warmth : 0f;
     public Vector3 ShadowCenter => Spot + new Vector3(0, 0.02f, 0);
-    public float ShadowRadius => 1.5f;
+    public float ShadowRadius => 1.1f;
 
-    // Put away for the TV: off, station finder closed, hands off.
-    public void SwitchOff()
+    private Model ball, stand, face, cloth, strip, rim, knob, button, buttonGap, collar, emblem;    // see RadioMesh
+
+    // shader: the room's (room.fs).
+    public void Load(Shader shader)
     {
-        Player.SetOn(false);
-        Finder.Close();
-        held = Part.None;
-        hovered = Part.None;
+        Player.Load();
+        needle = Player.Tuning;
+        ball = RadioMesh.Ball(shader);
+        stand = RadioMesh.Base(shader);
+        face = RadioMesh.Face(shader);
+        cloth = RadioMesh.Slice(shader, RadioMesh.StripHigh, RadioMesh.FaceRadius, 0.008f);
+        strip = RadioMesh.Slice(null, RadioMesh.StripLow, RadioMesh.StripHigh, DialFront - Front);
+        rim = RadioMesh.Rim(shader);
+        knob = RadioMesh.Peg(shader, KnobRadius, KnobLength, 0.035f, KnobCrown);
+        button = RadioMesh.Peg(shader, ButtonRadius, ButtonDepth, 0.025f);
+        buttonGap = RadioMesh.Peg(shader, ButtonRadius + 0.018f, 0.008f, 0.003f);
+        collar = RadioMesh.Peg(shader, LightRadius + 0.02f, 0.014f, 0.008f);
+        emblem = RadioMesh.Emblem(shader, EmblemSize, 0.03f);
     }
 
-    // The radio paints nothing ahead of time, and its dial's glow doesn't light the room.
-    public void PrepareDraw() { }
-    public void LightRoom(Backdrop backdrop) => backdrop.SetScreenLight(Vector3.Zero, Vector3.UnitZ, Vector3.Zero);
-
-    public void Load() => Player.Load();
-    public void Unload() => Player.Unload();
+    public void Unload()
+    {
+        foreach (Model part in new[] { ball, stand, face, cloth, strip, rim, knob, button, buttonGap, collar, emblem }) Raylib.UnloadModel(part);
+        Player.Unload();
+    }
 
     // ---------------- UPDATE (no drawing) ----------------
 
@@ -115,8 +127,14 @@ public class Radio : ITableSet
         }
 
         // Buttons stay down while held, and spring back up once let go
-        powerPush = held == Part.Power ? 1f : MathF.Max(0f, powerPush - dt * 8f);
-        nextPush = held == Part.Next ? 1f : MathF.Max(0f, nextPush - dt * 8f);
+        backPush = Spring(backPush, Part.Back);
+        powerPush = Spring(powerPush, Part.Power);
+        forwardPush = Spring(forwardPush, Part.Forward);
+        float Spring(float push, Part part) => held == part ? 1f : MathF.Max(0f, push - dt * 8f);
+
+        // The needle sits on the knob's setting while it's turned, and swings over when a button moves it
+        if (held == Part.Tuning) needle = Player.Tuning;
+        else needle += (Player.Tuning - needle) * MathF.Min(1f, NeedleRate * dt);
 
         if (tuningSettles && held != Part.Tuning) SettleTuning(dt);
 
@@ -173,9 +191,10 @@ public class Radio : ITableSet
                 Sounds.PlayRadioButton();
                 Player.SetOn(!Player.On);
                 break;
-            case Part.Next:
+            case Part.Back:
+            case Part.Forward:
                 Sounds.PlayRadioButton();
-                Player.NextTrack();
+                Player.StepStation(part == Part.Forward ? 1 : -1);
                 break;
             case Part.Tuning:
                 Player.StopPreview();    // reaching for the tuning knob means back to the dial
@@ -223,31 +242,29 @@ public class Radio : ITableSet
     {
         Ray local = new Ray(Vector3.Transform(ray.Position - Spot, UnturnMatrix), Vector3.Transform(ray.Direction, UnturnMatrix));
 
-        Vector3 bodyMin = new Vector3(-Width / 2f - 0.1f, 0f, -Depth / 2f - 0.1f);
-        Vector3 bodyMax = new Vector3(Width / 2f + 0.1f, TopY, PlateFront + 0.4f);
-        if (!Hits(local, bodyMin, bodyMax)) return Part.None;
+        if (!Raylib.GetRayCollisionSphere(local, new Vector3(0f, Middle, 0f), RadioMesh.BallRadius).Hit) return Part.None;
 
-        if (HitsControl(local, -KnobX, KnobRadius + 0.05f, KnobRadius + 0.05f)) return Part.Volume;
-        if (HitsControl(local, KnobX, KnobRadius + 0.05f, KnobRadius + 0.05f)) return Part.Tuning;
-        if (HitsControl(local, -ButtonX, ButtonHalfWidth + 0.03f, ButtonHalfHeight + 0.03f)) return Part.Power;
-        if (HitsControl(local, ButtonX, ButtonHalfWidth + 0.03f, ButtonHalfHeight + 0.03f)) return Part.Next;
+        if (HitsControl(local, -KnobX, KnobRadius + 0.04f)) return Part.Volume;
+        if (HitsControl(local, KnobX, KnobRadius + 0.04f)) return Part.Tuning;
+        if (HitsControl(local, -ButtonX, ButtonRadius + 0.02f)) return Part.Back;
+        if (HitsControl(local, 0f, ButtonRadius + 0.02f)) return Part.Power;
+        if (HitsControl(local, ButtonX, ButtonRadius + 0.02f)) return Part.Forward;
         if (HitsDial(local)) return Part.Dial;
         return Part.Body;
     }
 
-    // A control's box: centered on x along the control row, from the front panel out a little past the control.
-    private static bool HitsControl(Ray local, float x, float halfWidth, float halfHeight)
+    // A control's box: centered on x along the control row, from the face out a little past the control.
+    private static bool HitsControl(Ray local, float x, float half)
     {
-        Vector3 min = new Vector3(x - halfWidth, ControlY - halfHeight, Front);
-        Vector3 max = new Vector3(x + halfWidth, ControlY + halfHeight, PlateFront + 0.3f);
-        return Hits(local, min, max);
+        return Hits(local, new Vector3(x - half, ControlY - half, Front - 0.05f), new Vector3(x + half, ControlY + half, Front + 0.25f));
     }
 
-    // The tuning window with its brass frame.
+    // The tuning strip with its brass edges.
     private static bool HitsDial(Ray local)
     {
-        Vector3 min = new Vector3(-DialHalfWidth - 0.08f, DialY - DialHalfHeight - 0.08f, Front);
-        Vector3 max = new Vector3(DialHalfWidth + 0.08f, DialY + DialHalfHeight + 0.08f, DialFront + 0.2f);
+        float halfWidth = RadioMesh.HalfWidthAt(RadioMesh.StripHigh);
+        Vector3 min = new Vector3(-halfWidth, DialY - DialHalfHeight - 0.05f, Front - 0.05f);
+        Vector3 max = new Vector3(halfWidth, DialY + DialHalfHeight + 0.05f, DialFront + 0.05f);
         return Hits(local, min, max);
     }
 
@@ -255,7 +272,11 @@ public class Radio : ITableSet
 
     // Where a hand should go for the control the mouse is on or holding, in room space (see Hands).
     // The volume knob's middle and the radio's front, for the hands' check picture.
-    internal (Vector3 Middle, Vector3 Facing) KnobForShot() => (ToScene(-KnobX, ControlY, PlateFront + KnobLength * 0.5f), Forward);
+    internal (Vector3 Middle, Vector3 Facing) KnobForShot() => (ToScene(-KnobX, ControlY, Front + KnobLength * 0.5f), Forward);
+
+    // The radio's middle, and the back, power and forward buttons' faces, for the radio's check pictures.
+    internal (Vector3 Middle, Vector3 Back, Vector3 Power, Vector3 Forward) PlacesForShot() => (ToScene(0f, Middle, 0f),
+        ToScene(-ButtonX, ControlY, Front + ButtonDepth), ToScene(0f, ControlY, Front + ButtonDepth), ToScene(ButtonX, ControlY, Front + ButtonDepth));
 
     // point: a button's face, or a knob's middle. facing: out of the radio's front. holding: pressed or gripped.
     // twist: how far a held knob has turned since it was grabbed. False when it's no control (or just the cabinet).
@@ -269,10 +290,11 @@ public class Radio : ITableSet
 
         switch (part)
         {
-            case Part.Volume: point = ToScene(-KnobX, ControlY, PlateFront + KnobLength * 0.5f); return true;
-            case Part.Tuning: point = ToScene(KnobX, ControlY, PlateFront + KnobLength * 0.5f); return true;
-            case Part.Power: point = ToScene(-ButtonX, ControlY, PlateFront + ButtonDepth - powerPush * ButtonTravel); return true;
-            case Part.Next: point = ToScene(ButtonX, ControlY, PlateFront + ButtonDepth - nextPush * ButtonTravel); return true;
+            case Part.Volume: point = ToScene(-KnobX, ControlY, Front + KnobLength * 0.5f); return true;
+            case Part.Tuning: point = ToScene(KnobX, ControlY, Front + KnobLength * 0.5f); return true;
+            case Part.Back: point = ToScene(-ButtonX, ControlY, Front + ButtonDepth - backPush * ButtonTravel); return true;
+            case Part.Power: point = ToScene(0f, ControlY, Front + ButtonDepth - powerPush * ButtonTravel); return true;
+            case Part.Forward: point = ToScene(ButtonX, ControlY, Front + ButtonDepth - forwardPush * ButtonTravel); return true;
             case Part.Dial: point = ToScene(0f, DialY, DialFront); return true;    // a fingertip on the glass
             default: point = Vector3.Zero; return false;
         }
@@ -283,129 +305,159 @@ public class Radio : ITableSet
 
     // ---------------- DRAW (no changes) ----------------
 
-    // The solid parts, lit by the room. Called from Backdrop.Draw. Walnut and cloth first, then all the brass;
-    // leaves Paint set when done.
+    // The solid parts, lit by the room, then the strip and the marks, which are unlit so they read clearly whatever the
+    // room's light. Called from Backdrop.Draw; leaves Paint set when done.
     public void Draw(Backdrop backdrop)
     {
-        UnitShapes shapes = backdrop.Shapes;
         backdrop.SetMaterial(RoomMaterial.Walnut);
-            DrawCabinet(shapes);
+            DrawPart(ball, Walnut);
+            DrawPart(stand, Walnut);
+        backdrop.SetMaterial(RoomMaterial.Satin);
+            DrawPart(face, Ivory);
         backdrop.SetMaterial(RoomMaterial.Cloth);
-            shapes.CylinderAlong(ToScene(0f, BoxTop, Front - 0.01f), Forward, ClothRadius, 0.02f, Cloth);
+            DrawPart(cloth, Cloth);
         backdrop.SetMaterial(RoomMaterial.Brass);
-            DrawBrassTrim(shapes);
-            DrawGrilleBars(shapes);
-            DrawDial(shapes);
-            DrawKnob(shapes, -KnobX, VolumeAngle(), hovered == Part.Volume || held == Part.Volume);
-            DrawKnob(shapes, KnobX, KnobAngle(Part.Tuning), hovered == Part.Tuning || held == Part.Tuning);
-            DrawButton(shapes, -ButtonX, powerPush, hovered == Part.Power, isPower: true);
-            DrawButton(shapes, ButtonX, nextPush, hovered == Part.Next, isPower: false);
+            DrawBrass(backdrop.Shapes);
         backdrop.SetMaterial(RoomMaterial.Paint);
+            for (int i = -1; i <= 1; i++) DrawPart(buttonGap, ButtonGap, i * ButtonX, ControlY, Front + 0.004f);
+        backdrop.SetMaterial(RoomMaterial.Bakelite);
+            DrawButton(-ButtonX, backPush, hovered == Part.Back);
+            DrawButton(0f, powerPush, hovered == Part.Power);
+            DrawButton(ButtonX, forwardPush, hovered == Part.Forward);
+        backdrop.SetMaterial(RoomMaterial.Paint);
+
+        DrawDial();
+        DrawSkipSign(-ButtonX, -1f, backPush);
+        DrawPowerSign(powerPush);
+        DrawSkipSign(ButtonX, 1f, forwardPush);
+        Color light = Palette.Mix(LightOff, LightOn, Player.Warmth * (0.35f + 0.65f * Player.Signal));
+        Raylib.DrawSphereEx(ToScene(0f, LightY, Front + 0.008f), LightRadius, 12, 16, light);
     }
 
-    // The soft light around the tuning window while it's on. Called from Backdrop's see-through, additive pass.
+    // The dial's light spilling onto the cloth above and the ivory below while it's on, and the green light's halo.
+    // Called from Backdrop's see-through, additive pass.
     public void DrawGlow()
     {
+        const int Rows = 10;
+        const float Reach = 0.62f, Strength = 0.34f, Lift = 0.02f;
         if (Player.Warmth <= 0f) return;
-        Color glow = Raylib.Fade(DialLit, 0.18f * Player.Warmth);
-        FaceQuad(0f, DialY, DialFront + 0.01f, DialHalfWidth + 0.25f, DialHalfHeight + 0.2f, glow);
-        FaceQuad(0f, DialY, DialFront + 0.01f, DialHalfWidth + 0.1f, DialHalfHeight + 0.08f, glow);
-    }
 
-    // Walnut base, square body with an arched top, and the lower front panel.
-    private void DrawCabinet(UnitShapes shapes)
-    {
-        Box(shapes, new Vector3(0f, PlinthHeight / 2f, 0f), new Vector3(Width + 0.2f, PlinthHeight, Depth + 0.2f), WalnutDark);
-        Box(shapes, new Vector3(0f, (PlinthHeight + BoxTop) / 2f, 0f), new Vector3(Width, BoxTop - PlinthHeight, Depth), Walnut);
-        shapes.CylinderAlong(ToScene(0f, BoxTop, -Depth / 2f), Forward, ArchRadius, Depth, Walnut);
-        Box(shapes, new Vector3(0f, (PlinthHeight + PlateTop) / 2f, Front + 0.04f), new Vector3(Width, PlateTop - PlinthHeight, 0.08f), WalnutDark);
-    }
-
-    // The brass strip along the top of the front panel, and the finial on top.
-    private void DrawBrassTrim(UnitShapes shapes)
-    {
-        Box(shapes, new Vector3(0f, PlateTop + 0.01f, Front + 0.05f), new Vector3(Width, 0.05f, 0.1f), Brass);
-        shapes.Ball(ToScene(0f, TopY - 0.14f, 0f), new Vector3(0.14f, 0.14f, 0.14f), Brass);
-    }
-
-    // The speaker's upright brass bars, in front of the cloth filling the arch, following its curve like a chapel window.
-    private void DrawGrilleBars(UnitShapes shapes)
-    {
-        for (float x = -1.2f; x <= 1.21f; x += 0.3f)
+        Rlgl.Begin(DrawMode.Quads);
+        foreach (int way in new[] { -1, 1 })
         {
-            float top = BoxTop + MathF.Sqrt(ClothRadius * ClothRadius - x * x) - 0.05f;
-            Box(shapes, new Vector3(x, (top + PlateTop) / 2f, Front + 0.03f), new Vector3(0.07f, top - PlateTop, 0.04f), Brass);
+            float edge = way > 0 ? RadioMesh.StripHigh : RadioMesh.StripLow;
+            for (int i = 0; i < Rows; i++)
+            {
+                float t0 = (float)i / Rows, t1 = (i + 1f) / Rows;
+                float y0 = edge + way * Reach * t0, y1 = edge + way * Reach * t1;
+                float x0 = RadioMesh.HalfWidthAt(y0), x1 = RadioMesh.HalfWidthAt(y1);
+                GlowCorner(-x0, y0, t0); GlowCorner(x0, y0, t0); GlowCorner(x1, y1, t1); GlowCorner(-x1, y1, t1);
+            }
+        }
+        Rlgl.End();
+        FaceQuad(0f, DialY, DialFront + 0.008f, RadioMesh.HalfWidthAt(RadioMesh.StripHigh), DialHalfHeight, Raylib.Fade(DialLit, 0.1f * Player.Warmth));
+
+        const int Halo = 4;
+        for (int i = 1; i <= Halo; i++)
+            Raylib.DrawSphereEx(ToScene(0f, LightY, Front + 0.01f), LightRadius + i * 0.022f, 10, 14, Raylib.Fade(LightOn, 0.06f * Player.Warmth * Player.Signal));
+
+        void GlowCorner(float x, float y, float t)
+        {
+            Color c = Raylib.Fade(DialLit, Strength * Player.Warmth * (1f - t) * (1f - t));
+            Vector3 p = ToScene(x, Middle + y, Front + Lift);
+            Rlgl.Color4ub(c.R, c.G, c.B, c.A);
+            Rlgl.Vertex3f(p.X, p.Y, p.Z);
         }
     }
 
-    // The tuning window: brass frame, glass that glows amber when on, a mark for every station, and the red needle.
-    // Above it, the little green "magic eye" that brightens the clearer the station comes in.
-    private void DrawDial(UnitShapes shapes)
+    // The rim, the strip's two edges, the knobs, the green light's collar and the maker's emblem.
+    private void DrawBrass(UnitShapes shapes)
     {
-        Box(shapes, new Vector3(0f, DialY, PlateFront + 0.02f), new Vector3(DialHalfWidth * 2f + 0.16f, DialHalfHeight * 2f + 0.16f, 0.04f), Brass);
+        DrawPart(rim, Brass);
+        foreach (float y in new[] { RadioMesh.StripLow, RadioMesh.StripHigh })
+        {
+            Vector3 size = new Vector3(RadioMesh.HalfWidthAt(y) * 2f, 0.035f, 0.05f);
+            shapes.Box(ToScene(0f, Middle + y, DialFront), size, Brass, Vector3.UnitY, YawDegrees);
+        }
+        DrawKnob(shapes, -KnobX, VolumeAngle(), hovered == Part.Volume || held == Part.Volume);
+        DrawKnob(shapes, KnobX, KnobAngle(Part.Tuning), hovered == Part.Tuning || held == Part.Tuning);
+        DrawPart(collar, Brass, 0f, LightY, Front + 0.004f);
+        DrawPart(emblem, Brass, 0f, EmblemY, Front + 0.004f);
+    }
 
+    // The tuning strip: glowing amber when on, a scale, a mark for every station, and the red needle.
+    private void DrawDial()
+    {
         float warmth = Player.Warmth;
-        FaceQuad(0f, DialY, DialFront + 0.001f, DialHalfWidth, DialHalfHeight, Palette.Mix(DialOff, DialLit, warmth));
+        DrawPart(strip, Palette.Mix(DialOff, DialLit, warmth));
 
         // Scale along the top, one mark per MHz from 88 to 108, longer at 90, 95, 100 and 105.
         // Under it, a tall mark for each of your folder stations and a short one for each web station.
-        Color ink = Palette.Mix(DialOff, Ink, warmth);
+        Color ink = Palette.Mix(InkOff, Ink, warmth);
         for (int i = 0; i <= 20; i++)
         {
             bool major = (88 + i) % 5 == 0;
-            FaceQuad(BandToX(i / 20f), DialY + DialHalfHeight - 0.05f, DialFront + 0.002f, 0.006f, major ? 0.04f : 0.02f, ink);
+            FaceQuad(BandToX(i / 20f), DialY + (major ? 0.06f : 0.078f), DialFront + 0.002f, major ? 0.012f : 0.009f, major ? 0.048f : 0.028f, ink);
         }
         foreach (RadioStation station in Player.Stations)
         {
-            float halfHeight = station.IsWeb ? 0.04f : 0.07f;
-            FaceQuad(BandToX(station.Position), DialY - 0.11f + halfHeight, DialFront + 0.002f, 0.03f, halfHeight, ink);
+            float halfHeight = station.IsWeb ? 0.035f : 0.05f;
+            FaceQuad(BandToX(station.Position), DialY - 0.12f + halfHeight, DialFront + 0.002f, 0.028f, halfHeight, ink);
         }
 
-        FaceQuad(BandToX(Player.Tuning), DialY, DialFront + 0.003f, 0.012f, DialHalfHeight - 0.02f, Needle);
-
-        Color eye = Palette.Mix(new Color(20, 40, 28, 255), EyeLit, warmth * (0.2f + 0.8f * Player.Signal));
-        Raylib.DrawSphereEx(ToScene(0f, EyeY, PlateFront - 0.02f), 0.07f, 8, 8, eye);
+        FaceQuad(BandToX(needle), DialY, DialFront + 0.003f, 0.013f, DialHalfHeight - 0.025f, Needle);
     }
 
-    // A brass knob with a darker skirt, and a dark dot showing which way it's turned (0 = pointing up).
+    // A plain brass knob, with a dark dot showing which way it's turned (0 = pointing up).
     private void DrawKnob(UnitShapes shapes, float x, float angle, bool lit)
     {
-        Color brass = lit ? Palette.Lighten(Brass, 0.25f) : Brass;
-        shapes.CylinderAlong(ToScene(x, ControlY, PlateFront), Forward, KnobRadius + 0.05f, 0.05f, BrassDark);
-        shapes.CylinderAlong(ToScene(x, ControlY, PlateFront), Forward, KnobRadius, KnobLength, brass);
-
-        float faceZ = PlateFront + KnobLength;
-        Vector3 dot = ToScene(x + MathF.Sin(angle) * KnobRadius * 0.65f, ControlY + MathF.Cos(angle) * KnobRadius * 0.65f, faceZ);
-        shapes.Ball(dot, new Vector3(0.035f, 0.035f, 0.035f), Ink);
+        DrawPart(knob, lit ? Palette.Lighten(Brass, 0.25f) : Brass, x, ControlY, Front);
+        const float Out = KnobRadius * 0.62f;
+        Vector3 dot = ToScene(x + MathF.Sin(angle) * Out, ControlY + MathF.Cos(angle) * Out, Front + KnobLength + KnobCrown * 0.45f);
+        shapes.Ball(dot, new Vector3(0.028f, 0.028f, 0.028f), Ink);
     }
 
-    // A rectangular push button. push: 0 up, 1 in. The power symbol is a bar that glows when on;
-    // the next symbol is a small arrow with a stop bar.
-    private void DrawButton(UnitShapes shapes, float x, float push, bool lit, bool isPower)
+    // A round ivory push button. push: 0 up, 1 in.
+    private void DrawButton(float x, float push, bool lit)
     {
-        float sink = push * ButtonTravel;
-        float faceZ = PlateFront + ButtonDepth - sink;
-        Color brass = lit ? Palette.Lighten(Brass, 0.25f) : Brass;
-        Box(shapes, new Vector3(x, ControlY, PlateFront + (ButtonDepth - sink) / 2f), new Vector3(ButtonHalfWidth * 2f, ButtonHalfHeight * 2f, ButtonDepth - sink), brass);
-
-        float z = faceZ + 0.002f;
-        if (isPower)
-        {
-            FaceQuad(x, ControlY, z, 0.02f, 0.07f, Palette.Mix(Ink, DialLit, Player.Warmth));
-        }
-        else
-        {
-            FaceQuad(x - 0.01f, ControlY + 0.025f, z, 0.045f, 0.012f, Ink, -35f);
-            FaceQuad(x - 0.01f, ControlY - 0.025f, z, 0.045f, 0.012f, Ink, 35f);
-            FaceQuad(x + 0.05f, ControlY, z, 0.012f, 0.055f, Ink);
-        }
+        DrawPart(button, lit ? Palette.Lighten(ButtonIvory, 0.5f) : ButtonIvory, x, ControlY, Front - push * ButtonTravel);
     }
+
+    // The sign on a skip button: a triangle against a bar. way: -1 points left (back), 1 right (forward).
+    private void DrawSkipSign(float x, float way, float push)
+    {
+        float z = SignFront(push);
+        Vector2 top = new(x - way * 0.055f, ControlY + 0.062f), bottom = new(x - way * 0.055f, ControlY - 0.062f), tip = new(x + way * 0.035f, ControlY);
+        if (way > 0f) FaceTriangle(bottom, tip, top, z, Ink);
+        else FaceTriangle(bottom, top, tip, z, Ink);
+        FaceQuad(x + way * 0.05f, ControlY, z, 0.012f, 0.06f, Ink);
+    }
+
+    // The sign on the power button: a ring open at the top with a short bar standing in the gap.
+    private void DrawPowerSign(float push)
+    {
+        const int Steps = 28;
+        const float Inner = 0.045f, Outer = 0.066f, Gap = 60f;    // Gap in degrees
+        float z = SignFront(push);
+        for (int i = 0; i < Steps; i++)
+        {
+            float a0 = (90f + Gap / 2f + i * (360f - Gap) / Steps) * Raylib.DEG2RAD, a1 = (90f + Gap / 2f + (i + 1) * (360f - Gap) / Steps) * Raylib.DEG2RAD;
+            Vector2 in0 = Ring(a0, Inner), out0 = Ring(a0, Outer), in1 = Ring(a1, Inner), out1 = Ring(a1, Outer);
+            FaceTriangle(in0, out0, out1, z, Ink);
+            FaceTriangle(in0, out1, in1, z, Ink);
+        }
+        FaceQuad(0f, ControlY + 0.045f, z, 0.011f, 0.035f, Ink);
+
+        static Vector2 Ring(float angle, float radius) => new(MathF.Cos(angle) * radius, ControlY - 0.004f + MathF.Sin(angle) * radius);
+    }
+
+    private static float SignFront(float push) => Front + ButtonDepth - push * ButtonTravel + 0.0015f;
 
     // The volume knob's pointer runs from down-left (silent) to down-right (full), like most volume knobs.
     private float VolumeAngle() => (-135f + 270f * Player.Volume) * Raylib.DEG2RAD;
 
     // Where a point on the band (0..1) sits across the dial window.
-    private static float BandToX(float band) => (band - 0.5f) * 2f * (DialHalfWidth - 0.08f);
+    private static float BandToX(float band) => (band - 0.5f) * 2f * ScaleHalfWidth;
 
     // ---------------- HOVER TAG (2D, drawn over everything) ----------------
 
@@ -439,7 +491,8 @@ public class Radio : ITableSet
             Part.Volume => $"VOLUME  {(int)MathF.Round(Player.Volume * 100)}%",
             Part.Tuning => $"TUNING  {Player.TunedFrequency:0.0} FM",
             Part.Power => Player.On ? "POWER  on" : "POWER  off",
-            Part.Next => Player.CanSkip || !Player.On ? "NEXT SONG" : "NEXT SONG  (live, can't skip)",
+            Part.Back => "STATION BACK",
+            Part.Forward => "STATION FORWARD",
             Part.Dial => Finder.IsOpen ? "STATIONS  (click to close)" : "STATIONS  (click to find more)",
             _ => "RADIO",
         };
@@ -456,10 +509,23 @@ public class Radio : ITableSet
 
     private static Vector3 ToScene(float x, float y, float z) => Spot + Vector3.Transform(new Vector3(x, y, z), TurnMatrix);
 
-    // A box given in local space, turned with the radio.
-    private static void Box(UnitShapes shapes, Vector3 localCenter, Vector3 size, Color color)
+    // One of the built parts, moved to a spot in the radio's own space and turned with it.
+    private static void DrawPart(Model part, Color color, float x = 0f, float y = 0f, float z = 0f)
     {
-        shapes.Box(ToScene(localCenter.X, localCenter.Y, localCenter.Z), size, color, Vector3.UnitY, YawDegrees);
+        Raylib.DrawModelEx(part, ToScene(x, y, z), Vector3.UnitY, YawDegrees, Vector3.One, color);
+        DrawStats.CountModel();
+    }
+
+    // An unlit flat triangle on the front at depth z, its corners counterclockwise.
+    private static void FaceTriangle(Vector2 a, Vector2 b, Vector2 c, float z, Color color)
+    {
+        Vector3 p0 = ToScene(a.X, a.Y, z), p1 = ToScene(b.X, b.Y, z), p2 = ToScene(c.X, c.Y, z);
+        Rlgl.Begin(DrawMode.Triangles);
+            Rlgl.Color4ub(color.R, color.G, color.B, color.A);
+            Rlgl.Vertex3f(p0.X, p0.Y, p0.Z);
+            Rlgl.Vertex3f(p1.X, p1.Y, p1.Z);
+            Rlgl.Vertex3f(p2.X, p2.Y, p2.Z);
+        Rlgl.End();
     }
 
     // An unlit flat rectangle facing out of the front at depth z, turned in its own plane by angleDegrees.

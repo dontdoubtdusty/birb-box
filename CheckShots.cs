@@ -18,7 +18,7 @@ public static partial class CheckShots
         Begin(e, run);
         if (!shots.Always("garden set-up", Garden)) { shots.Finish(); return; }
 
-        // The room as the player sees it at noon: the cube, the deck, the radio and TV, every panel.
+        // The room as the player sees it at noon: the cube, the deck, the radio, every panel.
         shots.Scene("room", () => { Far(); ParkMouse(); shots.Picture("room"); });
 
         // The loading screen with its coin held still, and fading off the room (tool runs never show it on their own).

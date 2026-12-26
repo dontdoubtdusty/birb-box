@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.94.0 (2026-12-26)
+- A new radio on the table: a walnut ball with a brass rim, speaker cloth and a glowing dial across the middle, made by DDD (their mark is on the front in brass).
+- The radio has station back and station forward buttons. They go to the next station on the dial and work while the radio is off. The old button that skipped a song is gone.
+- The TV is put away for now, so the radio always stands beside the cube.
+
+## 5.93.0 (2026-12-26)
+- A new coffee mug on the table: a proper diner mug with a rounded lip, a sturdy handle and coffee you can look down into. It says "I (heart) Birbs", and the heart is a cardinal.
+
 ## 5.92.0 (2026-12-25)
 - A new planet outside the cabin window every time you start the game: a banded gas giant (some with a ring), a cratered rock, a cracked ice world or a misty one, in 14 sets of colors, each at its own place and size. Never the same kind twice in a row.
 - The planet turns slowly while you play, and small moons hang near some of them.

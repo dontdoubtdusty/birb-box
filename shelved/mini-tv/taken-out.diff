@@ -1,0 +1,478 @@
+--- Backdrop.cs
++++ Backdrop.cs
+@@ -5,7 +5,7 @@ using BirbEngine;
+ // The room the Birb Cube sits in: a cabin on a space station during the night cycle.
+ // A dark dining table with a woven runner, a chair at each end, and a panelled back wall
+ // with a wide window, two warm lamps and the Royal Guild of Fowlers' crest.
+-// The things sitting on the table (mug, books, candle holder...) are in TableProps; the radio or TV beside the pedestal is in Radio and Tv (see ITableSet).
++// The things sitting on the table (mug, books, candle holder...) are in TableProps; the radio beside the pedestal is in Radio.
+ //
+ // It's drawn straight to the screen first; the hologram scene is laid over it afterward,
+ // so nothing in here can appear in front of the pedestals. It never turns with the hologram.
+@@ -53,7 +53,6 @@ public class Backdrop
+     private int locLampSpot, locLampLight;
+     private int locViewPos, locMaterial, locDissolve;
+     private int locHoloLight, locHoloLightColor, locLensLight, locLensLightColor, locWellRadius;
+-    private int locScreenLight, locScreenFacing, locScreenLightColor;
+     public UnitShapes Shapes { get; } = new UnitShapes();
+     public TableProps Props { get; } = new TableProps();
+     private Model[] crest = null!;    // the ring and the bird
+@@ -75,10 +74,6 @@ public class Backdrop
+         locLensLight = Raylib.GetShaderLocation(roomShader, "lensLight");
+         locLensLightColor = Raylib.GetShaderLocation(roomShader, "lensLightColor");
+         locWellRadius = Raylib.GetShaderLocation(roomShader, "wellRadius");
+-        locScreenLight = Raylib.GetShaderLocation(roomShader, "screenLight");
+-        locScreenFacing = Raylib.GetShaderLocation(roomShader, "screenFacing");
+-        locScreenLightColor = Raylib.GetShaderLocation(roomShader, "screenLightColor");
+-        SetScreenLight(Vector3.Zero, Vector3.UnitZ, Vector3.Zero);
+         Raylib.SetShaderValue(roomShader, Raylib.GetShaderLocation(roomShader, "tableY"), TableY, ShaderUniformDataType.Float);
+         Raylib.SetShaderValue(roomShader, Raylib.GetShaderLocation(roomShader, "floorY"), FloorY, ShaderUniformDataType.Float);
+         SetMaterial(RoomMaterial.Paint);
+@@ -138,15 +133,6 @@ public class Backdrop
+ 
+     // The Birb Cube's own light on the room: where it comes from and how bright (color times power; black when off).
+     // Set once a frame, before the room and the pedestal are drawn (see room.fs).
+-    // A TV screen's light on the room: where it comes from, which way the screen faces (no light behind it),
+-    // and how bright (black for none). Set once a frame by the set on the table, before the room is drawn.
+-    public void SetScreenLight(Vector3 light, Vector3 facing, Vector3 color)
+-    {
+-        Raylib.SetShaderValue(roomShader, locScreenLight, light, ShaderUniformDataType.Vec3);
+-        Raylib.SetShaderValue(roomShader, locScreenFacing, facing, ShaderUniformDataType.Vec3);
+-        Raylib.SetShaderValue(roomShader, locScreenLightColor, color, ShaderUniformDataType.Vec3);
+-    }
+-
+     public void SetProjectorLights(Vector3 holoLight, Vector3 holoColor, Vector3 lensLight, Vector3 lensColor, float wellRadius)
+     {
+         Raylib.SetShaderValue(roomShader, locHoloLight, holoLight, ShaderUniformDataType.Vec3);
+@@ -156,7 +142,7 @@ public class Backdrop
+         Raylib.SetShaderValue(roomShader, locWellRadius, wellRadius, ShaderUniformDataType.Float);
+     }
+ 
+-    public void Draw(Camera3D camera, float pedestalRadius, ITableSet tableSet)
++    public void Draw(Camera3D camera, float pedestalRadius, Radio radio)
+     {
+         Raylib.ClearBackground(new Color(8, 10, 16, 255));    // also clears depth, so the room sorts itself correctly
+         Raylib.SetShaderValue(roomShader, locViewPos, camera.Position, ShaderUniformDataType.Vec3);
+@@ -169,22 +155,22 @@ public class Backdrop
+             DrawRunner();
+             DrawChairs();
+             Props.Draw(this);
+-            tableSet.Draw(this);
++            radio.Draw(this);
+ 
+-            // Soft shadows on the table under the pedestal, the radio or TV, and the mug
++            // Soft shadows on the table under the pedestal, the radio and the mug
+             Rlgl.DrawRenderBatchActive();
+             Rlgl.DisableDepthMask();
+             Rlgl.DisableBackfaceCulling();
+             Color shadow = new Color(0, 0, 0, 255);
+             DrawSoftDisc(new Vector3(0, TableY + 0.02f, 0), pedestalRadius * 1.1f, pedestalRadius * 1.6f, shadow, 0.55f);
+-            DrawSoftDisc(tableSet.ShadowCenter, tableSet.ShadowRadius, tableSet.ShadowRadius * 1.73f, shadow, 0.4f);
++            DrawSoftDisc(radio.ShadowCenter, radio.ShadowRadius, radio.ShadowRadius * 1.73f, shadow, 0.4f);
+             DrawSoftDisc(TableProps.MugSpot + new Vector3(0, 0.02f, 0), TableProps.MugShadowRadius, TableProps.MugShadowRadius * 2f, shadow, 0.55f);
+ 
+-            // Warm glow on the wall around each lamp, and around the radio's dial or the TV's glass
++            // Warm glow on the wall around each lamp, and on the radio's face
+             Raylib.BeginBlendMode(BlendMode.Additive);
+                 DrawWallGlow(LampLeft, 5f, LampGlow);
+                 DrawWallGlow(LampRight, 5f, LampGlow);
+-                tableSet.DrawGlow();
++                radio.DrawGlow();
+             Raylib.EndBlendMode();
+             Rlgl.DrawRenderBatchActive();
+             Rlgl.EnableBackfaceCulling();
+--- BirdsApp.csproj
++++ BirdsApp.csproj
+@@ -11,13 +11,10 @@
+   </PropertyGroup>
+ 
+   <ItemGroup>
+-    <!-- LibVLCSharp plays the TV's videos (VLC's engine as a library); VideoLAN.LibVLC.Windows brings the VLC dlls. -->
+-    <PackageReference Include="LibVLCSharp" Version="3.10.2" />
+     <!-- NAudio decodes the radio's songs and web streams (Windows Media Foundation, plus Vorbis for .ogg).
+          Kept on the 2.x line: the 3.x packages changed their API. -->
+     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+     <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
+-    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
+   </ItemGroup>
+ 
+   <ItemGroup>
+@@ -26,20 +23,13 @@
+   </ItemGroup>
+ 
+   <ItemGroup>
+-    <!-- tools\ holds Claude's screenshot driver, a separate program with its own Main; keep it out of the game -->
++    <!-- tools\ holds Claude's screenshot driver, a separate program with its own Main, and shelved\ features put away
++         for now (see the README there); keep both out of the game -->
+     <Compile Remove="tools\**" />
+     <None Remove="tools\**" />
++    <Compile Remove="shelved\**" />
++    <None Remove="shelved\**" />
+     <None Update="resources\**\*" CopyToOutputDirectory="PreserveNewest" />
+   </ItemGroup>
+ 
+-  <!-- VLC: only the 64-bit copy, and without the parts the TV never uses (VLC's own windows, scripting, streaming out,
+-       visualizers, network discovery). Keeps the game folder about 60 MB smaller. -->
+-  <PropertyGroup>
+-    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+-    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
+-  </PropertyGroup>
+-  <ItemGroup>
+-    <VlcWindowsX64ExcludeFiles Include="lua\%2A%2A;hrtfs\%2A%2A;plugins\lua\%2A%2A;plugins\gui\%2A%2A;plugins\visualization\%2A%2A;plugins\stream_out\%2A%2A;plugins\access_output\%2A%2A;plugins\mux\%2A%2A;plugins\services_discovery\%2A%2A;plugins\video_splitter\%2A%2A;plugins\control\%2A%2A" />
+-  </ItemGroup>
+-
+ </Project>
+--- BugKey.cs
++++ BugKey.cs
+@@ -64,7 +64,7 @@ public static class BugKey
+         ImGuiNET.ImGuiIOPtr io = ImGuiNET.ImGui.GetIO();
+         return $"blocked by: ImGui {io.WantCaptureMouse}, tip {engine.Tips.Covers(UiSpace.Mouse)}, card {engine.Hud.IsMouseOver(engine)}, " +
+                $"side columns {engine.Sides.IsMouseOver()}, price tag {engine.Tag.IsMouseOver(engine.Store)}, ledger {engine.Ledger.IsMouseOver()}, " +
+-               $"radio or TV {engine.TableSet.UsingMouse}, room hidden {engine.Camera.RoomHidden}, menu {engine.Menu.IsOpen}, " +
++               $"radio {engine.Radio.UsingMouse}, room hidden {engine.Camera.RoomHidden}, menu {engine.Menu.IsOpen}, " +
+                $"ImGui keyboard {io.WantCaptureKeyboard}, ring turning {engine.Camera.IsTurning}, holding {engine.Camera.IsHolding}";
+     }
+ 
+@@ -87,7 +87,7 @@ public static class BugKey
+     private static string World(GameEngine engine)
+     {
+         return $"world: day {engine.Clock.Days:0.00}, hour {engine.Clock.Hour:0.0}, birds {engine.World.GetAllEntities<Bird>().Count()}, " +
+-               $"paused {engine.Paused}, speed {engine.SimSpeed:0.##}, on the table {engine.OnTable}, running for {Raylib.GetTime():0} s";
++               $"paused {engine.Paused}, speed {engine.SimSpeed:0.##}, running for {Raylib.GetTime():0} s";
+     }
+ 
+     // Windows' own idea of where the pointer is, in screen pixels.
+--- GameEngine.Drawing.cs
++++ GameEngine.Drawing.cs
+@@ -31,9 +31,7 @@ public partial class GameEngine
+         drawPhases.Begin();
+         Raylib.BeginDrawing();
+             Color accent = Palette.ToColor(Renderer.HoloColor);
+-            TableSet.PrepareDraw();    // the TV paints its screen before the 3D passes
+-            drawPhases.Mark("TV screen");
+-            Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Designer, TableSet, Projector, Hands, Rocker);
++            Renderer.Draw(Camera, View, Mode, Store, SelectedBird, HoveredBird, Designer, Radio, Projector, Hands, Rocker);
+             drawPhases.Mark("renderer");
+             if (!HideUi) DrawPanels(accent);
+             else Tips.Close();
+@@ -96,7 +94,7 @@ public partial class GameEngine
+         UiSpace.End();
+         Tag.Draw(Store, Camera.HologramCamera, accent);    // the tag's string runs to an item in the hologram
+         Ledger.Draw(Store, Camera.HologramCamera, accent);    // and the ledger's to the book
+-        TableSet.DrawLabel(Camera.Camera, accent);
++        Radio.DrawLabel(Camera.Camera, accent);
+         UiSpace.Begin();
+             if (!Menu.IsOpen && !Designer.IsOpen) ClickNotes.Draw(accent);    // after the tag and ledger, so neither covers it
+         UiSpace.End();
+@@ -105,7 +103,7 @@ public partial class GameEngine
+         ImGuiHost.Begin();    // fed from Birb Engine Input, so a replay drives the ImGui windows too
+             // Not under the checklist either: ImGui reads the mouse itself, so its windows would take the list's clicks
+             if (!Menu.IsOpen && !Designer.IsOpen && !Checks.IsOpen) UI.Draw(this);
+-            if (!Menu.IsOpen && !Designer.IsOpen && !Checks.IsOpen && OnTable == TableSetKind.Radio) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
++            if (!Menu.IsOpen && !Designer.IsOpen && !Checks.IsOpen) Radio.Finder.Draw();    // the station finder, opened from the radio's dial
+             if (!Menu.IsOpen) Designer.DrawWindow(this);
+         ImGuiHost.End();
+         drawPhases.Mark("ImGui");
+--- GameEngine.cs
++++ GameEngine.cs
+@@ -38,9 +38,6 @@ public partial class GameEngine
+     public BirbDesigner Designer { get; private set; }
+     public FeederPlacer Placer { get; private set; }
+     public Radio Radio { get; private set; }
+-    public Tv Tv { get; private set; }
+-    public TableSetKind OnTable { get; private set; } = TableSetKind.Radio;    // which one stands beside the pedestal (Esc menu)
+-    public ITableSet TableSet => OnTable == TableSetKind.Tv ? Tv : Radio;
+     public Projector Projector { get; private set; }
+     public SaveGame Saves { get; private set; }
+     public Hands Hands { get; private set; }
+@@ -159,7 +156,6 @@ public partial class GameEngine
+         Designer = new BirbDesigner();
+         Placer = new FeederPlacer();
+         Radio = new Radio();
+-        Tv = new Tv();
+         Projector = new Projector();
+         Saves = new SaveGame();
+         Hands = new Hands();
+@@ -240,7 +236,6 @@ public partial class GameEngine
+ 
+         Sounds.Load();
+         LoadingScreen.Show();
+-        Tv.Load();
+         LoadingScreen.Show();
+         Renderer.Load(View);
+         LoadingScreen.Show();
+@@ -278,7 +273,6 @@ public partial class GameEngine
+         UiText.Unload();
+         ColorFilter.Unload();
+         Radio.Unload();
+-        Tv.Unload();
+         Sounds.Unload();
+         Raylib.CloseWindow();
+     }
+@@ -495,20 +489,17 @@ public partial class GameEngine
+     // What keeps going no matter what: sounds, the radio, the projector and the autosave.
+     // The hum runs even while paused; it just ducks quieter behind the menu or the Designer, and follows the power.
+     // Bird sounds fade out while the store is showing. With the box off everything of the garden fades to silence;
+-    // the radio and the TV are their own devices on the table, so they play on.
++    // the radio is its own device on the table, so it plays on.
+     private void UpdateBackground(float dt)
+     {
+-        float radioHeard = MathF.Max(Radio.Heard, Tv.Heard);    // how loud the radio or TV is now
+         float creekNear = CreekSound.Nearness(Pool.Current?.CreekDistance(View.Center) ?? float.MaxValue);    // how near the view is to the creek
+         phases.Mark("start of update");
+         Sounds.Update(dt, Menu.IsOpen || Designer.IsOpen, Mode.Showing == BoxScene.Birds, Projector.IsOn, Projector.Lens, Weather.Rain,
+-                      Camera.Immersion, 1f - Clock.Light.Darkness, radioHeard, creekNear);
++                      Camera.Immersion, 1f - Clock.Light.Darkness, Radio.Heard, creekNear);
+         SeedSounds.Update(Pour, Bucket.Bucket, Menu.IsOpen || Designer.IsOpen);
+         phases.Mark("Sounds");
+         Radio.Update(dt, ducked: Menu.IsOpen, Camera.Immersion);    // keeps playing, quieter, behind the Esc menu and in the Hologram View
+         phases.Mark("Radio");
+-        Tv.Update(dt, ducked: Menu.IsOpen, Camera.Immersion);       // the one put away is off, but still cools down
+-        phases.Mark("Tv");
+         Projector.Update(dt);                     // keeps starting up or shutting down behind the menu too
+         phases.Mark("Projector");
+         Title.Update(dt, Projector.IsOn);
+@@ -559,10 +550,10 @@ public partial class GameEngine
+         // In the Hologram View the room has faded away, so the radio and the power button can't be reached
+         bool roomHidden = Camera.RoomHidden;
+ 
+-        // The radio or TV has the mouse while it's over it or holding one of its controls
+-        TableSet.HandleInput(Mouse.RayInRoom(), input.MouseBlocked || roomHidden);
+-        input.MouseBlocked |= TableSet.UsingMouse;
+-        if (input.HandsFree && !roomHidden) ReachForTableSet();
++        // The radio has the mouse while it's over it or holding one of its controls
++        Radio.HandleInput(Mouse.RayInRoom(), input.MouseBlocked || roomHidden);
++        input.MouseBlocked |= Radio.UsingMouse;
++        if (input.HandsFree && !roomHidden) ReachForRadio();
+ 
+         // The power button is the logo button on the control deck
+         input.MouseOverLogo = !input.MouseBlocked && !roomHidden && ControlDeck.RayHitsPower(Mouse.RayInRoom());
+@@ -736,18 +727,10 @@ public partial class GameEngine
+     // The hand that turns the ring: the right one for a drag that started toward the right, else the left.
+     private HandSide RingHand() => Camera.TurnStartedRight ? HandSide.Right : HandSide.Left;
+ 
+-    // Puts the radio or the TV beside the pedestal; the other is switched off and put away.
+-    public void PutOnTable(TableSetKind kind)
++    // The right hand reaches for whichever radio control the mouse is on: a finger for the buttons, a grip for the knobs.
++    private void ReachForRadio()
+     {
+-        if (kind == OnTable) return;
+-        TableSet.SwitchOff();
+-        OnTable = kind;
+-    }
+-
+-    // The right hand reaches for whichever radio or TV control the mouse is on: a finger for the buttons, a grip for the knobs.
+-    private void ReachForTableSet()
+-    {
+-        if (!TableSet.HandTarget(out Vector3 point, out Vector3 facing, out bool isKnob, out bool holding, out float twist)) return;
++        if (!Radio.HandTarget(out Vector3 point, out Vector3 facing, out bool isKnob, out bool holding, out float twist)) return;
+         if (isKnob) Hands.GripKnob(HandSide.Right, point, facing, holding, twist);
+         else Hands.Press(HandSide.Right, point, facing, holding);
+     }
+--- Helpers.cs
++++ Helpers.cs
+@@ -149,9 +149,9 @@ public static class Assets
+     private static string? sandbox;
+ 
+     // Tool runs driven by input (record, replay, chaos): everything the game reads from or writes beside the project
+-    // (save, settings, Designer birbs, species and recipes, radio and TV lists, screenshots) goes to this throwaway
++    // (save, settings, Designer birbs, species and recipes, radio lists, screenshots) goes to this throwaway
+     // folder instead, so a random click on Save or a settings change never touches the player's files. The folder is
+-    // emptied, then given copies of the species, recipes and birbs (the world needs them) and the radio and TV lists
++    // emptied, then given copies of the species, recipes and birbs (the world needs them) and the radio lists
+     // (not the music). Call before the GameEngine is made.
+     public static void UseSandbox(string folder)
+     {
+@@ -163,7 +163,6 @@ public static class Assets
+             CopyFiles(source, Path.Combine(folder, "resources", kind), "*.json");
+         }
+         CopyFiles(Path.Combine(from, "Radio"), Path.Combine(folder, "Radio"), "*.json", "*.txt");
+-        CopyFiles(Path.Combine(from, "TV"), Path.Combine(folder, "TV"), "*.txt");
+         Directory.CreateDirectory(folder);
+         sandbox = folder;
+     }
+--- HologramRenderer.cs
++++ HologramRenderer.cs
+@@ -187,7 +187,7 @@ public class HologramRenderer
+ 
+     // While the Birb Designer is open, its birb is drawn in place of the world's food, feathers and birds.
+     public void Draw(HoloCamera holoCamera, ViewWindow view, BoxMode mode, SeedStore store, Bird? selected, Bird? hovered,
+-                     BirbDesigner designer, ITableSet tableSet, Projector projector, Hands hands, Rocker rocker)
++                     BirbDesigner designer, Radio radio, Projector projector, Hands hands, Rocker rocker)
+     {
+         Phases.Begin();
+         int width = Raylib.GetRenderWidth();
+@@ -276,11 +276,10 @@ public class HologramRenderer
+         Vector3 lens = Pedestal.LensSpot();
+         Vector3 holoLight = new Vector3(0f, holoCamera.HoloFloorY + HoloLightHeight * holoCamera.HoloScale, 0f);
+         Backdrop.SetProjectorLights(holoLight, HoloColor * projector.Cube, lens, HoloColor * projector.Beams, Pedestal.LightReach(view));
+-        tableSet.LightRoom(Backdrop);    // the TV screen's light, or none
+ 
+         // Standing in the garden the room has faded away completely, so only its haze is drawn
+         if (immersion >= 0.999f) Raylib.ClearBackground(Color.Blank);
+-        else Backdrop.Draw(roomCamera, Pedestal.HalfSize, tableSet);
++        else Backdrop.Draw(roomCamera, Pedestal.HalfSize, radio);
+         Phases.Mark("room");
+         if (ShowProjector && immersion < 0.999f)
+         {
+--- PauseMenu.cs
++++ PauseMenu.cs
+@@ -9,7 +9,7 @@ using Raylib_cs;
+ public class PauseMenu
+ {
+     private enum Page { Main, Settings, Hands, Accessibility, Controls, ConfirmQuit, ConfirmNewWorld }
+-    private enum Choice { Resume, Designer, Wiki, Fullscreen, Settings, FullscreenType, NameTags, Hands, Rainbow, GroeningYellow, SkinTone, Quality, Lightning, TableSet, Accessibility, ColorAid, TextSize, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
++    private enum Choice { Resume, Designer, Wiki, Fullscreen, Settings, FullscreenType, NameTags, Hands, Rainbow, GroeningYellow, SkinTone, Quality, Lightning, Accessibility, ColorAid, TextSize, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
+ 
+     public bool IsOpen { get; private set; }
+     public bool QuitRequested { get; private set; }
+@@ -303,7 +303,6 @@ public class PauseMenu
+             case Choice.SkinTone: SetColoring(engine, HandColoring.Skin); break;
+             case Choice.Quality: CycleQuality(engine.Renderer); break;
+             case Choice.Lightning: CycleLightning(engine.Renderer); break;
+-            case Choice.TableSet: engine.PutOnTable(engine.OnTable == TableSetKind.Radio ? TableSetKind.Tv : TableSetKind.Radio); break;
+             case Choice.Accessibility: GoTo(Page.Accessibility, engine); break;
+             case Choice.ColorAid: ColorFilter.Cycle(); break;
+             case Choice.TextSize: BirbEngine.TextSize.Cycle(); break;
+@@ -345,7 +344,6 @@ public class PauseMenu
+                     (Choice.Hands, "Hands"),
+                     (Choice.Quality, QualityLabel(engine.Renderer.Quality)),
+                     (Choice.Lightning, LightningLabel(engine.Renderer.LightningGlow)),
+-                    (Choice.TableSet, engine.OnTable == TableSetKind.Tv ? "On the table: TV" : "On the table: Radio"),
+                     (Choice.Back, "Back"),
+                 };
+             case Page.Hands:
+--- Radio.cs
++++ Radio.cs
+@@ -15,7 +15,7 @@ using Raylib_cs;
+ // It's part of the room (drawn in Backdrop's pass, lit by room.fs), so it never picks up the hologram's glow.
+ // Positions inside the radio are "local": X across the front, Y up from the tabletop, Z out toward the viewer.
+ // Scale: 1 unit is about 7.5 cm, so the radio is about 26 cm wide and 27 cm tall.
+-public class Radio : ITableSet
++public class Radio
+ {
+     public RadioPlayer Player { get; } = new RadioPlayer();
+     public StationFinder Finder { get; }
+@@ -88,19 +88,6 @@ public class Radio : ITableSet
+     public Vector3 ShadowCenter => Spot + new Vector3(0, 0.02f, 0);
+     public float ShadowRadius => 1.1f;
+ 
+-    // Put away for the TV: off, station finder closed, hands off.
+-    public void SwitchOff()
+-    {
+-        Player.SetOn(false);
+-        Finder.Close();
+-        held = Part.None;
+-        hovered = Part.None;
+-    }
+-
+-    // The radio paints nothing ahead of time, and its dial's glow doesn't light the room.
+-    public void PrepareDraw() { }
+-    public void LightRoom(Backdrop backdrop) => backdrop.SetScreenLight(Vector3.Zero, Vector3.UnitZ, Vector3.Zero);
+-
+     private Model ball, stand, face, cloth, strip, rim, knob, button, buttonGap, collar, emblem;    // see RadioMesh
+ 
+     // shader: the room's (room.fs).
+--- Settings.cs
++++ Settings.cs
+@@ -7,7 +7,6 @@ using BirbEngine;
+ // Separate from the world save, so starting a New world keeps them.
+ // Read once on start; written when the Esc menu closes and on quit.
+ // Also holds the tools panel's numbers: the SimTuning values, the hologram look, and where the radio is tuned.
+-// And which set is on the table (radio or TV) with the TV's volume and channel.
+ public static class Settings
+ {
+     public const string FileName = "birbcube-settings.json";
+@@ -88,9 +87,6 @@ public static class Settings
+             EdgeStrength = engine.Renderer.EdgeStrength,
+             LightningGlow = engine.Renderer.LightningGlow,
+             RadioDial = engine.Radio.Player.Tuning,
+-            OnTable = engine.OnTable,
+-            TvVolume = engine.Tv.Volume,
+-            TvChannel = engine.Tv.Channel,
+             ColorVision = ColorFilter.Vision,
+             TextSize = BirbEngine.TextSize.Scale,
+             Planet = engine.Renderer.Backdrop.Space.Look.Colors.Name,
+@@ -126,9 +122,6 @@ public static class Settings
+         engine.Renderer.EdgeStrength = Math.Clamp(data.EdgeStrength, 0f, 2f);
+         engine.Renderer.LightningGlow = Math.Clamp(data.LightningGlow, 0f, 1f);
+         if (data.RadioDial is float dial) engine.Radio.Player.Tuning = Math.Clamp(dial, 0f, 1f);
+-        engine.PutOnTable(data.OnTable);
+-        engine.Tv.Volume = Math.Clamp(data.TvVolume, 0f, 1f);
+-        engine.Tv.Channel = Math.Clamp(data.TvChannel, Tv.LowestChannel, Tv.HighestChannel);
+         ColorFilter.Vision = Enum.IsDefined(data.ColorVision) ? data.ColorVision : ColorVision.Normal;
+         BirbEngine.TextSize.Set(data.TextSize);
+         engine.Renderer.Backdrop.Space.LastTime = data.Planet;
+@@ -170,9 +163,6 @@ public class SettingsData
+     public float EdgeStrength { get; set; } = 1f;     // ...and how strong
+     public float LightningGlow { get; set; } = 1f;    // the lightning's glow (Esc menu Settings): 1 soft, 0.5 faint, 0 off
+     public float? RadioDial { get; set; } = null;    // 0..1 along the dial; missing means the radio's own start
+-    public TableSetKind OnTable { get; set; } = TableSetKind.Radio;    // the radio or the TV beside the pedestal
+-    public float TvVolume { get; set; } = 0.4f;
+-    public int TvChannel { get; set; } = 3;
+     public ColorVision ColorVision { get; set; } = ColorVision.Normal;    // colorblind aid over the whole screen (Birb Engine ColorFilter)
+     public float TextSize { get; set; } = 1f;                            // 1, 1.25 or 1.5 (Birb Engine TextSize): ImGui and the flat panels
+     public string? Planet { get; set; } = null;                          // the planet outside the window (PlanetColors.Name), so the next start brings another
+--- UIHandler.cs
++++ UIHandler.cs
+@@ -29,7 +29,6 @@ public class UIHandler
+         "Click feeder: select (its card has Move)",
+         "Store: click Garden Cam to go back",
+         "Radio: click buttons, drag or scroll knobs",
+-        "TV: click buttons, scroll over it for volume",
+         "Tab: show/hide tools   F: fullscreen",
+         "F1: wiki (opens in your browser)",
+         "F8: report a bug   F9: screenshot   F10: record a clip (Shift: small copy too)",
+--- WebStations.cs
++++ WebStations.cs
+@@ -85,7 +85,6 @@ public class WebStations
+ 
+     private readonly ConcurrentQueue<Action> finished = new();    // results from the background, run on the main thread
+     private static readonly HttpClient http = MakeClient();
+-    public static HttpClient Http => http;    // also used by the TV's channels (TvChannels), same user agent
+     private static readonly object serverGate = new();
+     private static Task<List<string>>? serverList;
+     private static volatile string? server;                        // the server that last answered, tried first
+--- resources/shaders/room.fs
++++ resources/shaders/room.fs
+@@ -15,7 +15,6 @@
+ //  - dissolve (above 0) drops a dithered share of the pixels, to fade something out without see-through overlaps
+ //  - the Birb Cube's own light while it's on: one light just above the cube's floor (lighting the well,
+ //    the rim and the table nearby) and one at the projector lens, which only reaches inside the well
+-//  - a TV screen's light when the TV is on the table and on: only in front of the screen
+ 
+ in vec3 fragPosition;
+ centroid in vec3 fragNormal;
+@@ -42,9 +41,6 @@ uniform vec3 holoLightColor;  // the hologram color times how far the cube is up
+ uniform vec3 lensLight;       // the projector lens on the puck
+ uniform vec3 lensLightColor;  // the hologram color times how lit the lens is
+ uniform float wellRadius;     // the lens's light stays inside this distance from the puck's middle
+-uniform vec3 screenLight;     // just in front of the TV's glass
+-uniform vec3 screenFacing;    // the way the screen faces; nothing behind it is lit
+-uniform vec3 screenLightColor;    // the picture's light (black when the TV is off or the radio is out)
+ 
+ uniform vec3 lampSpot;        // the rocker: where its lamp sits, in the part's own space
+ uniform vec3 lampLight;       // and its light (black when off)
+@@ -75,7 +71,7 @@ const vec3 LampColor = vec3(1.0, 0.72, 0.42);
+ const float LampReach = 11.0;
+ const float HoloReach = 11.0;
+ const float LensReach = 10.0;
+-const float ScreenReach = 9.0;
++
+ 
+ // SKIN: plain white light from the viewer's side and above, so the hands keep the color picked for them
+ const float SkinShade = 0.42;                        // the parts turned away from it
+@@ -396,13 +392,6 @@ void main()
+                   + lensLightColor * pointLight(lensLight, normal, LensReach, 0.0) * insideWell;
+     color += (s.albedo + 0.15) * boxLight * 1.6;
+ 
+-    // The TV screen's light, only on what's in front of the glass
+-    if (dot(screenLightColor, screenLightColor) > 0.0)
+-    {
+-        float ahead = smoothstep(-0.2, 0.6, dot(normalize(fragPosition - screenLight), screenFacing));
+-        color += (s.albedo + 0.1) * screenLightColor * pointLight(screenLight, normal, ScreenReach, 0.2) * ahead * 1.6;
+-    }
+-
+     // Skin leaves the room's colored light out altogether: its own color times a plain brightness, and a soft white shine
+     if (material == Skin || material == Nail)
+     {
