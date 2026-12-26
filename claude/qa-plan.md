@@ -86,7 +86,7 @@ None.
 
 **B2. Rain streaks near the camera are tall, thick columns in the Hologram View** (since 4.97; fixed in 5.07, confirmed Oct 31). Drops live in box space at full size, so standing inside put some a few tenths of a unit from the eye. Fix: `RainDrawing.cs` shrinks drops closer than `NearSizeCap` and makes them vanish by `NearVanish`.
 
-**B1. Starfield drift stutters** (4.82-4.83; fixed in 4.84, confirmed Oct 29). Fix: `FramePacing.cs`, vsync alone paces frames (a 60 FPS timer on top drifted against it). **If it comes back:** `Backdrop.SkyOffset`, the softening in `sky.fs`, the slow-frame count in the Tab panel.
+**B1. Starfield drift stutters** (4.82-4.83; fixed in 4.84, confirmed Oct 29). Fix: `FramePacing.cs`, vsync alone paces frames (a 60 FPS timer on top drifted against it). **If it comes back:** `Backdrop.SkySlid`, `SpaceView.Draw` and the star sizes in `sky.fs`, the slow-frame count in the Tab panel.
 
 ---
 

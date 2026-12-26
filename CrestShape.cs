@@ -38,6 +38,18 @@ public static class CrestShape
 
     private static Texture2D MakePicture(float share, int blur)
     {
+        Image image = MakeImage(share);
+        if (blur > 0) Raylib.ImageBlurGaussian(ref image, blur);
+        Texture2D texture = Raylib.LoadTextureFromImage(image);
+        Raylib.UnloadImage(image);
+        Raylib.GenTextureMipmaps(ref texture);
+        Raylib.SetTextureFilter(texture, TextureFilter.Trilinear);
+        return texture;
+    }
+
+    // The mark as a white picture on clear, still in the PC's memory, filling this share of it. The caller unloads it.
+    public static Image MakeImage(float share)
+    {
         Image image = Raylib.GenImageColor(TextureSize, TextureSize, new Color(255, 255, 255, 0));
         int[] hits = new int[TextureSize];
         List<float> crossings = new();
@@ -62,12 +74,7 @@ public static class CrestShape
             for (int x = 0; x < TextureSize; x++)
                 if (hits[x] > 0) Raylib.ImageDrawPixel(ref image, x, y, new Color(255, 255, 255, 255 * hits[x] / (Samples * Samples)));
         }
-        if (blur > 0) Raylib.ImageBlurGaussian(ref image, blur);
-        Texture2D texture = Raylib.LoadTextureFromImage(image);
-        Raylib.UnloadImage(image);
-        Raylib.GenTextureMipmaps(ref texture);
-        Raylib.SetTextureFilter(texture, TextureFilter.Trilinear);
-        return texture;
+        return image;
     }
 
     // The mark as solid pieces standing out from a wall: size across, depth thick, the front edges beveled.

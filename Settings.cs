@@ -93,6 +93,7 @@ public static class Settings
             TvChannel = engine.Tv.Channel,
             ColorVision = ColorFilter.Vision,
             TextSize = BirbEngine.TextSize.Scale,
+            Planet = engine.Renderer.Backdrop.Space.Look.Colors.Name,
         };
     }
 
@@ -130,6 +131,7 @@ public static class Settings
         engine.Tv.Channel = Math.Clamp(data.TvChannel, Tv.LowestChannel, Tv.HighestChannel);
         ColorFilter.Vision = Enum.IsDefined(data.ColorVision) ? data.ColorVision : ColorVision.Normal;
         BirbEngine.TextSize.Set(data.TextSize);
+        engine.Renderer.Backdrop.Space.LastTime = data.Planet;
 
         engine.Window.SetTrueFullscreen(data.TrueFullscreen);
         if (data.Fullscreen != engine.Window.IsFullscreen) engine.Window.ToggleFullscreen();
@@ -173,4 +175,5 @@ public class SettingsData
     public int TvChannel { get; set; } = 3;
     public ColorVision ColorVision { get; set; } = ColorVision.Normal;    // colorblind aid over the whole screen (Birb Engine ColorFilter)
     public float TextSize { get; set; } = 1f;                            // 1, 1.25 or 1.5 (Birb Engine TextSize): ImGui and the flat panels
+    public string? Planet { get; set; } = null;                          // the planet outside the window (PlanetColors.Name), so the next start brings another
 }

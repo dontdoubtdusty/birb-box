@@ -139,14 +139,18 @@ public class HologramRenderer
         locScanlines = Raylib.GetShaderLocation(postShader, "scanlineStrength");
         locAlphaFix = Raylib.GetShaderLocation(postShader, "alphaFix");
 
+        LoadingScreen.Show();    // the shaders: slow the first time after an update or a new graphics driver
         hawkSilhouette.Load();
         fieldEdges.Load();
         sky.Load();
         skyOrbs.Load();
         worldDrawer.Load(HoloShader, grainShader, rockShader, feeders, view);
+        LoadingScreen.Show();
         ChatMessages.LoadModels(HoloShader);
         storeRenderer.Load(HoloShader, grainShader, feeders, worldDrawer);    // after the WorldDrawer, whose seed models it uses
+        LoadingScreen.Show();
         Backdrop.Load();
+        LoadingScreen.Show();
         pedestal.Load(Backdrop.RoomShader);    // after the Backdrop, whose room shader it uses
         deck.Load(Backdrop.RoomShader);
         dayDial.Load(Backdrop.RoomShader);

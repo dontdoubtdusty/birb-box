@@ -11,7 +11,7 @@ public partial class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.88.0 Alpha";
+    public const string Version = "Birb Cube 5.92.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -23,6 +23,7 @@ public partial class GameEngine
     public ViewWindow View { get; private set; }
     public HologramRenderer Renderer { get; private set; }
     public Hud Hud { get; private set; }
+    public FloatingTitle Title { get; } = new();    // the game's name over the window, until the player does something
     public NestedTips Tips { get; private set; }    // tips with linked words that open tips of their own (Glossary)
     public readonly List<(Rectangle Area, string Key)> TipAreas = new();    // the panel parts with a tip, as last drawn (TipArea; the shots run finds them here)
     public MiniMap Map { get; private set; }
@@ -180,10 +181,16 @@ public partial class GameEngine
     {
         Load();
         Saves.LoadOrStartNew(this);
+        LoadingScreen.Show();
         if (Saves.Notice is string notice) Program.Tell("Birb Cube: your garden", notice);    // before the settings, which may go fullscreen
         Settings.Load(this);    // after the window is up, since it may go fullscreen
+        Renderer.Backdrop.Space.Arrive();    // a new planet each start; the settings know the last one
         SetUpTofu();
+        LoadingScreen.Show();
+        Title.Show();
+        LoadingScreen.TakeWindow();    // the warm-up draws to the window
         WarmUp();
+        LoadingScreen.FadeOut();
 
         while (!Raylib.WindowShouldClose() && !Menu.QuitRequested)
         {
@@ -229,14 +236,19 @@ public partial class GameEngine
         Window.Open(Version);
         Pacing.Start();    // vsync paces the frames; no timer on top (see FramePacing)
         Splash.Show();    // the Birb Engine splash, about 2 s, any key skips; none in tool runs
+        if (!Harness.Active) LoadingScreen.Open();    // covers everything from here to the first frame of the room
 
         Sounds.Load();
+        LoadingScreen.Show();
         Radio.Load();
         Tv.Load();
+        LoadingScreen.Show();
         Renderer.Load(View);
+        LoadingScreen.Show();
         Hands.Load(Renderer.Backdrop);
         Rocker.Load(Renderer.Backdrop.RoomShader);    // after the Renderer, whose room shader it uses
         BirbBuilder.Load(Renderer.HoloShader, Renderer.BirdShader);
+        LoadingScreen.Show();
         Birds.LoadAll();    // Designer species and saves join the list before the world (and its birds) loads
 
         // Fonts added between Begin and End come before ImGui's built-in one, so the first becomes the default.
@@ -245,15 +257,18 @@ public partial class GameEngine
         UIHandler.LoadFont();
         rlImGui.EndInitImGui();
         UI.ApplyStyle();
+        LoadingScreen.Show();
     }
 
     // Lets go of everything the game loaded and closes the window.
     private void Shutdown()
     {
+        LoadingScreen.Close();    // if the player quits during its fade
         Settings.Finish();
         Radio.Player.Web.Finish();
         BackgroundWriter.Flush();    // the radio's list of found stations is written in the background
         rlImGui.Shutdown();
+        Title.Unload();
         Bucket.Unload();
         Hands.Unload();
         SkinTones.Unload();
@@ -496,6 +511,7 @@ public partial class GameEngine
         phases.Mark("Tv");
         Projector.Update(dt);                     // keeps starting up or shutting down behind the menu too
         phases.Mark("Projector");
+        Title.Update(dt, Projector.IsOn);
         Saves.Update(dt, this);                   // autosave, on real time
         phases.Mark("Saves");
     }

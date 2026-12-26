@@ -172,7 +172,8 @@ The player should be able to get attached to birds. Most birds you see should co
 - [Built] A table with a mug, a child's drawing, a tablet, books and a candle, plus the radio beside the pedestal.
 - [Built] The radio plays your own music folders and live web stations; a station finder (clicking the radio's dial) searches for stations and puts them on the dial. It's an ImGui window for now; since it acts on the world, its home later is the tablet.
 - [Planned] The opening (owner, 2026-12-12, "eventually"): a new game begins with the Birb Cube package arriving. You unbox it and assemble it with your hands, piece by piece, until a final satisfying click says it's done and the cube hums on. Until then a new world starts gently (design page, C7).
-- [Built] A big window behind the table looking out at a starfield (your own picture), drifting very slowly and shifting a little as you move, with a faint twinkle and a painted planet in front.
+- [Built 5.92] A big window behind the table onto space: a painted storybook sky (one violet band of stars, the rest nearly empty; it shifts a little as you move and otherwise moves at real speed, so it looks still) and a new planet every game start, turning slowly. Four kinds: gas giants, dead rock, ice, haze. Never a world like Earth. Why: `decisions.md`, 2026-12-25.
+- [Planned] After that, one at a time: a small moon passing in front and behind, then a rare cargo ship or comet.
 
 ## Flavor
 The company behind Birb Cube is from a future society that built its brand on its loose idea of Ye Olden medieval times. Birds, seeds, shops and messages all get that coloring.

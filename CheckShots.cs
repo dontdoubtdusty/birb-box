@@ -21,6 +21,65 @@ public static partial class CheckShots
         // The room as the player sees it at noon: the cube, the deck, the radio and TV, every panel.
         shots.Scene("room", () => { Far(); ParkMouse(); shots.Picture("room"); });
 
+        // The loading screen with its coin held still, and fading off the room (tool runs never show it on their own).
+        shots.Scene("loading", () =>
+        {
+            Far();
+            ParkMouse();
+            LoadingScreen.Open();
+            shots.Picture("loading");
+            LoadingScreen.FadeOut();
+            Frames(4);
+            shots.Picture("loading-fade");
+            LoadingScreen.Close();
+        });
+
+        // The game's name in front of the window, the cube off: up while only the mouse moves, gone for good after the power button.
+        shots.Scene("title", () =>
+        {
+            void Must(bool ok, string what) { if (!ok) throw new InvalidOperationException("the floating title: " + what); }
+            Far();
+            ParkMouse();
+            engine.Projector.Toggle();
+            Frames(300);
+            engine.Title.Show();
+            Frames(120);
+            shots.Picture("title");
+            Vector2 button = Raylib.GetWorldToScreen(ControlDeck.PowerFace(out _), engine.Camera.Camera);
+            Input.SetMousePosition((int)button.X, (int)button.Y);
+            Frames(30);
+            Must(engine.Title.IsUp, "it left when the mouse only moved");
+            Click();
+            Must(engine.Projector.IsOn, "the click missed the power button");
+            Frames(4);
+            shots.Picture("title-leaving");
+            Frames(300);
+            Must(!engine.Title.IsUp, "it stayed after a click");
+            Click();
+            ParkMouse();
+            Frames(300);
+            Must(!engine.Projector.IsOn && !engine.Title.IsUp, "it came back when the cube was switched off");
+            shots.Picture("title-off-again");
+            engine.Projector.Toggle();
+            Frames(300);
+        });
+
+        // The view out of the cabin window: one planet of each kind, and a big one cut off by the frame.
+        shots.Scene("planets", () =>
+        {
+            Far();
+            ParkMouse();
+            SpaceView space = engine.Renderer.Backdrop.Space;
+            void Hang(string name, PlanetLook look) { space.Show(look); Frames(1); shots.Picture(name); }
+            Hang("planet-gas", PlanetLook.Roll(new Random(3), PlanetKind.Gas, 0, false));
+            Hang("planet-rock", PlanetLook.Roll(new Random(103), PlanetKind.Rock, 0));
+            Hang("planet-rock-near", PlanetLook.Roll(new Random(105), PlanetKind.Rock, 2));
+            Hang("planet-ice", PlanetLook.Roll(new Random(203), PlanetKind.Ice, 0));
+            Hang("planet-haze", PlanetLook.Roll(new Random(305), PlanetKind.Haze, 2));
+            space.Show(PlanetLook.ForTools());
+            Frames(1);
+        });
+
         // The garden leaned in over the cube, without the panels.
         shots.Scene("garden", () =>
         {

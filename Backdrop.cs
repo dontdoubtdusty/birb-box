@@ -29,14 +29,9 @@ public class Backdrop
     public const float BackWallZ = -12f;
     private const float WindowLeft = -14f, WindowRight = 14f, WindowBottom = -1.5f, WindowTop = 13f;
 
-    // WINDOW VIEW: the starfield picture (resources/starfield.png) behind the glass, with the painted planet in front
-    private const float SkyPixelsPerUnit = 50f;     // how many of the picture's pixels one unit of glass shows
-    private const double SkyDrift = 1.0 / 300.0;    // picture widths per second the stars slide by (one width in 5 minutes)
     public const float CrestX = 21f, CrestY = 2.6f;  // the brass crest on the wall: its middle...
     private const float CrestSize = 4.6f, CrestDepth = 0.36f, CrestBevel = 0.09f;    // ...and its shape
     private const float WindowDepth = 0.5f;         // how far away the stars look when the camera moves: 0 painted on the glass, 1 truly far
-    private const float PlanetPixelsPerUnit = 40f;  // the painted planet's picture size
-    private static readonly Color SkyTint = new Color(225, 225, 235, 255);    // a touch dimmer and cooler than the picture
     public static readonly Vector3 LampLeft = new Vector3(-16f, 6f, BackWallZ + 0.6f);
     public static readonly Vector3 LampRight = new Vector3(16f, 6f, BackWallZ + 0.6f);
 
@@ -62,9 +57,7 @@ public class Backdrop
     public UnitShapes Shapes { get; } = new UnitShapes();
     public TableProps Props { get; } = new TableProps();
     private Model[] crest = null!;    // the ring and the bird
-    private Texture2D starfield, planet;
-    private Shader skyShader;    // sky.fs: the twinkle
-    private int locSkyTime;
+    public SpaceView Space { get; } = new SpaceView();    // what is outside the window
 
     public void Load()
     {
@@ -94,7 +87,7 @@ public class Backdrop
         Shapes.Load(roomShader);
         Props.Load();
         crest = CrestShape.MakeRelief(CrestSize, CrestDepth, CrestBevel, roomShader);
-        LoadWindowView();
+        Space.Load(PlanetLook.ForTools());    // the player's own is picked once the settings are read (GameEngine.Run)
     }
 
     public void Unload()
@@ -102,9 +95,7 @@ public class Backdrop
         Shapes.Unload();
         Props.Unload();
         foreach (Model piece in crest) Raylib.UnloadModel(piece);
-        Raylib.UnloadTexture(starfield);
-        Raylib.UnloadTexture(planet);
-        Raylib.UnloadShader(skyShader);
+        Space.Unload();
         Raylib.UnloadShader(roomShader);
     }
 
@@ -222,14 +213,7 @@ public class Backdrop
     private void DrawWindow(Camera3D camera)
     {
         float z = BackWallZ + 0.05f;
-        Vector2 sky = SkyOffset(camera);
-        Vector2 skySpan = new Vector2((WindowRight - WindowLeft) * SkyPixelsPerUnit / starfield.Width,
-                                      (WindowTop - WindowBottom) * SkyPixelsPerUnit / starfield.Height);
-        Raylib.SetShaderValue(skyShader, locSkyTime, (float)Input.GetTime(), ShaderUniformDataType.Float);
-        Raylib.BeginShaderMode(skyShader);
-            DrawGlass(starfield, z, sky, sky + skySpan, SkyTint);
-        Raylib.EndShaderMode();
-        DrawGlass(planet, z + 0.01f, Vector2.Zero, Vector2.One, Color.White);
+        Space.Draw(new Vector4(WindowLeft, WindowBottom, WindowRight, WindowTop), z, SkySlid(camera), Input.GetTime());
 
         // Frame: top, bottom, sides, and two upright bars dividing the glass into three panes
         float frame = 0.8f, depth = 0.8f, frameZ = BackWallZ + depth / 2f;
@@ -337,88 +321,15 @@ public class Backdrop
 
     // ---------------- WINDOW VIEW ----------------
 
-    // The starfield repeats mirrored, so it can slide forever without a seam, and has mipmaps,
-    // so its small stars don't shimmer as they slide. The planet is painted, and the sky shader loaded.
-    private void LoadWindowView()
-    {
-        starfield = Raylib.LoadTexture(Assets.PathTo("starfield.png"));
-        Raylib.GenTextureMipmaps(ref starfield);
-        Raylib.SetTextureFilter(starfield, TextureFilter.Trilinear);
-        Raylib.SetTextureWrap(starfield, TextureWrap.MirrorRepeat);
-
-        planet = PaintPlanet();
-
-        skyShader = Raylib.LoadShader(Assets.PathTo("shaders/sky.vs"), Assets.PathTo("shaders/sky.fs"));
-        locSkyTime = Raylib.GetShaderLocation(skyShader, "time");
-        Raylib.SetShaderValue(skyShader, Raylib.GetShaderLocation(skyShader, "textureSize"),
-                              new Vector2(starfield.Width, starfield.Height), ShaderUniformDataType.Vec2);
-    }
-
-    // Where in the starfield the window looks: the slow drift, plus the direction from the camera to the window,
-    // so moving the camera slides the stars behind the glass the way something far away would.
-    private Vector2 SkyOffset(Camera3D camera)
+    // How far the camera has slid the stars behind the glass, in room units: the direction from the camera to the window,
+    // so moving the camera moves the sky the way something far away would.
+    private static Vector2 SkySlid(Camera3D camera)
     {
         Vector3 middle = new Vector3((WindowLeft + WindowRight) / 2f, (WindowBottom + WindowTop) / 2f, BackWallZ);
         Vector3 toWindow = middle - camera.Position;
         float across = MathF.Atan2(toWindow.X, -toWindow.Z);
         float up = MathF.Atan2(toWindow.Y, MathF.Sqrt(toWindow.X * toWindow.X + toWindow.Z * toWindow.Z));
-
-        // Truly far stars move one unit of glass (SkyPixelsPerUnit) for each 1/distance radians the view turns
-        float pixelsPerRadian = SkyPixelsPerUnit * toWindow.Length() * WindowDepth;
-        // The mirrored picture repeats every 2 widths, so the drift is kept below 2: small numbers stay precise in long sessions
-        float drift = (float)(Input.GetTime() * SkyDrift % 2.0);
-        float u = drift + across * pixelsPerRadian / starfield.Width;
-        float v = -up * pixelsPerRadian / starfield.Height;
-        return new Vector2(u, v);
-    }
-
-    // One textured quad filling the window's glass at depth z, showing the picture from uvMin (top left) to uvMax.
-    private static void DrawGlass(Texture2D texture, float z, Vector2 uvMin, Vector2 uvMax, Color tint)
-    {
-        Rlgl.SetTexture(texture.Id);
-        Rlgl.Begin(DrawMode.Quads);
-            Rlgl.Color4ub(tint.R, tint.G, tint.B, tint.A);
-            Rlgl.TexCoord2f(uvMin.X, uvMin.Y); Rlgl.Vertex3f(WindowLeft, WindowTop, z);
-            Rlgl.TexCoord2f(uvMin.X, uvMax.Y); Rlgl.Vertex3f(WindowLeft, WindowBottom, z);
-            Rlgl.TexCoord2f(uvMax.X, uvMax.Y); Rlgl.Vertex3f(WindowRight, WindowBottom, z);
-            Rlgl.TexCoord2f(uvMax.X, uvMin.Y); Rlgl.Vertex3f(WindowRight, WindowTop, z);
-        Rlgl.End();
-        Rlgl.SetTexture(0);
-    }
-
-    // The night side of a planet with a thin lit edge and a few city lights, on a clear picture the size of the glass.
-    // Painted once at startup. A fixed random seed keeps the city lights in the same places every time.
-    private static Texture2D PaintPlanet()
-    {
-        int width = (int)((WindowRight - WindowLeft) * PlanetPixelsPerUnit);
-        int height = (int)((WindowTop - WindowBottom) * PlanetPixelsPerUnit);
-        Image image = Raylib.GenImageColor(width, height, Color.Blank);
-        Random random = new Random(7);
-
-        // A spot on the back wall (room units) as a pixel in the picture
-        static Vector2 Pixel(float x, float y) => new Vector2((x - WindowLeft) * PlanetPixelsPerUnit, (WindowTop - y) * PlanetPixelsPerUnit);
-
-        // An atmosphere ring, the lit body, then a big dark circle offset to the lower right for the night side
-        Vector2 middle = Pixel(7f, -4f);
-        Vector2 night = middle + new Vector2(50, 50);
-        Raylib.ImageDrawCircle(ref image, (int)middle.X, (int)middle.Y, 432, new Color(80, 170, 230, 255));
-        Raylib.ImageDrawCircle(ref image, (int)middle.X, (int)middle.Y, 424, new Color(38, 96, 146, 255));
-        Raylib.ImageDrawCircle(ref image, (int)night.X, (int)night.Y, 400, new Color(12, 34, 58, 255));
-
-        // City lights, only on the night side
-        Vector2 lightsFrom = Pixel(3f, 3.5f), lightsTo = Pixel(11.5f, WindowBottom);
-        for (int i = 0; i < 60; i++)
-        {
-            int x = random.Next((int)lightsFrom.X, (int)lightsTo.X);
-            int y = random.Next((int)lightsFrom.Y, (int)lightsTo.Y);
-            if (Vector2.Distance(new Vector2(x, y), night) > 390) continue;
-            Raylib.ImageDrawPixel(ref image, x, y, new Color(255, 205, 130, 255));
-        }
-
-        Texture2D texture = Raylib.LoadTextureFromImage(image);
-        Raylib.UnloadImage(image);
-        Raylib.SetTextureFilter(texture, TextureFilter.Bilinear);
-        return texture;
+        return new Vector2(across, up) * toWindow.Length() * WindowDepth;
     }
 
     // ---------------- FLAT GLOWS AND SHADOWS ----------------

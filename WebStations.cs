@@ -72,6 +72,7 @@ public class WebStations
     private DialFile dial = new();
     private Dictionary<string, List<Info>> tagStations = new();   // each tag's playable candidates, most-listened first
     private readonly HashSet<string> tagsSearching = new();
+    private bool refreshDue;    // loaded, but not looked up on Radio Browser yet
 
     // Bumped whenever the dial's station list changes, so RadioPlayer knows to rebuild it.
     public int Version { get; private set; }
@@ -105,23 +106,33 @@ public class WebStations
 
     // ---------------- START-UP AND THE MAIN THREAD ----------------
 
-    // Loads your dial (making one with the default tags the first time), puts last time's tag stations
-    // straight on it from the cache, then refreshes everything from Radio Browser in the background.
+    // Loads your dial (making one with the default tags the first time) and puts last time's tag stations
+    // straight on it from the cache. The first Update refreshes everything from Radio Browser.
     public void Start()
     {
         LoadDial();
         tagStations = LoadCache();
         Version++;
+        refreshDue = true;
+    }
 
+    // Looks everything up on Radio Browser, in the background. Not while the game loads: once a program has gone online,
+    // Windows Defender holds up the next file it opens for a second or more (measured 2026-12-25, in the settings file),
+    // and loading is full of files opened on the main thread. In the room it opens next to none.
+    private void Refresh()
+    {
+        refreshDue = false;
         List<string> uuids = dial.Stations.Where(s => s.Uuid.Length > 0).Select(s => s.Uuid).ToList();
         List<string> tags = dial.Tags.Select(t => t.Tag).ToList();
         foreach (string tag in tags) tagsSearching.Add(tag);
         Task.Run(() => RefreshAll(uuids, tags));
     }
 
-    // Called every frame on the main thread: applies whatever the background has finished.
+    // Called every frame on the main thread, from the room's first: starts the refresh, then applies whatever the
+    // background has finished.
     public void Update()
     {
+        if (refreshDue) Refresh();
         Phases.Begin();
         while (finished.TryDequeue(out Action? apply))
         {

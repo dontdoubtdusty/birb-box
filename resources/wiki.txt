@@ -79,7 +79,7 @@ Nothing in Birb Cube punishes you. Birds never die of neglect: a hungry bird lea
 @see controls, pouring, feathers
 > For every key and click, see [[controls]].
 ## Switch it on
-The box starts off. Click the red power button with the bird in a ring on the [[deck|control deck]] in front of the cube.
+The box starts off, with the game's name floating in front of the window. The name fades as soon as you click or press a key. Click the red power button with the bird in a ring on the [[deck|control deck]] in front of the cube.
 
 ## Scatter some seed
 Click a seed bag in the left column to put a scoop in the [[bucket|seed bucket]]. Then hold the right mouse button over the garden to pour where the bucket hangs. A tap pours a pinch; holding pours more. See [[pouring]].
@@ -209,6 +209,14 @@ Time does not pass while the game is closed; you come back to the hour you left.
 You sit at a table in a small cabin on a spaceship, with a window onto the stars behind it. On the table are Birb Cube, the [[radio]] or the [[tv|TV]], and a few odds and ends.
 
 Day, night, rain and storms happen only inside the cube; the cabin stays the same.
+
+## Outside the window
+Each time you start the game, the cabin has reached another planet. It stays outside the window until you quit and turns slowly while you play. The next start always brings a different kind.
+- Gas giants, banded and sometimes stormy. Some have a ring.
+- Dead rock, with dark patches and craters.
+- Ice, pale and crossed by long cracks.
+- Haze, wrapped in soft colored mist.
+Some have small moons nearby. None of them is a world where birds could live; for that you have the cube. The stars look still, because a real sky barely moves.
 
 ## Your hands
 Two hands appear when there is something to do and fade away after: they press buttons, turn knobs and hold the compass ring while you turn the cube. To change how they look, open the [[menu|Esc menu]], then Settings, then Hands. Both hands are held up beside the page, so you see each change.

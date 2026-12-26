@@ -51,6 +51,7 @@ public partial class GameEngine
             rawDrawMs = ms;
             DrawMs += (ms - DrawMs) * 0.05f;
             DrawStats.EndFrame();
+            LoadingScreen.DrawOver();    // while it is up, and as it fades off the room
 
             Window.TakeRequestedScreenshot();
             Clips.Draw();    // last: takes this frame for a clip, then shows its red dot, which is not in the clip
@@ -84,6 +85,7 @@ public partial class GameEngine
     private void DrawPanels(Color accent)
     {
         TipAreas.Clear();
+        Title.Draw(Camera.Camera, accent);
         UiSpace.Begin();    // the columns, HUD, map and bucket, grown with the player's text size (SidePanels.Layout)
             FeederGauge.Draw(this, accent);    // first, so the columns cover it
             Sides.Draw(this, accent);

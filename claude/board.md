@@ -24,10 +24,10 @@
 
 ## Needs testing
 - **New crest, power button and icon; off means off** `crestlogo` [Look, Room, Simulation]: 5.88.0 (2026-12-25). Owner's words and picks: `decisions.md`, 2026-12-25. One shape file, `resources/crest.svg`.
-  - [ ] Switch the cube off while birds are about, wait a minute, switch it on: everything stood still and it was silent while off
+  - [x] Switch the cube off while birds are about, wait a minute, switch it on: everything stood still and it was silent while off
   - [ ] Switch it off during rain or right after a clap of thunder: the sound fades within about a second
-  - [ ] The crest on the wall (turn the room or hide the panels to see it), the lit power button, the mug and the puck
-  - [ ] The Emberwing icon on the Desktop, in the taskbar and in the Start menu
+  - [x] The crest on the wall (turn the room or hide the panels to see it), the lit power button, the mug and the puck
+  - [x] The Emberwing icon on the Desktop, in the taskbar and in the Start menu
 - **Greeting, fright and favorite-seed wiggle** `birdacts` [Birds, Animation, Sound]: 5.83.0 (owner, 2026-12-24: "do the three you suggested"). `Bird.Acts.cs`, poses in `BirbAnimator.cs`, calls from `tools/make_reaction_calls.py`. Shots scene `reactions`. Nobody has listened to the new calls yet.
   - FAILED on 5.87.1 (owner, in game, 2026-12-25): "The birds don't look frightened, there was no shake, and I did not hear any call."
   - 5.87.3 fix. Cause, from the owner's save: only one bird reacted, and it scattered, which had no fright, call or shake; the shadow's line also ignored where birds were. Now the line crosses a bird, the first bird to react always stays and shakes, and a scattering bird freezes and calls before it flies. Shots scene `hawk-few` (fails on the old code). The close-thunder scatter (`SkyEvents.Clap`) still leaves without a call.
@@ -41,19 +41,17 @@
   - [x] (owner, in game, 2026-12-25) In the Hologram View, move around a bird. Does the glint in its eye come and go smoothly as it turns its head?
   - [ ] Find a Bramble Jay asleep by day. Do its pale eyelids read as shut eyes?
   - FAILED, the chin fold on the Gildfinch (owner, in game, 2026-12-25): "Show me smoothed vs unsmoothed and let me pick. Right now it kind of makes the birds look fat." Next: Claude shows both side by side.
-- **The wiki in Birb Engine's colors and font** `wikistyle` [Look, Wiki]: 5.87.2 (owner, 2026-12-25: "I wanted the wiki to still be wiki but with the birb engine color scheme" "and font"). Only `Wiki.cs`. Before and after: `../birb-references/mockups/2026-12-25-wiki/index.html`.
-  - [ ] Press F1 and look around the wiki, light and dark (the moon button). Do you like the new look? If the page is still brown, the game has not been rebuilt yet: skip this one.
-- **Splash with only the logo** `splash` [Look]: 5.85.3 (engine 0.29.0). Was only in the session log.
-  - [ ] Start the game and watch the Birb Engine screen. Is the logo alone, a little bigger, what you wanted?
 - **Video clips** `clips` [Tools]: 5.87.0, Birb Engine `ClipRecorder`; planned clips `--run film` (`FilmRun.cs`).
-  - [ ] Press Shift+F10, play a little, press F10. Are there two new files in your Videos folder, under Birb Cube, and did the game stay smooth?
+  - [x] Press Shift+F10, play a little, press F10. Are there two new files in your Videos folder, under Birb Cube, and did the game stay smooth?
   - FAILED, the Tony Stark clip (owner, in game, 2026-12-25, no note): film it again. It needs restaging.
 - **Hand and cube gone after Alt+Tab** `alttab` [Bug, Hands]: owner, 2026-12-23: switched away from the room before the first click; back again, no hand on the power button (it still showed on the ring) and no cube. NOT fixed, cause unknown: 12 tries on 5.73.0 (real Alt+Tab, lost focus, minimized, during the splash and in the room) all worked. 5.74.0 adds the F8 bug report (`BugKey.cs`), whose state lines tell a wrong pointer position from something blocking the mouse.
   - Marked Pass on 2026-12-25 without a note, but nothing was fixed, so the card stays open (Claude's suggestion).
   - [ ] Only if it happens again: the hand or the cube is gone after you switch back to the game. Keep the pointer on the red button, press F8, then Enter. Leave this unmarked until then.
 
 ## Up next
+
 Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs testing) closes Core 1, 2 `tofunames` (built, 5.66.0, in Needs testing), 3 `trees`, then Core 2 (week-long lives) and the week of check-ins in the stop rule (`decisions.md`, 2026-12-12).
+- **A passing moon, then a rare ship or comet** `spacemoon` [Look, Room]: the owner's next steps for the window once the turning planet feels right (`decisions.md`, 2026-12-25): a small moon in front and behind every 5 to 10 minutes, then a rare cargo ship or comet.
 - **Birds walk and eat through each other** `overlap` [Bug, Birds]: 5.87.1 (owner, 2026-12-25: "the issue of the birbs walking and eating through other birbs as in the clip"). Bodies are solid now (`BirdMover.Bodies.cs`, `BirdBody.cs`); measured by `--run crowd`. Tails, beaks and birds in the air can still brush through.
   - [x] (owner, in game, 2026-12-25) Pour one big pile near several hungry birds and watch them eat. Do they stay out of each other, and does the stepping aside look natural? (Bags empty? Tab, Cheats, Fill bucket.)
   - [x] (owner, in game, 2026-12-25) Pour into the tray feeder and watch a few birds share it. Do they stand side by side instead of inside each other?

@@ -72,6 +72,7 @@ public static class SmokeTest
 
         foreach (string line in WorldLines(engine, run.SimSeconds)) report.Line("World", line);
         CheckLurePrice(report);
+        CheckPlanets(run);
         CheckPowerOff(engine, run, Step);
         CheckKeeper(engine, run, keeper, Step);    // last: it jumps to the next season
     }
@@ -114,6 +115,26 @@ public static class SmokeTest
         mixed.Add(uncommon, price / rate);
         bool paid = mixed.TrySpendWorth(price);
         report.Check("a mix pays the lure's price exactly", paid && mixed.Worth == 1, $"{mixed.Worth} left of {price + 1}");
+    }
+
+    // Many game starts in a row: never the same kind of planet twice running, every one turns up, and none covers the floating title.
+    private static void CheckPlanets(ToolRun run)
+    {
+        const int Starts = 2000;
+        Random random = new(run.Seed);
+        HashSet<string> seen = new();
+        string? last = null;
+        PlanetKind? lastKind = null;
+        int repeats = 0, covering = 0, all = PlanetLook.ColorSets.Sum(sets => sets.Length);
+        for (int i = 0; i < Starts; i++)
+        {
+            PlanetLook look = PlanetLook.RollNew(random, last);
+            if (look.Kind == lastKind) repeats++;
+            lastKind = look.Kind;
+            if (look.HitsTitle()) covering++;
+            seen.Add(last = look.Colors.Name);
+        }
+        run.Report.Check("every start brings another kind of planet, clear of the title", repeats == 0 && covering == 0 && seen.Count == all, $"{repeats} repeats, {covering} over the title, {seen.Count} of {all} seen in {Starts} starts");
     }
 
     // The shopkeeper stays for the season, comes back from the save file's text, and hands over when the season turns.

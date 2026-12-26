@@ -81,6 +81,20 @@ public static class UiText
         return font;
     }
 
+    // A line of white text on clear as a picture in the PC's memory, with this much room around it. Its rows run bottom
+    // to top, as a render texture's do. The caller unloads it.
+    public static Image MakePicture(string text, int size, int margin)
+    {
+        RenderTexture2D page = Raylib.LoadRenderTexture(Measure(text, size) + margin * 2, size + margin * 2);
+        Raylib.BeginTextureMode(page);
+        Raylib.ClearBackground(new Color(255, 255, 255, 0));
+        Draw(text, margin, margin, size, Color.White);
+        Raylib.EndTextureMode();
+        Image picture = Raylib.LoadImageFromTexture(page.Texture);
+        Raylib.UnloadRenderTexture(page);
+        return picture;
+    }
+
     // How much bigger than its size the text lands on screen (UiSpace's scale while drawing in it, else 1).
     private static float SpaceScale => UiSpace.Active ? UiSpace.Scale : 1f;
 

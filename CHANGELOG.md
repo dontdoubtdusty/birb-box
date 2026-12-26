@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.92.0 (2026-12-25)
+- A new planet outside the cabin window every time you start the game: a banded gas giant (some with a ring), a cratered rock, a cracked ice world or a misty one, in 14 sets of colors, each at its own place and size. Never the same kind twice in a row.
+- The planet turns slowly while you play, and small moons hang near some of them.
+- A new painted sky: one soft violet band full of stars, with the rest of the window nearly empty. It takes the place of the old star picture, and the stars now move as slowly as real ones would.
+
+## 5.91.0 (2026-12-25)
+- When the game starts, its name floats in light in front of the cabin window. It fades at your first click, scroll or key press, and stays away until the next start.
+
+## 5.90.0 (2026-12-25)
+- The loading screen is a slowly spinning coin: dark purple enamel with the brass crest on both sides. It keeps turning smoothly while the game loads, then fades into the room.
+
+## 5.89.1 (2026-12-25)
+- The game starts more than a second faster. The radio now looks up its web stations once you are in the room instead of while the game loads.
+
+## 5.89.0 (2026-12-25)
+- A loading screen: after the Birb Engine logo, the crest fills with light while the game loads, then fades into the room. Before, the screen stayed blank for a few seconds and the cube flashed on for a moment.
+
 ## 5.88.0 (2026-12-25)
 - Off means off: with the cube switched off, the garden inside stands still and makes no sound. Birds, seed, weather and the time of day go on from the same moment when you switch it back on. The radio and TV still play.
 - A new crest: a crested cardinal in a ring, like the sign on a power button. It hangs on the cabin wall in brass, lights up on the power button, and is on the mug and the puck under the cube.
