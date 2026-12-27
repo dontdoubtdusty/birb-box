@@ -52,6 +52,9 @@ public class ChatMessages
 
     // READABILITY (all labels)
     private const float NameLighten = 0.45f;          // how far a bird's color is mixed toward white for its name
+    private const int LabelSize = 36 * TexScale, NameSize = 34 * TexScale;    // text sizes before a long line is shrunk to fit...
+    private const int SizeStep = 2 * TexScale;                   // ...in steps of this
+    private const int SmallestWarmed = 28 * TexScale;            // the smallest size made ready while loading (WarmUpText)
     private const int OutlineWidth = 2 * TexScale;               // pixels in the label texture
     internal static readonly Color OutlineColor = new Color(6, 9, 14, 255);
     private static readonly Color PlateColor = new Color(6, 9, 14, 100);    // the faint plate behind the text
@@ -245,6 +248,17 @@ public class ChatMessages
     // How many label and name-tag textures the last PrepareTextures drew (for the slow-frame log).
     public int LabelsMade { get; private set; }
 
+    // The font makes its letters the first time each size is drawn, which held up the frame of the first label. Every size
+    // that labels usually come in (big for short lines, smaller for long names) is drawn once here, while the game loads.
+    public static void WarmUpText()
+    {
+        RenderTexture2D scrap = Raylib.LoadRenderTexture(TextureWidth, TextureHeight);
+        Raylib.BeginTextureMode(scrap);
+            for (int size = LabelSize; size >= SmallestWarmed; size -= SizeStep) DrawOutlined("Birb", 0, 0, size, Color.White);
+        Raylib.EndTextureMode();
+        Raylib.UnloadRenderTexture(scrap);
+    }
+
     // Draws any new labels into their textures and frees old ones.
     // Must be called outside any other BeginTextureMode, since Raylib can't nest them.
     public void PrepareTextures()
@@ -386,8 +400,8 @@ public class ChatMessages
     // Just the name, in a lightened bird color, on its plate, centered and shrunk to fit.
     private static void RenderName(RenderTexture2D target, string name, Color color)
     {
-        int size = 34 * TexScale;
-        while (size > 10 * TexScale && UiText.Measure(name, size) > NameTextureWidth - PlatePadding * 2 - 4 * TexScale) size -= 2 * TexScale;
+        int size = NameSize;
+        while (size > 10 * TexScale && UiText.Measure(name, size) > NameTextureWidth - PlatePadding * 2 - 4 * TexScale) size -= SizeStep;
         int width = UiText.Measure(name, size);
         int x = (NameTextureWidth - width) / 2;
         int y = (TextureHeight - size) / 2;
@@ -409,8 +423,8 @@ public class ChatMessages
         if (leaving) nameColor = Raylib.ColorBrightness(nameColor, -0.3f);
         Color textColor = leaving ? Palette.DimText : Palette.Text;
 
-        int size = 36 * TexScale;
-        while (size > 10 * TexScale && UiText.Measure(name + text, size) > TextureWidth - PlatePadding * 2 - 4 * TexScale) size -= 2 * TexScale;
+        int size = LabelSize;
+        while (size > 10 * TexScale && UiText.Measure(name + text, size) > TextureWidth - PlatePadding * 2 - 4 * TexScale) size -= SizeStep;
         int nameWidth = UiText.Measure(name, size);
         int width = UiText.Measure(name + text, size);
         int x = (TextureWidth - width) / 2;
@@ -428,8 +442,8 @@ public class ChatMessages
     // An event's line in plain light text on its plate, centered and shrunk to fit.
     private static void RenderEventLabel(RenderTexture2D target, string text)
     {
-        int size = 36 * TexScale;
-        while (size > 10 * TexScale && UiText.Measure(text, size) > TextureWidth - PlatePadding * 2 - 4 * TexScale) size -= 2 * TexScale;
+        int size = LabelSize;
+        while (size > 10 * TexScale && UiText.Measure(text, size) > TextureWidth - PlatePadding * 2 - 4 * TexScale) size -= SizeStep;
         int width = UiText.Measure(text, size);
         int x = (TextureWidth - width) / 2;
         int y = (TextureHeight - size) / 2;

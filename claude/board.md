@@ -36,25 +36,18 @@
 - **Hungry birds fly to far seed; windfall seed is wild** `farseed` [Birds, Feeding]: 5.96.2 and 5.97.0 (2026-12-26), from the mechanics checkup. Counted over 4 worlds of 3 hours: birds leaving hungry went from 258 to 24 with the bot feeding and from 376 to 48 with nobody feeding; feathers over 8 worlds of 5 hours up 7%, so prices stay. `Bird.TryFlyToFarFood`, `FoodSpawner.DropWild`.
   - [ ] Watch a hungry bird with no seed near it, best with little seed down. It should take off and fly to seed far off. Does that look like a bird that knows where it is going, or like too much flying about?
   - [ ] With birds about by day, press Tab, Storyteller, Windfall. Birds should find that seed on their own and eat it with no sparkle or heart over them. Your own poured seed still gets them.
-- **No more double chins** `chins` [Look, Species]: 5.96.1 (2026-12-26). The owner picked the fully melted chin, for every bird. Before and after: `../birb-references/mockups/2026-12-26-chin-melt/index.html`.
-  - [ ] Look at a few kinds of birds up close, also while they eat. Do the chins look right, and do the birds still look fat?
-- **The old bird builder is gone** `oldbuilder` [Upkeep, Species]: 5.96.0 (2026-12-26). In `shelved/bird-builder/`; every bird's size and body is written down in `BirdFrame.cs`, the same to the digit. Reasons in `decisions.md`.
-  - [ ] Play for a while with your own save. Do the Bramble Jay and Verdewing still visit, at the size you're used to?
-  - [ ] Look at the bird pages in the wiki (F1). Do you like the new portraits, taken in the garden?
-- **No ledger, no Murmuration** `dropped` [Store, Events]: 5.95.0 (2026-12-26). Put away in `shelved/`; reasons in `decisions.md`.
-  - [ ] Go to the store. Does the counter look right without the book, and do you miss trading feathers?
 - **The DDD radio, the new mug, no TV** `radiomug` [Look, Room, Sound]: 5.93.0, 5.94.0 and 5.99.1 (2026-12-26). Picks and the owner's words: `decisions.md`, 2026-12-26. Shots scenes `radio` and `deck`. The shelved TV: `shelved/README.md`.
-  - [ ] Turn the radio on and press station forward and back a few times. Does the needle swing to each station, and does the sound follow?
+  - [x] (owner, in game, 2026-12-26) Turn the radio on and press station forward and back a few times. Does the needle swing to each station, and does the sound follow?
   - [ ] New buttons (5.99.1, after your "kind of hard to see the buttons"): from your chair, can you read the radio's buttons and dial well enough to use them?
   - [ ] Turn both knobs. Are they easy to grab in their new places, and does the green light at the end of the dial read as "on"?
-  - [ ] Look at the mug on the table. Do you like the print, the coffee and the thinner steam?
+  - [x] (owner, in game, 2026-12-26) Look at the mug on the table. Do you like the print, the coffee and the thinner steam?
   - The `TV` folders (channels.txt and a small cache) were left in place; the owner can delete them.
 - **New crest, power button and icon; off means off** `crestlogo` [Look, Room, Simulation]: 5.88.0 (2026-12-25). Owner's words and picks: `decisions.md`, 2026-12-25. One shape file, `resources/crest.svg`.
   - [x] Switch the cube off while birds are about, wait a minute, switch it on: everything stood still and it was silent while off
   - [ ] Switch it off during rain or right after a clap of thunder: the sound fades within about a second
   - [x] The crest on the wall (turn the room or hide the panels to see it), the lit power button, the mug and the puck
   - [x] The Emberwing icon on the Desktop, in the taskbar and in the Start menu
-  - [ ] The wall crest is mostly behind the map panel from the default camera. Move it?
+  - [ ] The crest moved under the right lamp (5.100.1, your pick A) and is a fifth smaller. From your chair: is it clear of the map panel, and does it look right there? At 1280 x 720 the panel still covers most of it, as the pictures showed.
 - **Greeting, fright and favorite-seed wiggle** `birdacts` [Birds, Animation, Sound]: 5.83.0 (owner, 2026-12-24: "do the three you suggested"). `Bird.Acts.cs`, poses in `BirbAnimator.cs`, calls from `tools/make_reaction_calls.py`. Shots scene `reactions`. Nobody has listened to the new calls yet.
   - FAILED on 5.87.1 (owner, in game, 2026-12-25): "The birds don't look frightened, there was no shake, and I did not hear any call."
   - 5.87.3 fix. Cause, from the owner's save: only one bird reacted, and it scattered, which had no fright, call or shake; the shadow's line also ignored where birds were. Now the line crosses a bird, the first bird to react always stays and shakes, and a scattering bird freezes and calls before it flies. Shots scene `hawk-few` (fails on the old code). The close-thunder scatter (`SkyEvents.Clap`) still leaves without a call.
@@ -65,9 +58,6 @@
   - Found, not fixed: birds that scatter from close thunder still leave without a call.
 - **Rotting heaps stay heaps of seed** `heaprot` [Look, Feeding]: 5.83.1 (owner, 2026-12-24: "I feel like I'm still seeing old primitive food sometimes?"). The plain dark ball inside a big heap now sinks with the grains as they rot (`AddHeap` in `SeedDrawing.cs`). Shots scene `heaps`.
   - [ ] Pour a big heap of millet where no bird eats it and leave it about 4 minutes. It should sink and darken as a heap of seed, never turn into a smooth dark dome. Is the old-looking food you saw gone?
-- **Bird flaw fixes** `birdflaws` [Look, Species]: 5.85.1, on the owner's yes to the before and after of 2026-12-24 (`../birb-references/mockups/2026-12-24-flaw-fixes/`). The Bramble Jay's eyelid, the far eye's glint, wing tips, the wing shoulder, tail ends, loose black bits on the jay, insides no longer drawn (`BirdSculptDrawing.cs`, `make_storybook_birds.py`). New close-up sheets and fit checks: `claude/making-a-bird.md`.
-  - [x] (owner, in game, 2026-12-25) In the Hologram View, move around a bird. Does the glint in its eye come and go smoothly as it turns its head?
-  - [ ] Find a Bramble Jay asleep by day. Do its pale eyelids read as shut eyes?
 - **Video clips** `clips` [Tools]: 5.87.0, Birb Engine `ClipRecorder`; planned clips `--run film` (`FilmRun.cs`).
   - [x] Press Shift+F10, play a little, press F10. Are there two new files in your Videos folder, under Birb Cube, and did the game stay smooth?
   - FAILED, the Tony Stark clip (owner, in game, 2026-12-25, no note): film it again. It needs restaging.

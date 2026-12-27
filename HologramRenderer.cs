@@ -147,6 +147,7 @@ public class HologramRenderer
         worldDrawer.Load(HoloShader, grainShader, rockShader, feeders, view);
         LoadingScreen.Show();
         ChatMessages.LoadModels(HoloShader);
+        ChatMessages.WarmUpText();
         storeRenderer.Load(HoloShader, grainShader, feeders, worldDrawer);    // after the WorldDrawer, whose seed models it uses
         LoadingScreen.Show();
         Backdrop.Load();

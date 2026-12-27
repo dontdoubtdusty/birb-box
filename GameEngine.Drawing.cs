@@ -1,5 +1,4 @@
 using Raylib_cs;
-using rlImGui_cs;
 using BirbEngine;
 
 // Draws the frame, a partial class with GameEngine.cs: the room and hologram (HologramRenderer), then the panels, tips and

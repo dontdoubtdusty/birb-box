@@ -58,7 +58,6 @@ public class Sprout : Entity
     public float Ripeness => MathEx.Smooth(0f, 1f, (Life - GrowShare) / RipenShare);    // 0 no heads yet, 1 heads full-sized and colored
     public float Withering => MathEx.Smooth(0f, 1f, (Life - (1f - DieShare)) / DieShare);    // 0 green, 1 brown and sunk away
     public float HeadFill => Math.Clamp(Heads.Total / HeadCapacity, 0f, 1f);  // how much seed is left on the heads
-    public bool IsRipe => Life >= GrowShare && Life < 1f - DieShare;
 
     // Grows older; while ripe it fills its heads and sheds now and then; it drops what's left as it starts to
     // die back, and is gone at the end of its life.

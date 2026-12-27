@@ -74,14 +74,6 @@ public class UnitShapes
         DrawStats.CountModel();
     }
 
-    // A sphere squashed to these radii along its own X, Y and Z, then turned any which way (used by the hands).
-    public void BallTurned(Vector3 center, Vector3 radii, Color color, Quaternion turn)
-    {
-        ToAxisAngle(turn, out Vector3 axis, out float degrees);
-        Raylib.DrawModelEx(sphere, center, axis, degrees, radii, color);
-        DrawStats.CountModel();
-    }
-
     // Any prebuilt model (not one of the unit shapes), turned by a quaternion around its own origin and placed at position.
     public static void ModelTurned(Model model, Vector3 position, Quaternion turn, Color color, float scale = 1f)
     {

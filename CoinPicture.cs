@@ -1,6 +1,5 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using BirbEngine;
 using Raylib_cs;
 
 // The loading screen's picture (coin.fs): the coin, the background and the game's name, drawn over the whole window.

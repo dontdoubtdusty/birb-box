@@ -675,7 +675,11 @@ public static partial class CheckShots
         FramesUntil(() => engine.Camera.Immersion <= 0f && !engine.Camera.IsChangingView, 900, "the way back out");
         shots.Picture("hologram-key-out");
 
-        Bird bird = World.Instance.GetAllEntities<Bird>().First();
+        // A bird of its own: the scenes before it may have left the garden empty
+        Bird bird = new Bird(Species.Emberwing, "Typed Name");
+        bird.Position = new Vector3(home.X, bird.StandY(home.X, home.Y), home.Y);
+        World.Instance.AddEntity(bird);
+        World.Instance.FlushChanges();
         engine.SelectedBird = bird;
         Frames(3);
         Hover(engine.Hud.NameForShot);
@@ -685,6 +689,8 @@ public static partial class CheckShots
         Must(!engine.Camera.InHologramView, "went in while a name was being typed");
         script.Hold(KeyboardKey.Escape); Frames(1); script.Release(KeyboardKey.Escape); Frames(2);
         engine.SelectedBird = null;
+        World.Instance.RemoveEntity(bird);
+        World.Instance.FlushChanges();
         ParkMouse();
         Frames(2);
 

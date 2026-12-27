@@ -11,7 +11,7 @@ public partial class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.100.0 Alpha";
+    public const string Version = "Birb Cube 5.100.1 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }

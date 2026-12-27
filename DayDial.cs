@@ -44,7 +44,6 @@ public class DayDial
     private const float TickEvery = 3f;               // hours between small marks along the bottom edge
     private static readonly Color Tick = new Color(20, 14, 8, 170);
     private static readonly Color Pointer = new Color(206, 62, 48, 255);
-    private static readonly Color Glass = new Color(255, 255, 255, 26);
 
     // Draws the dial: the brass frame (room-lit), then the band, sun and moon, ticks, glass and pointer.
     // projector: the band's brightness follows its lens, so it is dim with the box off.

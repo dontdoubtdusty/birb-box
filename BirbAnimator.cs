@@ -1,5 +1,4 @@
 using BirbEngine;
-using Raylib_cs;
 
 // Draw side only: turns a bird's Pose (set by BirdMover) into part motions. Nothing here changes the simulation.
 // When the pose changes, the bird eases from where it was into the new pose over BlendTime.

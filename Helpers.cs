@@ -10,7 +10,6 @@ public static class Palette
     public static readonly Color Brass = new Color(122, 96, 64, 255);
     public static readonly Color BrassDark = new Color(58, 44, 30, 255);
     public static readonly Color BrassLight = new Color(196, 158, 92, 255);
-    public static readonly Color BrassPlinth = new Color(74, 56, 38, 255);    // the base both pedestals stand on
 
     // Real materials in the room (lit by room.fs, which adds the grain, turning marks and tarnish)
     public static readonly Color MetalBrass = new Color(222, 180, 110, 255);  // every brass part in the room
@@ -161,14 +160,6 @@ public static class Assets
         CopyFiles(Path.Combine(from, "Radio"), Path.Combine(folder, "Radio"), "*.json", "*.txt");
         Directory.CreateDirectory(folder);
         sandbox = folder;
-    }
-
-    // Writes a file by way of a temporary one that is then swapped in, so a crash halfway through leaves the old file whole.
-    public static void WriteSafely(string path, string text)
-    {
-        string temp = path + ".tmp";
-        File.WriteAllText(temp, text);
-        File.Move(temp, path, overwrite: true);
     }
 
     // Copies the top-level files matching the patterns (no subfolders).

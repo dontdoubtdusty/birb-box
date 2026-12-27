@@ -1,4 +1,3 @@
-using System.Numerics;
 using Raylib_cs;
 
 // A storybook bird: which sculpted model it wears and its colors. Only data; BirdSculptDrawing draws it.

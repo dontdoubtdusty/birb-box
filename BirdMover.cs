@@ -39,7 +39,7 @@ public partial class BirdMover
     // THE POOL (drink and bath chances, max bathers: SimTuning)
     private const float PoolRoom = 0.15f;         // how close a bird's middle gets to the waterline, unless it's wading in
     private const float PoolSteerReach = 1f;      // how far from the water birds start steering around it
-    private const float WadeDepth = 0.3f;         // how far into the shallows a bather goes (under Pool.Shallows)
+    private const float WadeDepth = 0.3f;         // how far into the shallows a bather goes
     private const float SinkShare = 0.55f;        // how much of its standing height goes under the surface at WadeDepth
     private const float SitMin = 10f, SitMax = 40f;    // seconds a long sit lasts (how often: SimTuning.SitChance)
     // HopPhase speeds: how fast the bird's rhythm runs (BirbAnimator draws from it)

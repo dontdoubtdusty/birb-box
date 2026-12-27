@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.100.1 (2026-12-27)
+- The brass crest on the back wall hangs under the right lamp, where the map panel no longer covers it in a large window. It is a little smaller. In a small window, or with large text, the panel can still hide it.
+- The first time a bird's name or a "has entered the chat" line shows, the game no longer stutters over its letters.
+
 ## 5.100.0 (2026-12-26)
 - Press V to step into the Hologram View and V again to come back out. Double-clicking the cube still works.
 - New in Esc, Settings: "Radio at start". Set it to On and the radio is already playing when the game opens, on the station you left it on. It starts Off, as before.

@@ -57,7 +57,6 @@ public class Food : Entity
     private bool needsLanding = false;          // placed straight on the dirt: lands (and maybe joins a pile) on its first update
 
     public bool IsLanded { get; private set; }
-    public bool IsRolling => rollingOff != null || sliding;
     public float FallSpeed => fallSpeed;
     public float Total { get; private set; }
     public bool IsFullyEaten => Total <= 0.01f;

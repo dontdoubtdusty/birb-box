@@ -32,7 +32,6 @@ public class Pool : Entity
     private const float EdgeMargin = 10f;          // the pool's middle stays this far in from the world edge
     private const float FeederGap = 1f;            // space kept between the water and a feeder
     public const float RockGap = 0.8f;             // space kept between the water and a rock
-    public const float Shallows = 0.45f;           // how far in from the shore the water is shallow enough to wade
     public const int MaxRipples = 8;               // the shader has room for this many
     public const float RippleLife = 2.2f;          // seconds a ripple ring spreads before it's gone
     private const int MaxDroplets = 80;

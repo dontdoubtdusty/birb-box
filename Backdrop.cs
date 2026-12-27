@@ -29,8 +29,8 @@ public class Backdrop
     public const float BackWallZ = -12f;
     private const float WindowLeft = -14f, WindowRight = 14f, WindowBottom = -1.5f, WindowTop = 13f;
 
-    public const float CrestX = 21f, CrestY = 2.6f;  // the brass crest on the wall: its middle...
-    private const float CrestSize = 4.6f, CrestDepth = 0.36f, CrestBevel = 0.09f;    // ...and its shape
+    public const float CrestX = 17.6f, CrestY = 1.3f;  // the brass crest under the right lamp, clear of the map panel: its middle...
+    private const float CrestSize = 3.7f, CrestDepth = 0.29f, CrestBevel = 0.07f;    // ...and its shape
     private const float WindowDepth = 0.5f;         // how far away the stars look when the camera moves: 0 painted on the glass, 1 truly far
     public static readonly Vector3 LampLeft = new Vector3(-16f, 6f, BackWallZ + 0.6f);
     public static readonly Vector3 LampRight = new Vector3(16f, 6f, BackWallZ + 0.6f);

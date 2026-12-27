@@ -32,12 +32,6 @@ public static class Terrain
     private static float half = 1f;                     // the world's half size the grid was built for
     private static int size = 2;                        // grid points per side
 
-    // The flat ground: used by old saves and before any world exists.
-    public static void MakeFlat(float worldHalfSize)
-    {
-        Build(0, 0f, worldHalfSize);
-    }
-
     // A new roll: a fresh seed at the amplitude the tools panel asks for.
     public static TerrainSave Roll(float worldHalfSize)
     {

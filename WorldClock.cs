@@ -128,7 +128,6 @@ public class WorldClock
     public int Year => DayIndex / DaysPerYear + 1;
     public Season Season => (Season)(DayIndex / DaysPerSeason % 4);
     public int SeasonNumber => DayIndex / DaysPerSeason;               // counted from 0, the world's first spring, across years
-    public int DayOfSeason => DayIndex % DaysPerSeason + 1;
 
     public DayPhase Phase
     {

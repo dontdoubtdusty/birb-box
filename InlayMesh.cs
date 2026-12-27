@@ -55,14 +55,6 @@ public static class InlayMesh
         return model;
     }
 
-    // A circle as an outline, for round pieces like an eye.
-    public static Vector2[] Circle(Vector2 center, float radius, int points = 12)
-    {
-        return Enumerable.Range(0, points)
-            .Select(i => center + new Vector2(MathF.Cos(i * MathF.Tau / points), MathF.Sin(i * MathF.Tau / points)) * radius)
-            .ToArray();
-    }
-
     // One round of corner cutting (Chaikin's method): each edge is replaced by its middle half, which rounds every
     // corner off. Sharp corners (a beak, a tail tip) are kept as points.
     private static Vector2[] Smooth(Vector2[] points)
