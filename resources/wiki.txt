@@ -108,7 +108,7 @@ When a click can't do what you asked, a small card beside the pointer says why f
 | Drag up or down | Tilt the view |
 | Mouse wheel over the cube or the map | Zoom the bird world in or out |
 | Mouse wheel elsewhere | Move the camera closer or farther |
-| Double-click the cube | Step into the garden: the [[holoview]] (double-click again to leave) |
+| V, or double-click the cube | Step into the garden: the [[holoview]] (again to leave) |
 | W, A, S, D | Pan across the world (hold Shift for faster) |
 | Hold the right mouse button | Pour seed from the bucket |
 | Click a bird | Select it and show its [[card|card]] |
@@ -134,18 +134,18 @@ When a click can't do what you asked, a small card beside the pointer says why f
 == holoview | The Hologram View | Getting started
 @image shot:hologram
 @caption Standing in the garden at noon
-@info Enter: Double-click the cube
-@info Leave: Double-click again
+@info Enter: V, or double-click the cube
+@info Leave: V, or double-click again
 @cat Getting started, Views
 @see daynight, rainbows
-Double-click the cube while it shows the birds to step inside. You stand low in the garden and look across it at bird height.
+Press V, or double-click the cube, while it shows the birds to step inside. You stand low in the garden and look across it at bird height.
 
 Inside, the garden carries on past the cube's walls into mist and a treeline. The cabin is replaced by a sky, with the sun, moon and stars where they should be for the time of day. Birds and rain sound louder, and you hear the forest by day.
 
 - Drag sideways to turn, up and down to look lower or higher.
 - The mouse wheel zooms the bird world.
 - The side columns slide away; move the mouse to a screen edge to bring them back.
-- The cabin's controls don't work from inside. Double-click again to come back out.
+- The cabin's controls don't work from inside. Press V or double-click again to come back out.
 
 Some things show only from inside: [[rainbows]], far lightning over the treeline in a [[storms|thunderstorm]], and the land beyond the walls.
 
@@ -159,7 +159,7 @@ Esc opens the menu and pauses the garden; closing it puts things back as they we
 - Resume: back to the game.
 - Wiki: opens this wiki in your browser.
 - Fullscreen or Windowed.
-- Settings: volumes (master, the hologram's hum, birds, effects), your [[cabin|hands]] (color and vitiligo), fullscreen type, name tags (birds you named, all birds, or off), hologram quality (high, medium, low), and lightning glow (soft, faint, off).
+- Settings: volumes (master, the hologram's hum, birds, effects), your [[cabin|hands]] (color and vitiligo), whether the [[radio]] is on when the game opens, fullscreen type, name tags (birds you named, all birds, or off), hologram quality (high, medium, low), and lightning glow (soft, faint, off).
 - Accessibility: a colorblind aid and the text size; see [[accessibility]].
 - Controls: the list of keys and clicks.
 - New world: starts over with fresh ground, a new pond and creek, and no birds. It asks first. Your settings stay.
@@ -250,11 +250,13 @@ The control deck is the black and wood console on the table in front of the cube
 @info Dial: FM, 88 to 108
 @cat The cabin, Sound
 @see cabin, deck
-The radio beside the cube is a walnut ball with a glowing dial across its face, made by DDD: their mark sits in brass at the bottom. It plays two kinds of station.
+The radio beside the cube is a walnut ball with a glowing dial across its face, made by DDD: their mark sits in brass between the knobs. It plays two kinds of station.
 - Folder stations: each sub-folder of the Radio folder next to the game is a station playing your own songs. Stations keep playing while you are tuned away, so you tune in partway through a song. A station.txt inside can set its name and frequency.
 - Web stations: live internet radio. Click the radio's glowing dial to open the station finder, where you search by name, genre or country (or paste a link), listen, and add stations to your dial. Your list is kept in my-stations.json in the Radio folder, with the version before it beside it.
 
-From left to right, the controls are volume, station back, power, station forward and tuning. Station back and forward go to the next station on the dial, and round to the other end after the last one. Drag the knobs or use the wheel over them. The small green light over the power button is brighter the better a station comes in. Between stations you hear static. The radio plays quieter while the Esc menu is open and inside the [[holoview]].
+The two knobs are volume on the left and tuning on the right. The buttons under them are station back, power and station forward, and their signs glow while the radio is on. Station back and forward go to the next station on the dial, and round to the other end after the last one. Drag the knobs or use the wheel over them. The small green light at the right end of the dial is brighter the better a station comes in. Between stations you hear static. The radio plays quieter while the Esc menu is open and inside the [[holoview]].
+
+The radio is off when the game opens. To have it playing already, on the station you left it on, set Radio at start to On in Esc, Settings.
 
 == panels | The side columns | The cabin
 @image shot:card

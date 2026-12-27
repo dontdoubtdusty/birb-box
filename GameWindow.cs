@@ -52,7 +52,9 @@ public class GameWindow
                 Vector2 monitorPos = Raylib.GetMonitorPosition(monitor);
                 Raylib.SetWindowState(ConfigFlags.UndecoratedWindow);
                 Raylib.SetWindowPosition((int)monitorPos.X, (int)monitorPos.Y);
-                Raylib.SetWindowSize(Raylib.GetMonitorWidth(monitor), Raylib.GetMonitorHeight(monitor));
+                // One pixel taller than the monitor: at exactly its size Windows gives the game the whole screen, which hides
+                // always-on-top windows such as a pop out video. The extra row is off the bottom edge.
+                Raylib.SetWindowSize(Raylib.GetMonitorWidth(monitor), Raylib.GetMonitorHeight(monitor) + 1);
             }
         }
         else

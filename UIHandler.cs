@@ -16,7 +16,7 @@ public class UIHandler
         "Drag sideways: turn the cube   Drag up/down: tilt",
         "Wheel on hologram or map: zoom view",
         "Wheel elsewhere: move closer / farther",
-        "Double-click cube: Hologram View (again: leave)",
+        "V or double-click cube: Hologram View on/off",
         "Hologram View: wheel zooms the bird world",
         "WASD: pan (Shift = faster)",
         "Hold right mouse: pour bucket",

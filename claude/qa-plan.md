@@ -24,7 +24,7 @@ Run the game and check:
 - [ ] Clicking a bird selects it: its card shows the Food, Water and Rest bars and its 2-3 standout traits (hold Left Alt for all eleven), all fitting; double-clicking a bird follows it; name tags are readable
 - [ ] Clicking a feeder selects it; Move on its card lets you set it down somewhere else
 - [ ] A fed bird drops a feather (or use the Tab panel's "+10 of each feather"); clicking a feather picks it up: the HUD grid and the pedestal's FEATHERS total go up
-- [ ] Double-click empty box: the camera dives in to stand in the garden (columns slide away and peek back near an edge); double-click again: back to the room view as it was
+- [ ] Double-click empty box: the camera dives in to stand in the garden (columns slide away and peek back near an edge); double-click again: back to the room view as it was. V does the same both ways
 - [ ] Press the rocker: the scene fogs over to the store and back
 - [ ] Buying a seed spends feathers, and the HUD counts and the pedestal total update
 - [ ] Radio: power on, tune, change volume; a hand reaches each control; clicking the dial opens the station finder

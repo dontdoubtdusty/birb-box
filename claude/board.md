@@ -27,6 +27,9 @@
 
 
 ## Needs testing
+- **V for the Hologram View, and the radio at start** `viewkey` [Camera, Sound, Interface]: 5.100.0 (2026-12-26). V does what the double-click does, from anywhere; not in the shop, with the box off, behind the menu or while typing. Esc, Settings, "Radio at start" (Off as before). Shots scene `hologram-key`, settings case in `--run load-check`.
+  - [ ] Press V in the cabin, then V again inside the garden. Does it feel right as the everyday way in and out?
+  - [ ] Set Radio at start to On in Esc, Settings, quit and start the game. Is the radio playing your last station, and is it too loud or too sudden?
 - **Birds fly up to a rock after a meal** `mealperch` [Birds, Garden]: 5.99.0 (2026-12-26), step 1 of card `trees`. Counted over 16 worlds of 3 hours: awake time spent up on a rock 1.9% to 6.7%, sits 2,684 to 8,096, time in the air 5.2% to 6.1%, meals 13,325 to 13,191, feathers 3,960 to 3,912, birds leaving hungry 42 to 54 (10 of them in one world; the usual world has 2 or 3 either way). Rocks are full 13% of the time (8% before). Tuning: Tab, Bird behavior, "Perch after a meal" and "how far off".
   - [ ] Feed a few birds near a rock and watch for some minutes. When they have eaten, some fly up to a rock, sit, look about and come down again. Does the garden feel more alive, or is it too much flying?
   - [ ] Do they sit long enough to enjoy (5 to 14 seconds), and are there still enough birds down at your seed?
@@ -40,9 +43,10 @@
   - [ ] Look at the bird pages in the wiki (F1). Do you like the new portraits, taken in the garden?
 - **No ledger, no Murmuration** `dropped` [Store, Events]: 5.95.0 (2026-12-26). Put away in `shelved/`; reasons in `decisions.md`.
   - [ ] Go to the store. Does the counter look right without the book, and do you miss trading feathers?
-- **The DDD radio, the new mug, no TV** `radiomug` [Look, Room, Sound]: 5.93.0 and 5.94.0 (2026-12-26). Picks and the owner's words: `decisions.md`, 2026-12-26. Shots scenes `radio` and `deck`. The shelved TV: `shelved/README.md`.
+- **The DDD radio, the new mug, no TV** `radiomug` [Look, Room, Sound]: 5.93.0, 5.94.0 and 5.99.1 (2026-12-26). Picks and the owner's words: `decisions.md`, 2026-12-26. Shots scenes `radio` and `deck`. The shelved TV: `shelved/README.md`.
   - [ ] Turn the radio on and press station forward and back a few times. Does the needle swing to each station, and does the sound follow?
-  - [ ] From your chair, can you read the radio's buttons and dial well enough to use them?
+  - [ ] New buttons (5.99.1, after your "kind of hard to see the buttons"): from your chair, can you read the radio's buttons and dial well enough to use them?
+  - [ ] Turn both knobs. Are they easy to grab in their new places, and does the green light at the end of the dial read as "on"?
   - [ ] Look at the mug on the table. Do you like the print, the coffee and the thinner steam?
   - The `TV` folders (channels.txt and a small cache) were left in place; the owner can delete them.
 - **New crest, power button and icon; off means off** `crestlogo` [Look, Room, Simulation]: 5.88.0 (2026-12-25). Owner's words and picks: `decisions.md`, 2026-12-25. One shape file, `resources/crest.svg`.
@@ -185,7 +189,12 @@ Order (from the tofu test, 2026-12-22): 1 `feedfix` (built, 5.63.0, in Needs tes
 - **Wiki: pictures for the pages without one** `wikipics` [Wiki, Look]: owner, 2026-12-25: "fill in the wiki pages that don't have images, if applicable." 30 of 55 pages have none. A picture is a scene in `WikiShots.cs` (`tools/make-wiki-images.ps1`) plus `@image` and `@caption` in `resources/wiki.txt`.
   - [ ] Likely worth one (Claude's sorting): First steps, The Esc menu, Accessibility, The Halo Puck, The radio, The TV, Ground and grass, The creek, Puddles, Sprouts, Thunderstorms, Rainbows, Names and name tags, Records, Your own species, The seed bucket, Pouring, Birds and your seed, Feathers, Lure seed, Windfall
   - [ ] Decide per page, may not suit one: Main page (has its own pictures), Controls, Saving and time away, Needs, Regulars, Feeding spots, Calls, Seed, The Storyteller
-- **Wiki: Version history page** `wikihistory` [Wiki]: wiki kit 1.1.0 (`../claude/kit/wiki/README.md`, Version history): add the skeleton's last page with `{{changelog}}` (Birb Engine 0.15.0 fills it from `CHANGELOG.md`), copy `CHANGELOG.md` to the output in the csproj, link it from the main page. Do it with the next wiki update. Dotburg 0.99.4 is the example.
+- **Wiki: Version history page** `wikihistory` [Wiki]: wiki kit 1.1.0 (`../claude/kit/wiki/README.md`, Version history): add the skeleton's last page with `{{changelog}}` (Birb Engine 0.15.0 fills it from `CHANGELOG.md`), copy `CHANGELOG.md` to the output in the csproj, link it from the main page. Do it with the next wiki update. Dotburg 0.99.4 is the example.- **Controls board** `controlsboard` [Interface]: approved mockup (owner, 2026-12-26: "Much better, I like it"), to build after Core 1. Mockup: `../birb-references/mockups/2026-12-26-controls-board/index.html`; reasons in `decisions.md`. Replaces the text page (`UIHandler.ControlLines`).
+  - [ ] First the Birb Engine part (its card "Drawn keys and mouse"): drawn keys, drawn mouse, one list of controls
+  - [ ] The board in the game, on Esc, Controls and on H; the corner hint then names H. V needs a line on it: the mockup is from before V
+  - [ ] The Tab panel and the wiki's table read the same list
+  - [ ] A layout for the largest text size (it does not fit there); show the owner first
+
 ## Ideas
 - **Birds get stuck at the water's edge** `shorestuck` [Birds, Water]: Found 2026-12-26 while building `mealperch`. A hungry bird walks toward seed across the creek or pool, is pushed back by the water and leaves hungry after 25 s without getting there: the main cause left of birds leaving hungry in the traced bot worlds. Two of 24 traced were stuck the same way in the corner between two rocks. Idea: a bird that gets no nearer its seed for a few seconds flies over to it.
 - **Hearts are the normal mark** `hearts` [Birds, Feeding, Undecided]: mechanics checkup, 2026-12-26. The bot's own seed got 1626 hearts and 704 sparkles, because birds pick their favorite seed whenever they can. So the heart, meant as the special one, is what you mostly see (`reactions` says hearts should stay rare). Options: a heart only the first time a bird gets its favorite from you each visit, a sparkle after that; hearts only for birds you know; or leave it.

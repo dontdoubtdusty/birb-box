@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.100.0 (2026-12-26)
+- Press V to step into the Hologram View and V again to come back out. Double-clicking the cube still works.
+- New in Esc, Settings: "Radio at start". Set it to On and the radio is already playing when the game opens, on the station you left it on. It starts Off, as before.
+
+## 5.99.2 (2026-12-26)
+- In fullscreen, always-on-top windows such as a pop out video now stay visible over the game.
+
+## 5.99.1 (2026-12-26)
+- The radio's buttons are easy to see from your chair: dark with cream signs, about half again as wide, on a row of their own under the knobs. The signs glow amber like the dial while the radio is on.
+- The DDD mark sits between the knobs, and the green light is at the right end of the dial.
+
 ## 5.99.0 (2026-12-26)
 - After a meal a bird often flies up to a rock nearby, sits a while, looks about and preens, then comes down on the side it came from. You see birds up on the rocks about three times as often.
 - A bird coming down from a rock no longer lands in the corner between two rocks, where it could get stuck and leave hungry.

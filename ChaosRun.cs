@@ -94,6 +94,7 @@ public static class ChaosRun
         foreach (KeyboardKey k in new[] { KeyboardKey.Minus, KeyboardKey.Equal, KeyboardKey.KpAdd, KeyboardKey.KpSubtract, KeyboardKey.Kp1, KeyboardKey.Kp2, KeyboardKey.Kp3,
                                           KeyboardKey.Enter, KeyboardKey.KpEnter, KeyboardKey.Backspace, KeyboardKey.LeftAlt, KeyboardKey.RightShift })
             plan.Keys.Add((k, 1f));
+        plan.Keys.Add((KeyboardKey.V, 0.5f));     // in and out of the Hologram View
         plan.Keys.Add((KeyboardKey.F9, 0.2f));    // a screenshot, into the sandbox
         plan.Keys.Add((KeyboardKey.F1, 0.2f));    // the wiki; Birb Engine does not open the browser in a tool run
         if (plant) plan.Keys.Add((PlantKey, 1f));

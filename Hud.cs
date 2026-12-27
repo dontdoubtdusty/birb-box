@@ -62,6 +62,7 @@ public class Hud
     // Screen rectangles, recalculated every frame so they follow window resizes.
     private Rectangle statsRect;
     private Rectangle cardRect, nameRect, followButton, centerButton;
+    internal Rectangle NameForShot => nameRect;    // where a tool run clicks to rename
     public readonly List<Rectangle> TraitRowsDrawn = new();    // the bird card's trait rows as last drawn, for the shots run
     private bool cardVisible;
     private bool showAllTraits;      // Left Alt held: a row for every scale, not just the ones the bird stands out on

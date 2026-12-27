@@ -11,7 +11,7 @@ public partial class GameEngine
     public static GameEngine Instance { get; private set; } = null!;
 
     // Shown in the window title and printed on top of the pedestal's bezel ring. Bump it as the build changes.
-    public const string Version = "Birb Cube 5.99.0 Alpha";
+    public const string Version = "Birb Cube 5.100.0 Alpha";
 
     // SYSTEMS
     public World World { get; private set; }
@@ -183,6 +183,7 @@ public partial class GameEngine
         LoadingScreen.TakeWindow();    // the warm-up draws to the window
         WarmUp();
         LoadingScreen.FadeOut();
+        Radio.Start();    // it warms up as you arrive, if the player wants it on
 
         while (!Raylib.WindowShouldClose() && !Menu.QuitRequested)
         {
@@ -587,9 +588,10 @@ public partial class GameEngine
         Camera.Update(input.MouseBlocked, wheelZoomsWorld);
         View.Immersion = Camera.Immersion;    // stepping into the garden opens up the misty margin past the walls
         if (wheelZoomsWorld) View.ZoomBy(wheel);
-        // A double-click on a bird follows it; anywhere else on the box it enters or leaves the Hologram View
+        // A double-click on a bird follows it; anywhere else on the box it enters or leaves the Hologram View, as V does
         input.DoubleClickFollowed = input.BirdsShowing && !overControl && FollowBirdOnDoubleClick();
-        UpdateHologramView(overControl || input.DoubleClickFollowed, input.BirdsShowing && input.MouseOverBox);
+        bool viewKey = !input.KeyboardBlocked && Input.IsKeyPressed(KeyboardKey.V);
+        UpdateHologramView(overControl || input.DoubleClickFollowed, input.BirdsShowing && input.MouseOverBox, viewKey, input.BirdsShowing);
         // Both hands part as the cube grows, and turn around to press it back together as it shrinks
         if (Camera.IsChangingView) Hands.Spread(Camera.Growth, closing: !Camera.InHologramView);
 
@@ -683,19 +685,20 @@ public partial class GameEngine
     }
 
     // Double-clicking the box enters the Hologram View (only while it shows the birds: it's for watching them);
-    // double-clicking anywhere (but a control) leaves it.
+    // double-clicking anywhere (but a control) leaves it. The V key does both, wherever the mouse is.
     // Switching the box off leaves it too, since there's nothing left to look at.
-    private void UpdateHologramView(bool mouseOnSomethingElse, bool mouseOverReadyBox)
+    private void UpdateHologramView(bool mouseOnSomethingElse, bool mouseOverReadyBox, bool viewKey, bool birdsShowing)
     {
         if (Camera.InHologramView && !Projector.IsOn)
         {
             Camera.LeaveHologramView();
             return;
         }
-        if (!Camera.DoubleClickedThisFrame || mouseOnSomethingElse) return;
+        bool doubleClicked = Camera.DoubleClickedThisFrame && !mouseOnSomethingElse;
+        if (!viewKey && !doubleClicked) return;
 
         if (Camera.InHologramView) Camera.LeaveHologramView();
-        else if (mouseOverReadyBox)
+        else if (viewKey ? birdsShowing : mouseOverReadyBox)
         {
             Camera.EnterHologramView();
         }

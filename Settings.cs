@@ -87,6 +87,7 @@ public static class Settings
             EdgeStrength = engine.Renderer.EdgeStrength,
             LightningGlow = engine.Renderer.LightningGlow,
             RadioDial = engine.Radio.Player.Tuning,
+            RadioAtStart = engine.Radio.OnAtStart,
             ColorVision = ColorFilter.Vision,
             TextSize = BirbEngine.TextSize.Scale,
             Planet = engine.Renderer.Backdrop.Space.Look.Colors.Name,
@@ -122,6 +123,7 @@ public static class Settings
         engine.Renderer.EdgeStrength = Math.Clamp(data.EdgeStrength, 0f, 2f);
         engine.Renderer.LightningGlow = Math.Clamp(data.LightningGlow, 0f, 1f);
         if (data.RadioDial is float dial) engine.Radio.Player.Tuning = Math.Clamp(dial, 0f, 1f);
+        engine.Radio.OnAtStart = data.RadioAtStart;
         ColorFilter.Vision = Enum.IsDefined(data.ColorVision) ? data.ColorVision : ColorVision.Normal;
         BirbEngine.TextSize.Set(data.TextSize);
         engine.Renderer.Backdrop.Space.LastTime = data.Planet;
@@ -163,6 +165,7 @@ public class SettingsData
     public float EdgeStrength { get; set; } = 1f;     // ...and how strong
     public float LightningGlow { get; set; } = 1f;    // the lightning's glow (Esc menu Settings): 1 soft, 0.5 faint, 0 off
     public float? RadioDial { get; set; } = null;    // 0..1 along the dial; missing means the radio's own start
+    public bool RadioAtStart { get; set; } = false;  // the radio is on when the game opens (Esc menu Settings)
     public ColorVision ColorVision { get; set; } = ColorVision.Normal;    // colorblind aid over the whole screen (Birb Engine ColorFilter)
     public float TextSize { get; set; } = 1f;                            // 1, 1.25 or 1.5 (Birb Engine TextSize): ImGui and the flat panels
     public string? Planet { get; set; } = null;                          // the planet outside the window (PlanetColors.Name), so the next start brings another

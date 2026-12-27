@@ -52,8 +52,8 @@ public static partial class CheckShots
             finally { engine.Camera.ShotPose = null; Far(); }
         });
 
-        // The radio close up, off and playing, with its back, power and forward buttons clicked where they show on screen.
-        // Fails when a button doesn't do its job, or when going forward misses a station or doesn't come round again.
+        // The radio close up, off and playing, with its back, power and forward buttons clicked and both
+        // knobs dragged where they show on screen. Fails when a button or knob doesn't do its job, or when going forward misses a station or doesn't come round again.
         shots.Scene("radio", () =>
         {
             RadioPlayer player = engine.Radio.Player;
@@ -69,12 +69,32 @@ public static partial class CheckShots
                 Click();
                 Frames(20);
             }
+            void Drag(Vector3 at)
+            {
+                ScriptedInput script = (ScriptedInput)Input.Source;
+                Vector2 spot = Raylib.GetWorldToScreen(at, engine.Camera.Camera);
+                Input.SetMousePosition((int)spot.X, (int)spot.Y);
+                Frames(2);
+                script.Hold(MouseButton.Left);
+                Frames(1);
+                Input.SetMousePosition((int)spot.X + 50, (int)spot.Y);
+                Frames(2);
+                script.Release(MouseButton.Left);
+                Frames(2);
+            }
             try
             {
                 player.Volume = 0f;
                 player.SetOn(false);
                 engine.Camera.ShotPose = null; Close(); ParkMouse(); Frames(30);
                 shots.Picture("radio-seat-off");
+
+                Drag(engine.Radio.KnobForShot().Middle);
+                Must(player.Volume > 0.1f, $"dragging the volume knob left the volume at {player.Volume:0.00}");
+                player.Volume = 0f;
+                player.Tuning = 0.5f;
+                Drag(engine.Radio.TuningForShot());
+                Must(player.Tuning > 0.51f && player.Volume == 0f, $"dragging the tuning knob left the tuning at {player.Tuning:0.000}, volume {player.Volume:0.00}");
 
                 List<float> dial = player.Stations.Where(s => !s.Dead).Select(s => s.Position).Distinct().OrderBy(x => x).ToList();
                 if (dial.Count > 1)
@@ -140,6 +160,10 @@ public static partial class CheckShots
                 (hands.Coloring, hands.Vitiligo) = (HandColoring.Rainbow, 0f);
                 engine.Menu.ShowPageForShot(engine, "Settings");
                 shots.Picture("hands-settings-button");
+                engine.Radio.OnAtStart = true;
+                Frames(1);
+                shots.Picture("settings-radio-on");
+                engine.Radio.OnAtStart = false;
                 engine.Menu.HideForShot(engine);
                 Advance(3f);
 
@@ -301,6 +325,7 @@ public static partial class CheckShots
         shots.Scene("reactions", ReactionScene);
         shots.Scene("hawk-few", () => HawkOverFewBirds(run));
         shots.Scene("after-meal", () => PerchAfterMeal(run));
+        shots.Scene("hologram-key", HologramKey);
     }
 
     // A meal at a pile, a tray and a tube, one bird each, and the flight up to a rock after it (BirdMover.TryPerchAfterMeal, made
@@ -628,6 +653,55 @@ public static partial class CheckShots
             FairCover(cover);
             Far();
         }
+    }
+
+    // V in and out of the Hologram View, with the mouse nowhere near the cube. Fails when the key does nothing, or when it
+    // works where it shouldn't: while typing a name, behind the Esc menu, in the shop, or with the box switched off.
+    private static void HologramKey()
+    {
+        ScriptedInput script = (ScriptedInput)Input.Source;
+        void V() { script.Hold(KeyboardKey.V); Frames(1); script.Release(KeyboardKey.V); Frames(2); }
+        void Must(bool ok, string what) { if (!ok) throw new InvalidOperationException("the V key: " + what); }
+        void Flip(BoxScene to) { engine.Mode.SwitchTo(to); FramesUntil(() => engine.Mode.Showing == to && !engine.Mode.IsSwitching, 300, "switch"); Frames(60); }
+
+        ParkMouse();
+        Frames(2);
+        V();
+        Must(engine.Camera.InHologramView, "did not go in");
+        FramesUntil(() => engine.Camera.Immersion >= 1f && !engine.Camera.IsChangingView, 900, "the dive into the garden");
+        shots.Picture("hologram-key-in");
+        V();
+        Must(!engine.Camera.InHologramView, "did not come back out");
+        FramesUntil(() => engine.Camera.Immersion <= 0f && !engine.Camera.IsChangingView, 900, "the way back out");
+        shots.Picture("hologram-key-out");
+
+        Bird bird = World.Instance.GetAllEntities<Bird>().First();
+        engine.SelectedBird = bird;
+        Frames(3);
+        Hover(engine.Hud.NameForShot);
+        Click();
+        Must(engine.Hud.IsEditingName, "the bird's name did not open for typing");
+        V();
+        Must(!engine.Camera.InHologramView, "went in while a name was being typed");
+        script.Hold(KeyboardKey.Escape); Frames(1); script.Release(KeyboardKey.Escape); Frames(2);
+        engine.SelectedBird = null;
+        ParkMouse();
+        Frames(2);
+
+        engine.Menu.ShowPageForShot(engine, "Main");
+        V();
+        Must(!engine.Camera.InHologramView, "went in behind the Esc menu");
+        engine.Menu.HideForShot(engine);
+        Flip(BoxScene.Store);
+        V();
+        Must(!engine.Camera.InHologramView, "went in while the shop was showing");
+        Flip(BoxScene.Birds);
+        engine.Projector.Toggle();
+        Frames(300);
+        V();
+        Must(!engine.Camera.InHologramView, "went in with the box off");
+        engine.Projector.Toggle();
+        Frames(300);
     }
 
     // The Hands page with real clicks and keys: the wheel picked by mouse and by arrows, the vitiligo slider, and Esc letting

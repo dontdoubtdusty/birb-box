@@ -156,6 +156,19 @@ public static class LoadCheck
         Settings.Load(engine);
         report.Check("an unknown name costs one setting", Sounds.Master == 0.25f && ColorFilter.Vision == ColorVision.Normal, $"volume {Sounds.Master:0.00}, saved as 0.25");
         Sounds.Master = 0f;
+
+        // The radio's switch for the next start: kept through a save, and it decides whether the radio is on
+        foreach (bool on in new[] { true, false })
+        {
+            engine.Radio.OnAtStart = on;
+            Settings.Save(engine);
+            Settings.Finish();
+            engine.Radio.OnAtStart = !on;
+            engine.Radio.Player.SetOn(false);
+            Settings.Load(engine);
+            engine.Radio.Start();
+            report.Check($"the radio starts {(on ? "on" : "off")} when set so", engine.Radio.Player.On == on, $"on: {engine.Radio.Player.On}");
+        }
     }
 
     // A species that can't be read takes its birds with it, so its file matters as much as the save.

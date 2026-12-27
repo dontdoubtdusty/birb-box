@@ -9,7 +9,7 @@ using Raylib_cs;
 public class PauseMenu
 {
     private enum Page { Main, Settings, Hands, Accessibility, Controls, ConfirmQuit, ConfirmNewWorld }
-    private enum Choice { Resume, Wiki, Fullscreen, Settings, FullscreenType, NameTags, Hands, Rainbow, GroeningYellow, SkinTone, Quality, Lightning, Accessibility, ColorAid, TextSize, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
+    private enum Choice { Resume, Wiki, Fullscreen, Settings, FullscreenType, NameTags, Hands, RadioAtStart, Rainbow, GroeningYellow, SkinTone, Quality, Lightning, Accessibility, ColorAid, TextSize, Controls, NewWorld, Quit, Back, YesQuit, YesNewWorld }
 
     public bool IsOpen { get; private set; }
     public bool QuitRequested { get; private set; }
@@ -294,6 +294,7 @@ public class PauseMenu
             case Choice.FullscreenType: engine.Window.SetTrueFullscreen(!engine.Window.TrueFullscreen); break;
             case Choice.NameTags: CycleNameTags(engine.Renderer.ChatMessages); break;
             case Choice.Hands: GoTo(Page.Hands, engine); break;
+            case Choice.RadioAtStart: engine.Radio.OnAtStart = !engine.Radio.OnAtStart; break;
             case Choice.Rainbow: SetColoring(engine, HandColoring.Rainbow); break;
             case Choice.GroeningYellow: SetColoring(engine, HandColoring.Yellow); break;
             case Choice.SkinTone: SetColoring(engine, HandColoring.Skin); break;
@@ -338,6 +339,7 @@ public class PauseMenu
                     (Choice.FullscreenType, engine.Window.TrueFullscreen ? "Fullscreen type: True" : "Fullscreen type: Window"),
                     (Choice.NameTags, NameTagsLabel(engine.Renderer.ChatMessages.NameLabels)),
                     (Choice.Hands, "Hands"),
+                    (Choice.RadioAtStart, engine.Radio.OnAtStart ? "Radio at start: On" : "Radio at start: Off"),
                     (Choice.Quality, QualityLabel(engine.Renderer.Quality)),
                     (Choice.Lightning, LightningLabel(engine.Renderer.LightningGlow)),
                     (Choice.Back, "Back"),
