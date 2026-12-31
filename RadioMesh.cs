@@ -103,15 +103,15 @@ public static class RadioMesh
     }
 
     // The maker's mark: the DDD pixel face as brass bars standing on the ivory, one box for every straight run of the
-    // logo (resources/birbbox_logo_white.png, measured in its pixels). Centered on the origin, size tall, facing +Z.
+    // final logo (resources/birbbox_logo_white.png, the bars in its pixels, left and right alike). Centered on the origin, size tall, facing +Z.
     public static Model Emblem(Shader shader, float size, float depth)
     {
         (int Left, int Top, int Right, int Bottom)[] bars =
         {
-            (149, 17, 531, 78), (81, 78, 150, 146), (530, 78, 599, 146),               // the top and its corners
-            (15, 146, 84, 609), (596, 146, 663, 609), (84, 339, 596, 413),             // the sides and the line across
-            (162, 413, 203, 529), (478, 413, 518, 529), (202, 529, 243, 569), (437, 529, 478, 569), (242, 569, 438, 610),    // the mouth
-            (81, 609, 150, 677), (530, 609, 599, 677), (149, 677, 531, 733),           // the bottom and its corners
+            (151, 17, 527, 76), (83, 76, 151, 144), (527, 76, 595, 144),               // the top and its corners
+            (15, 144, 83, 606), (595, 144, 663, 606), (83, 337, 595, 412),             // the sides and the line across
+            (162, 412, 203, 528), (475, 412, 516, 528), (203, 528, 244, 569), (434, 528, 475, 569), (244, 569, 434, 610),    // the mouth
+            (83, 606, 151, 674), (527, 606, 595, 674), (151, 674, 527, 733),           // the bottom and its corners
         };
         const float MiddleX = 339f, MiddleY = 375f, Tall = 716f;
         // Leaning the fronts' shading up a little lets the brass mirror the lit walls; straight on it would mirror the dark table

@@ -40,6 +40,7 @@
   - [x] (owner, in game, 2026-12-26) Turn the radio on and press station forward and back a few times. Does the needle swing to each station, and does the sound follow?
   - [ ] New buttons (5.99.1, after your "kind of hard to see the buttons"): from your chair, can you read the radio's buttons and dial well enough to use them?
   - [ ] Turn both knobs. Are they easy to grab in their new places, and does the green light at the end of the dial read as "on"?
+  - [ ] The face on the radio is the final DDD logo now (5.100.2). Does it look right to you?
   - [x] (owner, in game, 2026-12-26) Look at the mug on the table. Do you like the print, the coffee and the thinner steam?
   - The `TV` folders (channels.txt and a small cache) were left in place; the owner can delete them.
 - **New crest, power button and icon; off means off** `crestlogo` [Look, Room, Simulation]: 5.88.0 (2026-12-25). Owner's words and picks: `decisions.md`, 2026-12-25. One shape file, `resources/crest.svg`.

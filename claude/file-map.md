@@ -1,5 +1,5 @@
 # Birb Cube File Map
-<!-- file-map.js ran 2026-12-27T05:34:54Z -->
+<!-- file-map.js ran 2026-12-29T14:15:04Z -->
 
 One entry per file: what it does today. At session start read only "Where to find things" (the last section) and the sections your task touches, then open only the files the task needs. Update it when a file is added, split, renamed or deleted, and when a file's job changes. Describe the current state only; history lives in git, the session log and `claude/archive/`.
 
@@ -172,7 +172,7 @@ Line counts are rough (counted by file-map.js, 2026-12-27). Files over ~400 line
 
 | File | Lines | What it does |
 |---|---|---|
-| `Backdrop.cs` | 384 | The cabin: floor, wall, the window's frame and glass (what is outside is `SpaceView`), lamps, brass crest (`CrestShape`), table, chairs. Owns `room.fs` (`SetMaterial` with the `RoomMaterial` enum at the bottom of the file, `SetDissolve`, `SetProjectorLights`, `SetSkin`: palms and vitiligo). Calls the radio's drawing. Ignores time of day and weather. Not drawn once the Hologram View hides it. |
+| `Backdrop.cs` | 384 | CHECK: The cabin: floor, wall, the window's frame and glass (what is outside is `SpaceView`), lamps, brass crest (`CrestShape`), table, chairs. Owns `room.fs` (`SetMaterial` with the `RoomMaterial` enum at the bottom of the file, `SetDissolve`, `SetProjectorLights`, `SetSkin`: palms and vitiligo). Calls the radio's drawing. Ignores time of day and weather. Not drawn once the Hologram View hides it. |
 | `SpaceView.cs` | 175 | What is outside the cabin window (`Backdrop.Space`): the painted sky and this start's planet, turning, with its moons. Surfaces and the star band are painted once (`planet-paint.fs`, `sky-paint.fs`), wrapped every frame (`planet.fs`, `sky.fs`). `Arrive` hangs a new planet at a real start; tool runs keep `PlanetLook.ForTools`. Turning and star speeds: the constants at the top. |
 | `Planet.cs` | 143 | `PlanetLook`: rolls the planet (kind, `ColorSets`, place, size, light, ring, moons), clear of the floating title's stretch of window (`HitsTitle`). `RollNew`: never the last start's kind, known from the colors the settings file keeps (`SettingsData.Planet`). |
 | `TableProps.cs` | 300 | Mug (front right: `MugMesh` parts, the print, coffee, two soft ribbons of steam), books, tablet, drawing, candle (left). |
@@ -289,7 +289,7 @@ Run only in Claude's Linux workspace; `BirdsApp.csproj` leaves `tools\` out of t
 |---|---|
 | `resources/crest.svg` | The mark: one path, straight runs only. Made by `tools/make_crest.py` from a drawing traced with `tools/Vectorize`. |
 | `resources/icon.png` / `icon.ico` | The app icon, an Emberwing's head; made by `tools/make_icon.py` from BirbCheck's `icon` sheet. |
-| `resources/birbbox_logo_black.png` / `_white.png` | The old pixel face logo. Not used since 5.88.0. |
+| `resources/birbbox_logo_black.png` / `_white.png` | The final DDD face logo (2026-12-29; masters `Pictures\DDD\DDD_LOGO_FINAL_*`). The game does not load them; `RadioMesh.Emblem` holds the same bars. |
 | `resources/sounds/` | Sound effects; most from `tools/make_sounds.py`, `rocker_click.wav` and `power_click.wav` yours. Numbered files (`sip_N`, `splash_N`, `call_<key>_N`) are all loaded, so recordings can replace or add to them. `feather_land.wav` and `feather_pickup.wav` are placeholders. `coin_land.wav` and `coin_pickup.wav` are unused but kept on purpose, for a later use. |
 | `resources/sounds/ambience/` | The forest ambience, cut from your recording: `forest_day_bed.ogg` (2:25 stereo loop) and `forest_day_1.wav` ... `_9.wav` (the one-shots; any count, numbered without gaps). A night set would sit beside them (`forest_night_*`). |
 | `resources/fonts/` | Chakra Petch (ImGui panels and small in-game text) with its OFL license. Quicksand is no longer used (kept; delete when you like). Arkhane lives in `../birb-engine/fonts/`. |
